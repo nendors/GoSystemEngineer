@@ -14,7 +14,7 @@
 ### 验证（真实执行）
 - `node tests/engine.test.cjs`：通过。验证完整学期、理论错题/计分、实操错误重试、资源、答题去重、存档、种子、题目选项数据。
 - `tests/browser.test.cjs`：在本地 Chromium Headless 与 Playwright 中通过，从 UI 完成三门课程（理论与实操各有错误），途中刷新仍保留反馈，结算和刷新保存，390px 手机视口无横向溢出。
-- 页面暂未配置 GitHub Pages 发布，浏览器本地验证后提交 develop；不称已经上线，不修改 main。
+- 原型已提交 develop，并经用户授权快进至 main。用户选择 GitHub Actions 发布；新增 `.github/workflows/pages.yml`，main 推送或手动触发时执行引擎测试并上传静态站点。首次需要 Settings → Pages → Source = GitHub Actions；实际在线状态与部署结果待验证。
 
 ### 运行
 直接打开 index.html（本地文件），或者在仓库根目录运行 `python3 -m http.server 8000`，访问 http://localhost:8000 。仅浏览器端，不需要业务后端。
