@@ -1,0 +1,37 @@
+const assert=require("node:assert/strict");
+const {CloudSave,ConflictError,syncPlan,equal}=require("../assets/cloud-save.js");
+(async()=>{
+ const config={url:"https://example.supabase.co",key:"sb_publishable_test"};
+ assert.throws(()=>new CloudSave({...config,key:"sb_secret_test"}));
+ assert.throws(()=>new CloudSave({...config,url:"https://example.invalid"}));
+ let row=null, calls=[];
+ const fetcher=async(url,req)=>{
+  calls.push({url,req});
+  if(url.includes("/auth/v1/token"))return Response.json({access_token:"test-token",refresh_token:"test-refresh-token",expires_in:3600,user:{id:"test-user"}});
+  assert.equal(req.headers.Authorization,"Bearer test-token");
+  if(req.method==="GET")return Response.json(row?[row]:[]);
+  const payload=JSON.parse(req.body);
+  if(req.method==="POST"&&row)return Response.json({}, {status:409});
+  if(req.method==="PATCH"&&!url.endsWith("revision=eq."+row?.revision))return Response.json([]);
+  row={revision:payload.revision,game_state:payload.game_state,updated_at:"2026-12-23T10:00:00Z"};
+  return Response.json([row]);
+ };
+ const c=new CloudSave(config,fetcher);await c.login("test@example.invalid","fake-password");
+ assert.equal(await c.read(),null);
+ let state={seed:"sample",cash:1200,nested:{x:1,y:2}};
+ assert.equal(syncPlan({local:state,remote:null,baseline:null}).kind,"upload");
+ const first=await c.write(state,0);assert.equal(first.revision,1);assert.equal((await c.read()).revision,1);
+ assert.ok(equal(state,{cash:1200,nested:{y:2,x:1},seed:"sample"}));
+ await assert.rejects(()=>c.write(state,0),ConflictError);
+ await assert.rejects(()=>c.write(state,2),ConflictError);
+ const baseline={revision:1,state};const local={...state,cash:1100};
+ assert.equal(syncPlan({local,remote:first,baseline}).kind,"upload");
+ const second=await c.write(local,1);assert.equal(second.revision,2);
+ assert.equal(syncPlan({local:state,remote:second,baseline}).kind,"download");
+ assert.equal(syncPlan({local:{...state,cash:1000},remote:second,baseline}).kind,"conflict");
+ assert.equal(syncPlan({local,remote:second,baseline:null}).kind,"same");
+ assert.equal(syncPlan({local:state,remote:second,baseline:null}).kind,"conflict");
+ assert.equal(syncPlan({local:state,remote:null,baseline}).kind,"conflict");
+ c.session.expiresAt=0;await c.read();assert.ok(calls.some(x=>x.url.includes("grant_type=refresh_token")));
+ console.log("PASS: cloud authorization headers, create/load, revision CAS, refresh, canonical comparison, safe sync decisions.");
+})().catch(e=>{console.error(e);process.exit(1)});
