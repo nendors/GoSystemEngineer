@@ -2,7 +2,7 @@
 "use strict";
 class ConflictError extends Error{constructor(){super("云端进度已更新，请先备份或载入最新存档。");this.name="ConflictError"}}
 class CloudSave{
- constructor(config,fetcher=globalThis.fetch){
+ constructor(config,fetcher=(...args)=>globalThis.fetch(...args)){
   const url=new URL(config.url);
   if(url.protocol!=="https:"||url.username||url.password||url.pathname!=="/"||url.search||url.hash||!url.hostname.endsWith(".supabase.co"))throw Error("无效的 Supabase 项目地址。");
   // Only modern browser-safe publishable keys. Never accept admin or secret credentials.
