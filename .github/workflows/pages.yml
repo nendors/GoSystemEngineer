@@ -24,7 +24,9 @@ jobs:
         with:
           node-version: '22'
       - name: Test game engine
-        run: node tests/engine.test.cjs
+        run: |
+          node tests/engine.test.cjs
+          node tests/cloud-save.test.cjs
       - name: Prepare static site
         run: |
           mkdir -p _site
