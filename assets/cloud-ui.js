@@ -4,7 +4,6 @@ function mount(opts){
  const $=id=>document.getElementById(id),api=root.GSECloudSave;
  const dialog=$("cloudDialog"),status=$("cloudStatus"),auth=$("cloudAuth"),manage=$("cloudManage"),open=$("cloudOpen");
  let client,remote=null,baseline=null,active=false,auto=false,busy=false,timer=null;
- const PAGE="https://nendors.github.io/GoSystemEngineer/";
  const sessionKey="gse-cloud-session-v1",baseKey=()=> "gse-cloud-base-v1:"+client.session.userId;
  const readKey=(key,storage=localStorage)=>{try{return JSON.parse(storage.getItem(key))}catch(_){return null}};
  const writeKey=(key,value,storage=localStorage)=>{try{storage.setItem(key,JSON.stringify(value));return true}catch(_){return false}};
@@ -16,7 +15,7 @@ function mount(opts){
  const info=(row)=>row?"修订 "+row.revision+" · "+new Date(row.updated_at).toLocaleString("zh-CN"):"还没有云端存档";
  const disableAuto=(message)=>{auto=false;note(message)};
  function backupLocal(){if(!writeKey("gse-cloud-local-backup",snapshot()))throw Error("本地备份失败，为避免丢失进度，已取消覆盖。")}
- async function perform(fn){if(busy)return;busy=true;update();try{await fn();persistSession()}catch(e){disableAuto(e.message||"同步暂不可用；本地进度已保留。")}finally{busy=false;update()}}
+ async function perform(fn){if(busy)return;busy=true;update();try{await fn();persistSession()}catch(e){if(auto&&(e instanceof TypeError||e.status>=500||e.status===429)){note("暂时无法联网，已保留本地进度；恢复网络后将重试。")}else{disableAuto(e.message||"同步暂不可用；本地进度已保留。")}}finally{busy=false;update()}}
  async function fetchRemote(){remote=await client.read();$("cloudVersion").textContent=info(remote);return remote}
  async function reconcile(allowUpload=false){
   if(!active)return;
