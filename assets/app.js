@@ -1,11 +1,11 @@
 (function(){
 "use strict";
-const content=GSEContent,E=GSEEngine,KEY="gse-campus-v1";let s,view=null,msg="",storageOK=true;
+const content=GSEContent,E=GSEEngine,KEY="gse-campus-v1";let s,view=null,msg="",storageOK=true,cloudUI=null;
 const $=id=>document.getElementById(id);
 const esc=x=>String(x??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
 const safe=x=>esc(x), money=x=>"¥"+x.toLocaleString("zh-CN"), course=id=>content.courses.find(c=>c.id===id);
 function load(){try{return E.restore(localStorage.getItem(KEY),content)}catch(_){storageOK=false;return null}}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(s));storageOK=true}catch(_){storageOK=false}}
+function save(){try{const json=JSON.stringify(s);const changed=localStorage.getItem(KEY)!==json;localStorage.setItem(KEY,json);storageOK=true;if(changed&&cloudUI)cloudUI.changed()}catch(_){storageOK=false}}
 function seed(){return Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,7)}
 s=load()||E.create(content,seed(),"新同学");save();
 function button(label,action,id,disabled=false,cls="subtle"){return '<button type="button" class="'+cls+'" data-action="'+safe(action)+'"'+(id!==undefined?' data-id="'+safe(id)+'"':'')+(disabled?' disabled':'')+'>'+safe(label)+'</button>'}
@@ -31,4 +31,5 @@ function openNew(){$("nameInput").value=s.name;$("seedInput").value="";$("newDia
 $("new").onclick=openNew;$("cancelNew").onclick=()=>$("newDialog").close();$("newForm").onsubmit=e=>{e.preventDefault();s=E.create(content,$("seedInput").value.trim()||seed(),$("nameInput").value.trim()||"新同学");view=null;msg="";$("newDialog").close();render()};
 $("screen").addEventListener("click",e=>{const b=e.target.closest("button[data-action]");if(!b||b.disabled)return;const a=b.dataset.action,id=b.dataset.id;msg="";try{if(a==="lesson"){view={type:"lesson",id};}else if(a==="back"){view=null;}else if(a==="learn"){E.learn(s,content,id);view=null;}else if(a==="exam"){E.startExam(s,content,id);view=null;}else if(a==="exam-answer")E.answerExam(s,content,id);else if(a==="exam-next")E.advanceExam(s,content);else if(a==="practice"){E.startPractice(s,content,id);view=null;}else if(a==="practice-answer")E.answerPractice(s,content,id);else if(a==="practice-next")E.advancePractice(s,content);else if(a==="result-close")E.dismissResult(s,content);else if(a==="act")E.act(s,content,id);else if(a==="event")E.chooseEvent(s,content,id);else if(a==="finish")E.finish(s,content);else if(a==="new"){openNew();return}}catch(e){msg=e.message||String(e)}render();if(["lesson","back","learn","exam","exam-next","practice","practice-next","result-close","event","finish"].includes(a))goTop()})
 render();
+cloudUI=GSECloudUI.mount({getState:()=>s,validate:value=>!!E.restore(value,content),replaceState:value=>{const restored=E.restore(value,content);if(!restored)throw Error("无效存档。");s=JSON.parse(JSON.stringify(restored));view=null;msg="";render()}});
 })();
