@@ -43,13 +43,15 @@ class CloudSave{
   return rows[0]
  }
 }
+function canonical(value){if(Array.isArray(value))return value.map(canonical);if(value&&typeof value==="object")return Object.fromEntries(Object.keys(value).sort().map(k=>[k,canonical(value[k])]));return value}
+function equal(a,b){return JSON.stringify(canonical(a))===JSON.stringify(canonical(b))}
 function syncPlan({local,remote,baseline}){
  if(!remote)return baseline===null||baseline===undefined?{kind:"upload",revision:0}:{kind:"conflict"};
- if(JSON.stringify(local)===JSON.stringify(remote.game_state))return{kind:"same",revision:remote.revision};
+ if(equal(local,remote.game_state))return{kind:"same",revision:remote.revision};
  if(!baseline)return{kind:"conflict"};
- if(remote.revision===baseline.revision&&JSON.stringify(remote.game_state)===JSON.stringify(baseline.state))return{kind:"upload",revision:remote.revision};
- if(JSON.stringify(local)===JSON.stringify(baseline.state))return{kind:"download",revision:remote.revision};
+ if(remote.revision===baseline.revision&&equal(remote.game_state,baseline.state))return{kind:"upload",revision:remote.revision};
+ if(equal(local,baseline.state))return{kind:"download",revision:remote.revision};
  return{kind:"conflict"}
 }
-return{CloudSave,ConflictError,syncPlan}
+return{CloudSave,ConflictError,syncPlan,equal}
 });
