@@ -1,13 +1,13 @@
 (function(root,factory){const v=factory(typeof module==="object"&&module.exports?require("./calendar.js"):root.GSECalendar,typeof module==="object"&&module.exports?require("./knowledge.js"):root.GSEKnowledge,typeof module==="object"&&module.exports?require("./campus.js"):root.GSECampus,typeof module==="object"&&module.exports?require("./attributes.js"):root.GSEAttributes,typeof module==="object"&&module.exports?require("./career.js"):root.GSECareer);if(typeof module==="object"&&module.exports)module.exports=v;else root.GSEEngine=v})(globalThis,function(Calendar,Knowledge,Campus,Attributes,Career){
 "use strict";
-const VERSION=3;
+const VERSION=3,CONTENT_REVISION="0.5";
 const clamp=(v,min,max)=>Math.min(max,Math.max(min,v));
 function seedNumber(seed){let h=2166136261;for(const c of String(seed)){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0||1}
 function random(s){let x=s.rng>>>0;x^=x<<13;x^=x>>>17;x^=x<<5;s.rng=x>>>0||1;return s.rng/4294967296}
 function shuffle(s,arr){let copy=arr.slice();for(let i=copy.length-1;i>0;i--){let j=Math.floor(random(s)*(i+1));[copy[i],copy[j]]=[copy[j],copy[i]]}return copy}
 function log(s,msg){s.log.unshift(msg);s.log=s.log.slice(0,12)}
 function emptyCourse(){return {learned:false,theory:null,practical:null,theoryAttempts:0,practicalAttempts:0,mistakes:0,history:[]}}
-function create(content,seed,name,now){const s={version:VERSION,calendar:Calendar.create(now),weekHistory:[],weekActionBudget:content.semester.actions,seed:String(seed),rng:seedNumber(seed),name:String(name||"新同学").slice(0,24),cash:1200,energy:80,relationship:0,actions:content.semester.actions,totalActions:content.semester.actions,used:0,finished:false,remedial:0,active:null,event:null,seenEvents:[],courseStates:{},caseResults:{},termReports:[],graduation:null,log:["2010 年 9 月，带着行李走进校园。"]};
+function create(content,seed,name,now){const s={version:VERSION,contentRevision:CONTENT_REVISION,calendar:Calendar.create(now),weekHistory:[],weekActionBudget:content.semester.actions,seed:String(seed),rng:seedNumber(seed),name:String(name||"新同学").slice(0,24),cash:1200,energy:80,relationship:0,actions:content.semester.actions,totalActions:content.semester.actions,used:0,finished:false,remedial:0,active:null,event:null,seenEvents:[],courseStates:{},caseResults:{},termReports:[],graduation:null,log:["2010 年 9 月，带着行李走进校园。"]};
 for(const c of content.courses)s.courseStates[c.id]=emptyCourse();Knowledge.init(s);Campus.init(s);Attributes.init(s);Campus.titleState(s,1);return s}
 function spend(s,actions,energy,cash=0){if(s.actions<actions)throw Error("本周行动不足，可申请补修行动。");if(s.energy<energy)throw Error("精力不足，先休息。");if(s.cash<cash)throw Error("资金不足。");s.actions-=actions;s.used+=actions;s.energy=clamp(s.energy-energy,0,100);s.cash-=cash}
 function progress(c,rule){const theory=c.theory??0,practical=c.practical??0,total=Math.round(theory*.6+practical*.4);return{total,passed:c.theory!==null&&c.practical!==null&&theory>=rule.pass&&practical>=rule.practicalPass&&total>=rule.pass}}
@@ -148,6 +148,7 @@ for(const c of content.courses){if(!Object.hasOwn(v.courseStates,c.id))v.courseS
 if(!Calendar.valid(v.calendar)||!Array.isArray(v.weekHistory)||!Number.isInteger(v.weekActionBudget)||v.weekActionBudget<1||v.actions>v.weekActionBudget)return null;
 Calendar.upgrade(v.calendar,!!v.weekClosed);
 if(v.version!==VERSION)v.version=VERSION;
+v.contentRevision=CONTENT_REVISION;
 if(v.active?.type==="exam"&&v.active.feedback?.correct===false){const e=v.active.feedback.correctionElapsed;v.active.feedback.correctionElapsed=Number.isFinite(e)?clamp(Math.floor(e),0,60000):0}
 Knowledge.init(v);Campus.init(v);Attributes.init(v);if(!v.caseResults)v.caseResults={};if(!Array.isArray(v.termReports))v.termReports=[];if(v.graduation===undefined)v.graduation=null;for(const c of content.courses)if(v.courseStates[c.id].learned)Knowledge.read(v,c,{legacyOnly:true});
 // Older scores alone do not prove mastery of each individual question.
@@ -158,5 +159,5 @@ Campus.titleState(v,Knowledge.ability(v,content).level);return v}catch(_){return
 function titles(s,content){const r=Campus.titleState(s,Knowledge.ability(s,content).level);if(r.gained.length)log(s,"解锁称号："+r.gained.join("、")+"。");return r}
 function equipTitle(s,content,id){const r=Campus.equipTitle(s,id,Knowledge.ability(s,content).level);log(s,"佩戴称号："+r.name+"。");return r}
 function attributes(s,content){return Attributes.derive(s,content,Knowledge)}
-return{create,questionById,correctionRemaining,creditCorrection,weekRecovery,learn,startExam,startReview,answerExam,advanceExam,startPractice,answerPractice,practiceHelp,advancePractice,startCase,answerCase,caseHelp,nextCase,chooseStrategy,strategyOptions:Campus.strategyOptions,strategy:Campus.strategy,stageOpen,semesterRecord,dismissResult,act,chooseEvent,eventAnswer,eventHelp,eventNext,report,finish,restore,progress,VERSION,gradeQuestion,practiceSteps,activityOptions,ability:Knowledge.ability,attributes,titles,equipTitle,observe,timeStatus,advanceWeek,unlocked,resumeLegacy,knowledgeStatus:Knowledge.status,reviewQueue:Knowledge.review};
+return{create,questionById,correctionRemaining,creditCorrection,weekRecovery,learn,startExam,startReview,answerExam,advanceExam,startPractice,answerPractice,practiceHelp,advancePractice,startCase,answerCase,caseHelp,nextCase,chooseStrategy,strategyOptions:Campus.strategyOptions,strategy:Campus.strategy,stageOpen,semesterRecord,dismissResult,act,chooseEvent,eventAnswer,eventHelp,eventNext,report,finish,restore,progress,VERSION,gradeQuestion,practiceSteps,activityOptions,ability:Knowledge.ability,attributes,titles,equipTitle,observe,timeStatus,advanceWeek,unlocked,resumeLegacy,CONTENT_REVISION,knowledgeStatus:Knowledge.status,reviewQueue:Knowledge.review};
 });
