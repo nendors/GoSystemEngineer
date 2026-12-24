@@ -48,7 +48,34 @@ if(o.person)Campus.bond(s,o.person,trust);
 const effect=[earned?"收入 ¥"+earned:"",rel?"人际 +"+rel:"",eg?"精力 +"+(s.energy-oldEnergy):"",o.cash?"花费 ¥"+o.cash:"",o.energy?"精力 −"+o.energy:"",o.person&&trust?s.people[o.person].name+" 信任 +"+trust:""].filter(Boolean).join("，");
 s.lastActivity=o.title+"："+effect;log(s,s.lastActivity+"。");titles(s,content);maybeEvent(s,content);return {earned,rel,energy:s.energy-oldEnergy,trust};
 }
-function chooseEvent(s,content,id){if(!s.event)throw Error("目前没有事件。");const ev=content.events.find(e=>e.id===s.event),choice=ev.choices.find(c=>c.id===id);if(!choice)throw Error("无效事件选项。");if(s.cash+(choice.cash||0)<0)throw Error("资金不足，请选择其他选项。");if(s.energy+(choice.energy||0)<0)throw Error("精力不足，请选择其他选项。");s.cash+=choice.cash||0;s.energy=clamp(s.energy+(choice.energy||0),0,100);s.relationship+=choice.relationship||0;Campus.mark(s,ev,choice);titles(s,content);log(s,choice.log);s.event=null}
+function eventDef(s,content){if(!s.event)throw Error("目前没有事件。");const ev=content.events.find(e=>e.id===s.event);if(!ev)throw Error("事件内容不存在。");return ev}
+function chooseEvent(s,content,id){const ev=eventDef(s,content);
+ if(ev.challenge){
+   if(id==="skip"){const started=!!s.eventTask;Campus.mark(s,ev,{id:started?"abort":"skip",log:started?"中止问题处理，已投入资源不退回。":"暂不参与，保留本周资源。"},{solved:false,wrong:s.eventTask?.wrong||0,steps:s.eventTask?.verified||[]});log(s,started?"中止："+ev.title+"；已投入资源不退回。":"暂不参与："+ev.title+"。");s.event=null;s.eventTask=null;return}
+   if(s.eventTask)throw Error("事件正在处理中。");
+   if(id!==ev.challenge.reward)throw Error("请选择开始处理或暂不参与。");
+   const c=ev.choices.find(x=>x.id===id),cashCost=Math.max(0,-(c.cash||0)),energyCost=Math.max(0,-(c.energy||0));
+   if(s.cash<cashCost||s.energy<energyCost)throw Error("资源不足，可暂不参与。");
+   s.cash-=cashCost;s.energy-=energyCost;
+   s.eventTask={id:ev.id,choice:id,index:0,wrong:0,feedback:null,verified:[],orders:ev.challenge.steps.map(st=>shuffle(s,st.options.map(o=>o.id)))};
+   log(s,"开始解决："+ev.title+"。");return;
+ }
+ // Retain compatibility for non-challenge events added in future.
+ const choice=ev.choices.find(c=>c.id===id);if(!choice)throw Error("无效事件选项。");if(s.cash+(choice.cash||0)<0)throw Error("资金不足。");if(s.energy+(choice.energy||0)<0)throw Error("精力不足。");s.cash+=choice.cash||0;s.energy=clamp(s.energy+(choice.energy||0),0,100);s.relationship+=choice.relationship||0;Campus.mark(s,ev,choice);titles(s,content);log(s,choice.log);s.event=null;
+}
+function eventAnswer(s,content,id){const e=eventDef(s,content),t=s.eventTask;if(!t||t.feedback)throw Error("当前不能选择操作。");const st=e.challenge.steps[t.index];if(!st.options.some(o=>o.id===id))throw Error("无效选项。");const ok=id===st.correct;if(!ok)t.wrong++;t.feedback={option:id,correct:ok,text:st.feedback[id]};return t.feedback}
+function eventNext(s,content){const e=eventDef(s,content),t=s.eventTask;if(!t?.feedback)throw Error("请先选择操作。");
+ if(!t.feedback.correct){t.feedback=null;return}
+ const st=e.challenge.steps[t.index];if(!t.verified.includes(st.id))t.verified.push(st.id);
+ if(t.index+1<e.challenge.steps.length){t.index++;t.feedback=null;return}
+ const c=e.choices.find(x=>x.id===t.choice);const reward={...c,cash:Math.max(0,c.cash||0),energy:Math.max(0,c.energy||0),relationship:Math.max(0,(c.relationship||0)-t.wrong),trust:Math.max(0,(c.trust||0)-t.wrong)};
+ const oldEnergy=s.energy;s.cash+=reward.cash;s.energy=clamp(s.energy+reward.energy,0,100);s.relationship+=reward.relationship;
+ const actual=[reward.cash?"收入 ¥"+reward.cash:"",reward.energy?"精力 +"+(s.energy-oldEnergy):"",reward.relationship?"人际 +"+reward.relationship:"",reward.person&&reward.trust?s.people[reward.person].name+" 信任 +"+reward.trust:""].filter(Boolean).join("，");
+ reward.log="验收通过："+e.title+"；"+(actual||"没有额外数值回报")+"。错误操作 "+t.wrong+" 次。";
+ Campus.mark(s,e,reward,{solved:true,analysis:!!e.challenge.analysis,wrong:t.wrong,steps:t.verified.slice()});
+ s.lastActivity=reward.log;log(s,reward.log);s.event=null;s.eventTask=null;titles(s,content);
+ return {solved:true,reward,wrong:t.wrong};
+}
 function report(s,content){return{courses:content.courses.map(c=>({id:c.id,name:c.name,...s.courseStates[c.id],...progress(s.courseStates[c.id],content.semester)})),cash:s.cash,energy:s.energy,relationship:s.relationship,used:s.used,remedial:s.remedial,seed:s.seed,people:s.people,knowledge:s.knowledge}}
 function advanceWeek(s,content,now){free(s,true);observe(s,now);const t=timeStatus(s,content,now);
 if(!t.rule)throw Error("本周内容尚未制作完成，不能跳过。");
@@ -73,9 +100,10 @@ if(!Calendar.valid(v.calendar)||!Array.isArray(v.weekHistory)||!Number.isInteger
 if(v.version!==VERSION)v.version=VERSION;
 Knowledge.init(v);Campus.init(v);Attributes.init(v);for(const c of content.courses)if(v.courseStates[c.id].learned)Knowledge.read(v,c);
 // Older scores alone do not prove mastery of each individual question.
+if(v.eventTask){const e=content.events.find(x=>x.id===v.event),t=v.eventTask;if(!e?.challenge||t.id!==e.id||t.choice!==e.challenge.reward||!Number.isInteger(t.index)||t.index<0||t.index>=e.challenge.steps.length||!Array.isArray(t.verified)||!Array.isArray(t.orders))return null}
 Campus.titleState(v,Knowledge.ability(v,content).level);return v}catch(_){return null}}
 function titles(s,content){const r=Campus.titleState(s,Knowledge.ability(s,content).level);if(r.gained.length)log(s,"解锁称号："+r.gained.join("、")+"。");return r}
 function equipTitle(s,content,id){const r=Campus.equipTitle(s,id,Knowledge.ability(s,content).level);log(s,"佩戴称号："+r.name+"。");return r}
 function attributes(s,content){return Attributes.derive(s,content,Knowledge)}
-return{create,learn,startExam,startReview,answerExam,advanceExam,startPractice,answerPractice,advancePractice,dismissResult,act,chooseEvent,report,finish,restore,progress,VERSION,activityOptions,ability:Knowledge.ability,attributes,titles,equipTitle,observe,timeStatus,advanceWeek,unlocked,resumeLegacy,knowledgeStatus:Knowledge.status,reviewQueue:Knowledge.review};
+return{create,learn,startExam,startReview,answerExam,advanceExam,startPractice,answerPractice,advancePractice,dismissResult,act,chooseEvent,eventAnswer,eventNext,report,finish,restore,progress,VERSION,activityOptions,ability:Knowledge.ability,attributes,titles,equipTitle,observe,timeStatus,advanceWeek,unlocked,resumeLegacy,knowledgeStatus:Knowledge.status,reviewQueue:Knowledge.review};
 });

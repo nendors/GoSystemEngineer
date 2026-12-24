@@ -16,7 +16,7 @@ try {
  await p.screenshot({path:process.env.GSE_SCREENSHOT||"/tmp/gse-campus-desktop.png",fullPage:true});
  const click=(action,id)=>p.locator('button[data-action="'+action+'"]'+(id?'[data-id="'+id+'"]':'')).click();
  const state=()=>p.evaluate(key=>JSON.parse(localStorage.getItem(key)),preview?"gse-campus-preview-v1":"gse-campus-v1");
- const event=async()=>{const s=await state();if(s.event){const b=p.locator('button[data-action="event"]:not([disabled])').first();await b.click()}};
+ const event=async()=>{const s=await state();if(!s.event)return;const ev=C.events.find(e=>e.id===s.event);if(!ev.challenge){await p.locator('button[data-action="event"]:not([disabled])').first().click();return}const start=p.locator('button[data-action="event"][data-id="'+ev.challenge.reward+'"]');if(await start.isDisabled()){await click("event","skip");return}await start.click();for(const [i,st] of ev.challenge.steps.entries()){if(i===0){await click("event-answer",st.options.find(o=>o.id!==st.correct).id);await p.reload();assert.ok(await p.locator(".feedback").isVisible());await click("event-next")}await click("event-answer",st.correct);await click("event-next")}assert.match(await p.locator("#screen").innerText(),/问题已解决/);await click("event-result-close")};
  const restoreEnergy=async min=>{let s=await state();while(s.energy<min){if(s.actions===0)await click("act","remedial");else await click("act","rest");await event();s=await state()}};
  assert.ok(await p.locator('button[data-action="lesson"][data-id="binary"]').isDisabled());
  for (const [week,c] of C.courses.entries()){

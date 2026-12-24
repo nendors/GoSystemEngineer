@@ -9,6 +9,7 @@ function derive(s,content,Knowledge){
  const k=Knowledge.ability(s,content);let practical=0,analysis=0;
  for(const c of content.courses){const score=s.courseStates[c.id]?.practical??0;if(score>=content.semester.practicalPass)practical+=Math.floor(score/10)*5}
  for(const e of Object.values(s.knowledge||{})){for(const [qid,p] of Object.entries(e.questions||{}))if(analysisQuestions.has(qid)&&p.correctWeeks?.length)analysis+=4;for(const st of new Set(e.practices||[]))if(analysisSteps.has(st))analysis+=8}
+ analysis+=8*new Set((s.campusEvents||[]).filter(e=>e.solved&&e.analysis).map(e=>e.event)).size;
  const history=new Map(s.weekHistory.map(w=>[w.week,w]));let management=0;for(const w of history.values())management+=10+(w.unusedActions>0?5:0);
  const commerce=Object.values(s.economy?.earnedByWeek||{}).reduce((sum,v)=>sum+(Number.isFinite(v)?Math.min(20,Math.floor(Math.max(0,v)/25)*2):0),0);
  return [

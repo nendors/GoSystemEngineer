@@ -1,7 +1,7 @@
 const assert=require("node:assert/strict");
 const C=require("../assets/content.js");
 const E=require("../assets/engine.js");
-function clear(s){if(s.event){const e=C.events.find(e=>e.id===s.event);let ch=e.choices.find(c=>s.cash+(c.cash||0)>=0&&s.energy+(c.energy||0)>=0);E.chooseEvent(s,C,ch.id)}}
+function clear(s){if(!s.event)return;const e=C.events.find(e=>e.id===s.event);if(e.challenge){const ch=e.choices.find(c=>c.id===e.challenge.reward);if(s.cash+(ch.cash||0)<0||s.energy+(ch.energy||0)<0){E.chooseEvent(s,C,"skip");return}E.chooseEvent(s,C,ch.id);for(const step of e.challenge.steps){assert.equal(E.eventAnswer(s,C,step.correct).correct,true);E.eventNext(s,C)}}else {const ch=e.choices.find(c=>s.cash+(c.cash||0)>=0&&s.energy+(c.energy||0)>=0);E.chooseEvent(s,C,ch.id)}}
 function restIf(s,min){while(s.energy<min){if(s.actions===0){E.act(s,C,"remedial");clear(s)}else{E.act(s,C,"rest");clear(s)}}}
 function timeIf(s){if(s.actions===0){E.act(s,C,"remedial");clear(s)}}
 function doExam(s,c,wrong=false){timeIf(s);restIf(s,10);E.startExam(s,C,c.id);for(const [i,q] of c.exam.entries()){let option=wrong&&i===0?q.options.find(o=>o.id!==q.correct).id:q.correct;const f=E.answerExam(s,C,option);assert.equal(f.correct,!(wrong&&i===0));assert.throws(()=>E.answerExam(s,C,option));E.advanceExam(s,C)}assert.equal(s.active.kind,"theory");const score=s.active.score;E.dismissResult(s,C);clear(s);return score}
@@ -29,7 +29,7 @@ assert.equal(E.timeStatus(s,complete,start+30*DAY).available,31-(C.weeks.length+
 for(let i=C.weeks.length+1;i<26;i++)E.advanceWeek(s,complete,start+30*DAY);
 assert.equal(s.calendar.week,26);assert.equal(E.timeStatus(s,complete,start).rollback,true);
 assert.ok(E.finish(s,complete,start).courses.every(c=>c.passed));assert.ok(s.finished);
-const legacy={...s,version:1};delete legacy.calendar;delete legacy.weekHistory;delete legacy.weekActionBudget;delete legacy.legacyResumed;delete legacy.knowledge;delete legacy.people;delete legacy.campusEvents;delete legacy.weekStartUsed;delete legacy.recoveryMode;delete legacy.weekClosed;delete legacy.lastActivity;
+const legacy={...s,version:1};delete legacy.calendar;delete legacy.weekHistory;delete legacy.weekActionBudget;delete legacy.legacyResumed;delete legacy.knowledge;delete legacy.people;delete legacy.campusEvents;delete legacy.weekStartUsed;delete legacy.recoveryMode;delete legacy.weekClosed;delete legacy.lastActivity;delete legacy.eventTask;
 const old=E.restore(legacy,C,start);assert.equal(old.version,3);assert.equal(old.calendar.week,1);assert.equal(old.finished,true);assert.deepEqual(old.courseStates,s.courseStates);assert.equal(old.cash,s.cash);assert.equal(legacy.version,1);
 E.resumeLegacy(old);assert.equal(old.finished,false);assert.ok(old.legacyCompleted);assert.ok(old.legacyResumed);assert.deepEqual(old.courseStates,s.courseStates);
 const Cal=require("../assets/calendar.js");const z=Cal.create(start-1);assert.equal(Cal.status(z,start-1).available,0);assert.equal(Cal.status(z,start).available,1);Cal.observe(z,start+5*DAY);assert.equal(Cal.status(z,start-1).available,6);assert.ok(Cal.status(z,start-1).rollback);assert.equal(Cal.status({...z,week:53,maxDay:z.startDay+52},start).year,2011);
@@ -42,7 +42,7 @@ const extended={...C,courses:[...C.courses,{id:"new-course"}]};const migrated=E.
 const room=E.create(C,"fixed-social","name",start),room2=E.create(C,"fixed-social","name",start);
 assert.deepEqual(room.people,room2.people);const social=E.activityOptions(room,C).find(o=>o.id==="social");const socialResult=E.act(room,C,"social");assert.ok(socialResult.rel>=social.relationshipGain[0]&&socialResult.rel<=social.relationshipGain[1]);assert.ok(room.people[social.person].trust>0);
 const h=C.courses[0];E.learn(room,C,h.id);assert.equal(E.knowledgeStatus(room,h.topics[0]).label,"已阅读·待验证");assert.equal(E.reviewQueue(room,h).length,0);
-E.startExam(room,C,h.id);for(let i=0;i<h.exam.length;i++){const q=h.exam[i];E.answerExam(room,C,i===0?q.options.find(o=>o.id!==q.correct).id:q.correct);E.advanceExam(room,C)}E.dismissResult(room,C);if(room.event){const ev=C.events.find(e=>e.id===room.event);const ch=ev.choices.find(c=>c.person&&room.energy+(c.energy||0)>=0&&room.cash+(c.cash||0)>=0)||ev.choices.at(-1);const oldTrust=ch.person?room.people[ch.person].trust:null;E.chooseEvent(room,C,ch.id);assert.ok(room.campusEvents.length===1);if(ch.person)assert.ok(room.people[ch.person].trust>=oldTrust)}
+E.startExam(room,C,h.id);for(let i=0;i<h.exam.length;i++){const q=h.exam[i];E.answerExam(room,C,i===0?q.options.find(o=>o.id!==q.correct).id:q.correct);E.advanceExam(room,C)}E.dismissResult(room,C);if(room.event){clear(room);assert.equal(room.campusEvents.length,1)}
 assert.ok(E.reviewQueue(room,h).some(q=>q.id==="h1"));const grade=room.courseStates.hardware.theory;E.startReview(room,C,h.id);
 for(const id of room.active.questionIds){E.answerExam(room,C,h.exam.find(q=>q.id===id).correct);E.advanceExam(room,C)}
 assert.equal(room.active.kind,"review");assert.equal(room.courseStates.hardware.theory,grade);E.dismissResult(room,C);clear(room);assert.ok(!E.reviewQueue(room,h).some(q=>q.id==="h1"));
@@ -81,3 +81,13 @@ const profile=E.attributes(s,C);assert.equal(new Set(profile.map(a=>a.id)).size,
 assert.ok(E.attributes(w1,C).find(a=>a.id==="business").xp>0);
 const t0=E.create(C,"title","x",start);assert.equal(E.titles(t0,C).name,"初入校园");assert.throws(()=>E.equipTitle(t0,C,"hardware-lab"));t0.courseStates.hardware.practical=80;assert.ok(E.titles(t0,C).list.find(t=>t.id==="hardware-lab").unlocked);E.equipTitle(t0,C,"hardware-lab");assert.equal(E.restore(JSON.stringify(t0),C,start).titles.equipped,"hardware-lab");t0.cash=1600;E.titles(t0,C);t0.cash=10;assert.ok(E.titles(t0,C).list.find(t=>t.id==="cash1500").unlocked);
 console.log("PASS: six attributes, independent evidence, unlocked title selection and persistent earned titles.");
+
+// Every authored problem event exercises evidence -> decision -> verified solution, not one click.
+for(const ev of C.events){const x=E.create(C,"event-"+ev.id,"tester",start);x.event=ev.id;const reward=ev.choices.find(c=>c.id===ev.challenge.reward),cash=x.cash,energy=x.energy,rel=x.relationship;const grade=x.courseStates.hardware.theory;
+ E.chooseEvent(x,C,reward.id);assert.ok(x.eventTask);assert.equal(x.cash,cash+Math.min(0,reward.cash||0));assert.equal(x.energy,energy+Math.min(0,reward.energy||0));assert.equal(x.relationship,rel);
+ const first=ev.challenge.steps[0],bad=first.options.find(o=>o.id!==first.correct);assert.equal(E.eventAnswer(x,C,bad.id).correct,false);assert.throws(()=>E.eventAnswer(x,C,bad.id));const restored=E.restore(JSON.stringify(x),C,start);assert.deepEqual(restored,x);E.eventNext(x,C);assert.equal(x.eventTask.index,0);
+ for(const st of ev.challenge.steps){assert.equal(E.eventAnswer(x,C,st.correct).correct,true);E.eventNext(x,C)}assert.equal(x.event,null);assert.equal(x.eventTask,null);assert.equal(x.campusEvents.length,1);assert.ok(x.campusEvents[0].solved);assert.equal(x.campusEvents[0].wrong,1);assert.equal(x.campusEvents[0].steps.length,ev.challenge.steps.length);assert.equal(x.cash,cash+(reward.cash||0));assert.equal(x.relationship,rel+Math.max(0,(reward.relationship||0)-1));assert.equal(x.courseStates.hardware.theory,grade);assert.throws(()=>E.eventNext(x,C));
+}
+const abort=E.create(C,"abort","tester",start);abort.event="lab-check";E.chooseEvent(abort,C,"inspect");const energyAfter=abort.energy;E.chooseEvent(abort,C,"skip");assert.equal(abort.event,null);assert.equal(abort.energy,energyAfter);assert.equal(abort.relationship,0);assert.equal(abort.campusEvents[0].solved,false);
+const poor=E.create(C,"poor-event","tester",start);poor.event="lab-check";poor.energy=0;assert.throws(()=>E.chooseEvent(poor,C,"inspect"));E.chooseEvent(poor,C,"skip");assert.equal(poor.event,null);
+console.log("PASS: all nine multi-step events, cost reservation, wrong-operation retry, persisted evidence, verified reward once, abort and low-resource safety.");

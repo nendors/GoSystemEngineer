@@ -1,5 +1,5 @@
 /* Original educational scenarios. Options use stable IDs so permutations never change correctness. */
-(function(root,factory){const v=factory();if(typeof module==="object"&&module.exports)module.exports=v;else root.GSEContent=v})(globalThis,function(){
+(function(root,factory){const v=factory(typeof module==="object"&&module.exports?require("./event-content.js"):root.GSEEventContent);if(typeof module==="object"&&module.exports)module.exports=v;else root.GSEContent=v})(globalThis,function(EventContent){
 "use strict";
 const q=(id,prompt,options,correct,explanation)=>({id,prompt,options:options.map(([id,text])=>({id,text})),correct,explanation});
 const step=(id,title,evidence,options,correct,feedback)=>({id,title,evidence,options:options.map(([id,text])=>({id,text})),correct,feedback});
@@ -194,6 +194,7 @@ const events=[
  {id:"review",text:"拆分计算逻辑、提交边界和回归用例",person:"senior",trust:5,energy:-9,relationship:3,log:"学长记录了你的工程实践，后续更愿意邀请你合作。"},
  {id:"skip",text:"先专注自己的课程",energy:5,log:"将机会留给其他同学。"}]}
 ];
+for(const e of events)if(EventContent[e.id])e.challenge=EventContent[e.id];
 const eras=[{year:2010,title:"2010 · 校园机房",description:"以当时常见的台式机、磁盘、内存和本地 C 编译实验为背景。先理解单机原理，不提前使用未来的云原生或生成式 AI。"}];
 // Explicit coverage: absence means unfinished content, not a free week.
 const weeks=[

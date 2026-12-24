@@ -6,10 +6,10 @@ const roles=[
  {id:"mentor",role:"实验指导老师",names:["何老师","吴老师","郑老师"],interest:"工程实践与验证"}
 ];
 function hash(str){let h=2166136261;for(const c of String(str)){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0}
-function init(s){if(!s.people)s.people={};for(const r of roles){if(!s.people[r.id])s.people[r.id]={id:r.id,name:r.names[hash(s.seed+":"+r.id)%r.names.length],role:r.role,interest:r.interest,trust:0,interactions:0}}if(!s.campusEvents)s.campusEvents=[];if(!Number.isInteger(s.weekStartUsed))s.weekStartUsed=s.used;if(typeof s.recoveryMode!=="boolean")s.recoveryMode=false;if(typeof s.weekClosed!=="boolean")s.weekClosed=false;if(typeof s.lastActivity!=="string")s.lastActivity="";return s}
+function init(s){if(!s.people)s.people={};for(const r of roles){if(!s.people[r.id])s.people[r.id]={id:r.id,name:r.names[hash(s.seed+":"+r.id)%r.names.length],role:r.role,interest:r.interest,trust:0,interactions:0}}if(!s.campusEvents)s.campusEvents=[];if(s.eventTask===undefined)s.eventTask=null;if(!Number.isInteger(s.weekStartUsed))s.weekStartUsed=s.used;if(typeof s.recoveryMode!=="boolean")s.recoveryMode=false;if(typeof s.weekClosed!=="boolean")s.weekClosed=false;if(typeof s.lastActivity!=="string")s.lastActivity="";return s}
 function bond(s,id,delta){const p=s.people[id];if(!p)return;p.trust=Math.max(-10,Math.min(30,p.trust+delta));p.interactions++}
 function eligible(s,e){return (!e.minWeek||s.calendar.week>=e.minWeek)&&(!e.maxWeek||s.calendar.week<=e.maxWeek)&&(!e.learned||s.courseStates[e.learned]?.learned)&&(!e.trust||s.people[e.trust.id]?.trust>=e.trust.min)}
-function mark(s,e,c){if(c.person)bond(s,c.person,c.trust||0);s.campusEvents.push({week:s.calendar.week,event:e.id,choice:c.id,person:c.person||null,result:c.log})}
+function mark(s,e,c,evidence={}){if(c.person)bond(s,c.person,c.trust||0);s.campusEvents.push({week:s.calendar.week,event:e.id,choice:c.id,person:c.person||null,result:c.log,...evidence})}
 // Weekly opportunities are derived from seed+week, not from rendering or refreshing.
 const pools={
  rest:[{title:"宿舍午睡",energyGain:[25,38]},{title:"校园散步",energyGain:[22,35]},{title:"图书馆小憩",energyGain:[24,36]}],
@@ -39,7 +39,8 @@ const titles=[
  {id:"friendly",name:"校园热心人",desc:"人际达到10",test:s=>s.relationship>=10},
  {id:"trusted",name:"可靠的伙伴",desc:"任一人物信任达到8",test:s=>Object.values(s.people).some(p=>p.trust>=8)},
  {id:"cash1500",name:"生活理财家",desc:"资金达到1500元",test:s=>s.cash>=1500},
- {id:"threeweeks",name:"有始有终",desc:"完成至少3周的结算",test:s=>s.weekHistory.length>=3}
+ {id:"threeweeks",name:"有始有终",desc:"完成至少3周的结算",test:s=>s.weekHistory.length>=3},
+ {id:"event-solver",name:"校园排障员",desc:"验收解决3个独立真实问题事件",test:s=>new Set(s.campusEvents.filter(e=>e.solved&&e.analysis).map(e=>e.event)).size>=3}
 ];
 function titleState(s,level){
  if(!s.titles||!Array.isArray(s.titles.unlocked))s.titles={unlocked:["freshman"],equipped:"freshman"};
