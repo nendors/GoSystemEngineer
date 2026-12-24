@@ -28,6 +28,8 @@ jobs:
           node tests/engine.test.cjs
           node tests/university.test.cjs
           node tests/cloud-save.test.cjs
+          node tests/deep-content.test.cjs
+          node tests/direct-exam.test.cjs
       - name: Prepare static site
         run: |
           mkdir -p _site
