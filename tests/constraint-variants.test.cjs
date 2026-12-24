@@ -92,3 +92,14 @@ for(const [id,expected] of Object.entries(semester4Part1)){
  for(const f of new Set(v.map(q=>q.family))){const a=c.exam.filter(q=>q.family===f);assert.equal(a.filter(q=>q.variantTier==="foundation").length,4);assert.equal(a.filter(q=>q.variantTier==="constraint").length,4)}
 }
 console.log("PASS: process scheduling/synchronization and paging/replacement 15 families, 60 verified constraints");
+const semester4Part2={
+ tcpip:[1140,1404,3,123200/1300,240,3,200,358,13654,28140,5800/1458,3000,700,4398,19200,90512,9000,2540,0,8,40,12,600,100,5,4.08,240,8,40,400000,8,250],
+ netdiag:[60,28,3,4,113,208,0,31,206,1,255,14,12,31,24,26,40,170,30,10,600/180,700/397,4,1.5,10,455,8000/82,14]
+};
+for(const [id,expected] of Object.entries(semester4Part2)){
+ const c=C.courses.find(c=>c.id===id),v=c.exam.filter(q=>q.variantTier==="constraint");
+ assert.equal(v.length,expected.length);assert.equal(c.legacyExam.length,expected.length);
+ for(let i=0;i<v.length;i++){const q=v[i];assert.ok(Math.abs(q.correct-expected[i])<1e-9,q.id);assert.ok(q.tutor.steps.length>=3);assert.ok(E.questionById(c,q.supersedes));assert.ok(!c.exam.some(x=>x.id===q.supersedes))}
+ for(const f of new Set(v.map(q=>q.family))){const a=c.exam.filter(q=>q.family===f);assert.equal(a.filter(q=>q.variantTier==="foundation").length,4);assert.equal(a.filter(q=>q.variantTier==="constraint").length,4)}
+}
+console.log("PASS: TCP/IP/network diagnosis 15 families, 60 independent constraints; all four semesters of first two university years complete");
