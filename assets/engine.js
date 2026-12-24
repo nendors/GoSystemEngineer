@@ -28,7 +28,7 @@ function sampleExam(s,c){
  const pool=c.exam.slice(),target=Math.min(pool.length,Math.max(1,c.examSize||pool.length)),selected=[],groups=new Map();
  for(const q of pool){const k=q.topic||"general";if(!groups.has(k))groups.set(k,[]);groups.get(k).push(q)}
  for(const group of shuffle(s,[...groups.values()])){if(selected.length>=target)break;selected.push(shuffle(s,group)[0])}
- for(const difficulty of ["基础","应用","综合"]){if(selected.length>=target)break;if(!selected.some(q=>q.difficulty===difficulty)){const qs=pool.filter(q=>q.difficulty===difficulty&&!selected.includes(q));if(qs.length)selected.push(shuffle(s,qs)[0])}}
+ for(const difficulty of ["基础","应用","综合"]){if(selected.length>=target)break;if(!selected.some(q=>q.difficulty===difficulty)){const qs=pool.filter(q=>q.difficulty===difficulty&&!selected.includes(q)&&(!q.family||!selected.some(x=>x.family===q.family)));if(qs.length)selected.push(shuffle(s,qs)[0])}}
  const remaining=shuffle(s,pool.filter(q=>!selected.includes(q)));for(const q of remaining){if(selected.length>=target)break;if(q.family&&selected.some(x=>x.family===q.family))continue;selected.push(q)}
  for(const q of remaining){if(selected.length>=target)break;if(!selected.includes(q))selected.push(q)}
  return shuffle(s,selected);
@@ -57,8 +57,12 @@ function gradeQuestion(q,answer){
  }
  if(!q.options.some(o=>o.id===answer))throw Error("无效选项。");return answer===q.correct;
 }
-function answerExam(s,content,optionId){const t=s.active;if(t?.type!=="exam"||t.feedback)throw Error("当前不能作答。");const c=getCourse(content,t.id),q=c.exam.find(q=>q.id===t.questionIds[t.index]);const correct=gradeQuestion(q,optionId);if(correct)t.correct++;Knowledge.answer(s,q,correct);titles(s,content);t.answers.push({question:q.id,option:optionId,correct});t.feedback={correct,text:q.explanation,correctId:q.correct};return t.feedback}
-function advanceExam(s,content){const t=s.active;if(t?.type!=="exam"||!t.feedback)throw Error("请先作答。");if(t.index+1<t.questionIds.length){t.index++;t.feedback=null;t.selection=[];return}
+function questionById(c,id){return c.exam.find(q=>q.id===id)||c.legacyExam?.find(q=>q.id===id)}
+function answerExam(s,content,optionId){const t=s.active;if(t?.type!=="exam"||t.feedback)throw Error("当前不能作答。");const c=getCourse(content,t.id),q=questionById(c,t.questionIds[t.index]);const correct=gradeQuestion(q,optionId);if(correct)t.correct++;Knowledge.answer(s,q,correct);titles(s,content);t.answers.push({question:q.id,option:optionId,correct});t.feedback={correct,text:q.explanation,correctId:q.correct,...(!correct?{correctionElapsed:0}:{})};return t.feedback}
+const CORRECTION_MS=60000;
+function correctionRemaining(s){const t=s.active;return t?.type==="exam"&&t.feedback?.correct===false?Math.max(0,CORRECTION_MS-(Number.isFinite(t.feedback.correctionElapsed)?t.feedback.correctionElapsed:0)):0}
+function creditCorrection(s,ms=1000){const t=s.active;if(!correctionRemaining(s))return 0;if(!Number.isFinite(ms)||ms<=0||ms>1000)throw Error("无效讲解计时。");t.feedback.correctionElapsed=Math.min(CORRECTION_MS,(t.feedback.correctionElapsed||0)+Math.floor(ms));return correctionRemaining(s)}
+function advanceExam(s,content){const t=s.active;if(t?.type!=="exam"||!t.feedback)throw Error("请先作答。");if(correctionRemaining(s)>0)throw Error("必须完成至少1分钟的错题分步讲解。");if(t.index+1<t.questionIds.length){t.index++;t.feedback=null;t.selection=[];return}
 const c=getCourse(content,t.id),p=s.courseStates[t.id],score=Math.round(t.correct/t.questionIds.length*100);if(t.mode==="review"){s.active={type:"result",id:t.id,kind:"review",score,highest:p.theory,answers:t.answers};log(s,c.name+"复习 "+score+" 分（不修改考试成绩）。");return}p.theory=Math.max(p.theory??0,score);p.history.push({kind:"theory",score});titles(s,content);s.active={type:"result",id:t.id,kind:"theory",score,highest:p.theory,answers:t.answers};log(s,c.name+"理论考试 "+score+" 分。")}
 function practiceDef(c,a){return a?.extra?c.extraPractice:c.practice}
 function startPractice(s,content,id,extra=false){free(s);requireUnlocked(s,content,id,"practice");const c=getCourse(content,id),p=s.courseStates[id],lab=extra?c.extraPractice:c.practice;if(!lab)throw Error("该实操尚未开放。");if(p.theory===null||p.theory<content.semester.pass)throw Error("先通过理论考试。");spend(s,1,Math.max(1,12+(Campus.strategy(s).practice||0)));p.practicalAttempts++;s.active={type:"practice",id,extra,index:0,mistakes:0,stepMistakes:0,successfulSteps:[],feedback:null,stepIds:lab.steps.map(t=>t.id),orders:lab.steps.map(t=>shuffle(s,t.options.map(o=>o.id)))};log(s,"进入实操："+lab.title+"。")}
@@ -144,6 +148,7 @@ for(const c of content.courses){if(!Object.hasOwn(v.courseStates,c.id))v.courseS
 if(!Calendar.valid(v.calendar)||!Array.isArray(v.weekHistory)||!Number.isInteger(v.weekActionBudget)||v.weekActionBudget<1||v.actions>v.weekActionBudget)return null;
 Calendar.upgrade(v.calendar,!!v.weekClosed);
 if(v.version!==VERSION)v.version=VERSION;
+if(v.active?.type==="exam"&&v.active.feedback?.correct===false){const e=v.active.feedback.correctionElapsed;v.active.feedback.correctionElapsed=Number.isFinite(e)?clamp(Math.floor(e),0,60000):0}
 Knowledge.init(v);Campus.init(v);Attributes.init(v);if(!v.caseResults)v.caseResults={};if(!Array.isArray(v.termReports))v.termReports=[];if(v.graduation===undefined)v.graduation=null;for(const c of content.courses)if(v.courseStates[c.id].learned)Knowledge.read(v,c,{legacyOnly:true});
 // Older scores alone do not prove mastery of each individual question.
 if(legacyV1&&Array.isArray(v.active?.answers)&&(["exam"].includes(v.active.type)||v.active.type==="result"&&v.active.kind==="theory")){const c=content.courses.find(x=>x.id===v.active.id);for(const a of v.active.answers){const q=c?.exam.find(x=>x.id===a.question);if(q&&typeof a.correct==="boolean"&&gradeQuestion(q,a.option)===a.correct)Knowledge.answer(v,q,a.correct)}}
@@ -153,5 +158,5 @@ Campus.titleState(v,Knowledge.ability(v,content).level);return v}catch(_){return
 function titles(s,content){const r=Campus.titleState(s,Knowledge.ability(s,content).level);if(r.gained.length)log(s,"解锁称号："+r.gained.join("、")+"。");return r}
 function equipTitle(s,content,id){const r=Campus.equipTitle(s,id,Knowledge.ability(s,content).level);log(s,"佩戴称号："+r.name+"。");return r}
 function attributes(s,content){return Attributes.derive(s,content,Knowledge)}
-return{create,weekRecovery,learn,startExam,startReview,answerExam,advanceExam,startPractice,answerPractice,practiceHelp,advancePractice,startCase,answerCase,caseHelp,nextCase,chooseStrategy,strategyOptions:Campus.strategyOptions,strategy:Campus.strategy,stageOpen,semesterRecord,dismissResult,act,chooseEvent,eventAnswer,eventHelp,eventNext,report,finish,restore,progress,VERSION,gradeQuestion,practiceSteps,activityOptions,ability:Knowledge.ability,attributes,titles,equipTitle,observe,timeStatus,advanceWeek,unlocked,resumeLegacy,knowledgeStatus:Knowledge.status,reviewQueue:Knowledge.review};
+return{create,questionById,correctionRemaining,creditCorrection,weekRecovery,learn,startExam,startReview,answerExam,advanceExam,startPractice,answerPractice,practiceHelp,advancePractice,startCase,answerCase,caseHelp,nextCase,chooseStrategy,strategyOptions:Campus.strategyOptions,strategy:Campus.strategy,stageOpen,semesterRecord,dismissResult,act,chooseEvent,eventAnswer,eventHelp,eventNext,report,finish,restore,progress,VERSION,gradeQuestion,practiceSteps,activityOptions,ability:Knowledge.ability,attributes,titles,equipTitle,observe,timeStatus,advanceWeek,unlocked,resumeLegacy,knowledgeStatus:Knowledge.status,reviewQueue:Knowledge.review};
 });

@@ -5,7 +5,7 @@ const E=require("../assets/engine.js");
 function clear(s){if(!s.event)return;const e=C.events.find(e=>e.id===s.event);if(e.challenge){const ch=e.choices.find(c=>c.id===e.challenge.reward);if(s.cash+(ch.cash||0)<0||s.energy+(ch.energy||0)<0){E.chooseEvent(s,C,"skip");return}E.chooseEvent(s,C,ch.id);for(const step of e.challenge.steps){assert.equal(E.eventAnswer(s,C,step.correct).correct,true);E.eventNext(s,C)}}else {const ch=e.choices.find(c=>s.cash+(c.cash||0)>=0&&s.energy+(c.energy||0)>=0);E.chooseEvent(s,C,ch.id)}}
 function restIf(s,min){while(s.energy<min){if(s.actions===0){E.act(s,C,"remedial");clear(s)}else{E.act(s,C,"rest");clear(s)}}}
 function timeIf(s){if(s.actions===0){E.act(s,C,"remedial");clear(s)}}
-function doExam(s,c,wrong=false){timeIf(s);restIf(s,10);E.startExam(s,C,c.id);for(const [i,qid] of s.active.questionIds.slice().entries()){const q=c.exam.find(x=>x.id===qid);let option=wrong&&i===0?q.options.find(o=>o.id!==q.correct).id:q.correct;const f=E.answerExam(s,C,option);assert.equal(f.correct,!(wrong&&i===0));assert.throws(()=>E.answerExam(s,C,option));E.advanceExam(s,C)}assert.equal(s.active.kind,"theory");const score=s.active.score;E.dismissResult(s,C);clear(s);return score}
+function doExam(s,c,wrong=false){timeIf(s);restIf(s,10);E.startExam(s,C,c.id);for(const [i,qid] of s.active.questionIds.slice().entries()){const q=c.exam.find(x=>x.id===qid);let option=wrong&&i===0?q.options.find(o=>o.id!==q.correct).id:q.correct;const f=E.answerExam(s,C,option);assert.equal(f.correct,!(wrong&&i===0));assert.throws(()=>E.answerExam(s,C,option));while(E.correctionRemaining(s))E.creditCorrection(s);E.advanceExam(s,C)}assert.equal(s.active.kind,"theory");const score=s.active.score;E.dismissResult(s,C);clear(s);return score}
 function doPractice(s,c,wrong=false){timeIf(s);restIf(s,12);E.startPractice(s,C,c.id);for(const [i,t] of c.practice.steps.entries()){if(i===0&&wrong){const option=t.options.find(o=>o.id!==t.correct);const current=s.energy;assert.equal(E.answerPractice(s,C,option.id).correct,false);assert.equal(s.energy,current);E.advancePractice(s,C);assert.equal(s.active.index,i)}
 assert.equal(E.answerPractice(s,C,t.correct).correct,true);E.advancePractice(s,C)}assert.equal(s.active.kind,"practical");const score=s.active.score;E.dismissResult(s,C);clear(s);return score}
 const start=Date.parse("2026-12-23T16:00:00Z"),DAY=86400000;
@@ -45,9 +45,9 @@ const extended={...C,courses:[...C.courses,{id:"new-course"}]};const migrated=E.
 const room=E.create(C,"fixed-social","name",start),room2=E.create(C,"fixed-social","name",start);
 assert.deepEqual(room.people,room2.people);const social=E.activityOptions(room,C).find(o=>o.id==="social");const socialResult=E.act(room,C,"social");assert.ok(socialResult.rel>=social.relationshipGain[0]&&socialResult.rel<=social.relationshipGain[1]);assert.ok(room.people[social.person].trust>0);
 const h=C.courses[0];E.learn(room,C,h.id);clear(room);assert.equal(E.knowledgeStatus(room,h.topics[0]).label,"已阅读·待验证");assert.equal(E.reviewQueue(room,h).length,0);
-E.startExam(room,C,h.id);for(const qid of room.active.questionIds.slice()){const q=h.exam.find(x=>x.id===qid);E.answerExam(room,C,q.id==="h1"?q.options.find(o=>o.id!==q.correct).id:q.correct);E.advanceExam(room,C)}E.dismissResult(room,C);if(room.event){clear(room);assert.equal(room.campusEvents.length,1)}
+E.startExam(room,C,h.id);for(const qid of room.active.questionIds.slice()){const q=h.exam.find(x=>x.id===qid);E.answerExam(room,C,q.id==="h1"?q.options.find(o=>o.id!==q.correct).id:q.correct);while(E.correctionRemaining(room))E.creditCorrection(room);E.advanceExam(room,C)}E.dismissResult(room,C);if(room.event){clear(room);assert.equal(room.campusEvents.length,1)}
 assert.ok(E.reviewQueue(room,h).some(q=>q.id==="h1"));const grade=room.courseStates.hardware.theory;E.startReview(room,C,h.id);
-for(const id of room.active.questionIds){E.answerExam(room,C,h.exam.find(q=>q.id===id).correct);E.advanceExam(room,C)}
+for(const id of room.active.questionIds){E.answerExam(room,C,h.exam.find(q=>q.id===id).correct);while(E.correctionRemaining(room))E.creditCorrection(room);E.advanceExam(room,C)}
 assert.equal(room.active.kind,"review");assert.equal(room.courseStates.hardware.theory,grade);E.dismissResult(room,C);clear(room);assert.ok(!E.reviewQueue(room,h).some(q=>q.id==="h1"));
 restIf(room,12);timeIf(room);assert.equal(doPractice(room,h),100);assert.equal(E.knowledgeStatus(room,h.topics.find(t=>t.id==="hw.compat")).label,"能够应用");
 assert.deepEqual(E.restore(JSON.stringify(room),C),room);
@@ -62,10 +62,10 @@ console.log("PASS: 60 distinct question IDs, cross-course prerequisites and addi
 
 // User 12/24: ONLY actually incorrect questions, no due-correct or unseen questions.
 const retry=E.create(C,"wrong-only","student",start);E.learn(retry,C,h.id);E.startExam(retry,C,h.id);
-for(const qid of retry.active.questionIds.slice()){const q=h.exam.find(x=>x.id===qid);E.answerExam(retry,C,q.id===h.exam[1].id||q.id===h.exam[2].id?q.options.find(o=>o.id!==q.correct).id:q.correct);E.advanceExam(retry,C)}E.dismissResult(retry,C);clear(retry);
+for(const qid of retry.active.questionIds.slice()){const q=h.exam.find(x=>x.id===qid);E.answerExam(retry,C,q.id===h.exam[1].id||q.id===h.exam[2].id?q.options.find(o=>o.id!==q.correct).id:q.correct);while(E.correctionRemaining(retry))E.creditCorrection(retry);E.advanceExam(retry,C)}E.dismissResult(retry,C);clear(retry);
 retry.calendar.week=3;retry.calendar.maxDay=retry.calendar.startDay+2;
 assert.deepEqual(new Set(E.reviewQueue(retry,h).map(q=>q.id)),new Set([h.exam[1].id,h.exam[2].id]));
-E.startReview(retry,C,h.id);const ids=retry.active.questionIds.slice();for(const id of ids){const q=h.exam.find(q=>q.id===id);E.answerExam(retry,C,q.correct);E.advanceExam(retry,C)}E.dismissResult(retry,C);clear(retry);assert.equal(E.reviewQueue(retry,h).length,0);assert.equal(retry.courseStates.hardware.theory,80);
+E.startReview(retry,C,h.id);const ids=retry.active.questionIds.slice();for(const id of ids){const q=h.exam.find(q=>q.id===id);E.answerExam(retry,C,q.correct);while(E.correctionRemaining(retry))E.creditCorrection(retry);E.advanceExam(retry,C)}E.dismissResult(retry,C);clear(retry);assert.equal(E.reviewQueue(retry,h).length,0);assert.equal(retry.courseStates.hardware.theory,80);
 console.log("PASS: wrong-only review excludes unseen/previously correct even across weeks; corrected questions exit queue.");
 
 // Weekly opportunities, bounded monotone bonuses, replayability, earned knowledge XP.

@@ -4,7 +4,7 @@ const assert=require("node:assert/strict"),path=require("node:path"),{pathToFile
  try{for(const size of [{width:390,height:844},{width:375,height:667},{width:768,height:1024},{width:1280,height:800}]){
   const ctx=await browser.newContext({viewport:size,isMobile:size.width<1000,hasTouch:size.width<1000,deviceScaleFactor:1}),p=await ctx.newPage();
   const errors=[],overflows=[];p.on("pageerror",e=>errors.push(e.message));
-  await p.goto(pathToFileURL(path.resolve(__dirname,"../build/index.html")).href);
+  await p.clock.install();await p.goto(pathToFileURL(path.resolve(__dirname,"../build/index.html")).href);
   const action=(a,id)=>p.locator('button[data-action="'+a+'"]'+(id!==undefined?'[data-id="'+id+'"]':''));
   const tab=id=>p.locator('#mobileNav button[data-tab="'+id+'"]').click();
   async function answer(q,wrong=false){if(q.kind==="number"){await p.locator("#numericAnswer").fill(String(wrong?q.correct+1:q.correct));await click("number-submit")}else if(q.kind==="multi"){for(const id of wrong?q.correct.slice(0,1):q.correct)await click("multi-pick",id);await click("multi-submit")}else await click("exam-answer",wrong?q.options.find(o=>o.id!==q.correct).id:q.correct)}
@@ -23,7 +23,7 @@ const assert=require("node:assert/strict"),path=require("node:path"),{pathToFile
    const qids=(await state()).active.questionIds.slice();assert.equal(qids.length,c.examSize);for(const [j,qid] of qids.entries()){const q=c.exam.find(x=>x.id===qid);
     await fit("question "+q.id);assert.equal(await p.locator(".feedback").count(),0);
     await answer(q,j===0);
-    await fit("feedback "+q.id);assert.ok(await p.locator(".mobile-answer-summary").isVisible());await click("exam-next");
+    if(j===0){assert.equal(await action("exam-next").count(),0);await fit("correction "+q.id);await p.clock.runFor(61000);assert.ok(await p.locator("#correctionPanel").isVisible());}else assert.ok(await p.locator(".mobile-answer-summary").isVisible());await fit("feedback "+q.id);await click("exam-next");
    }
    await fit("result "+c.id);await click("result-toggle");await fit("result detail");await click("result-toggle");await click("result-close");await event();
    await enough(12);await tab("courses");await click("practice",c.id);

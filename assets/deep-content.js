@@ -3,16 +3,45 @@
 // Each independent topic has its own lesson sections, assessment and prerequisite.
 // Numeric families are deterministic worked exercises, not permutations. The family
 // remains inspectable and every variant has an explicit calculation and stable ID.
+const challenge=(prompt,correct,steps,misconceptions=[])=>({prompt,correct,explanation:steps.join("；"),tutor:{steps,misconceptions}});
+const advanced={
+ "hardware.hierarchy-amat":[
+  (h,m,p)=>challenge(`缓存查询${h}ns，原未命中率${m}%，未命中额外代价${p}ns。应用数据预取后未命中率减半，查询时间与未命中代价保持不变。新平均访问时间为多少ns？`,h+m*p/200,[`原未命中率${m}%，减半后为${m/2}%`,`每次访问仍要支付查询${h}ns`,`新AMAT=${h}+${m/2}/100×${p}=${h+m*p/200}ns`],["减半的是未命中率，不是所有访问的延迟。"]),
+  (h,m,p)=>challenge(`一级缓存每次查询${h}ns，未命中率${m}%。一级未命中后，60%的请求在二级缓存命中，额外耗时15ns；其余40%直接支付内存额外耗时${p}ns（两者为互斥的总额外耗时，不叠加）。平均访问时间多少ns？`,h+m*(.6*15+.4*p)/100,[`条件平均额外耗时=0.6×15+0.4×${p}=${.6*15+.4*p}ns`,`只有一级未命中概率${m/100}进入这条分支`,`AMAT=${h}+${m}/100×${.6*15+.4*p}=${h+m*(.6*15+.4*p)/100}ns`],["二级条件概率与一级未命中概率不能相加。"]),
+  (h,m,p)=>challenge(`缓存查询${h}ns，原未命中率${m}%，额外内存代价${p}ns。新负载使内存代价增加25%，优化布局使未命中率相对下降25%。其他条件不变，新AMAT多少ns？`,h+.75*m*1.25*p/100,[`未命中率变为${.75*m}%`,`未命中代价变为${1.25*p}ns`,`AMAT=${h}+${.75*m}/100×${1.25*p}=${h+.75*m*1.25*p/100}ns`],["两个百分比作用于不同量，不能互相抵消。"]),
+  (h,m,p)=>{const budget=h+9;return challenge(`缓存查询时间${h}ns、未命中额外代价${p}ns。要求AMAT不超过${budget}ns，未命中率上限是多少百分比（只填数值）？`,9/p*100,[`由AMAT=h+m×p ≤ ${budget}，先减去固定查询时间${h}`,`留给未命中的期望代价至多9ns`,`m≤9/${p}，换算百分比为${9/p*100}%`],["这里求的是概率上限，不是代入原未命中率。"])}
+ ],
+ "hardware.hierarchy-blocks":[
+  (b,e,n)=>{const offset=b/2;return challenge(`每个缓存块${b}B，每元素${e}B；数组第一字节位于缓存块内偏移${offset}B。顺序读取${n}个元素，无其他访存。至少触及多少个不同缓存块？`,Math.ceil((offset+n*e)/b),[`元素覆盖字节数=${n}×${e}=${n*e}`,`由于起点不对齐，必须把偏移${offset}B计入覆盖范围`,`缓存块数=ceil((${offset}+${n*e})/${b})=${Math.ceil((offset+n*e)/b)}`],["不能直接用对齐数组的公式忽略首块偏移。"])},
+  (b,e,n)=>challenge(`块${b}B，元素${e}B，数组起点对齐。只读取索引0、2、4……的前${n}个元素，每个读取完整元素且间距不大于一块。至少访问多少不同块？`,Math.floor(((n-1)*2*e)/b)+1,[`最后一次读取的起始偏移=(${n}-1)×2×${e}=${(n-1)*2*e}B`,`索引0所在的首块编号0，步长不跨过整块`,`末元素所在块编号floor(${(n-1)*2*e}/${b})，含首块共${Math.floor(((n-1)*2*e)/b)+1}块`],["读取次数不等于连续元素数量；要考虑内存步长。"]),
+  (b,e,n)=>challenge(`块${b}B，元素原为${e}B，改为每条记录含两个这样的字段，共${2*e}B且无额外填充。起点对齐，顺序扫描${n}条完整记录。至少触及多少块？`,Math.ceil(n*2*e/b),[`每条完整记录宽度=${e}×2=${2*e}B`,`覆盖${n}×${2*e}=${n*2*e}B`,`向上取整除以块大小=${Math.ceil(n*2*e/b)}个块`],["记录宽度变了，不能仍按单字段大小计算。"]),
+  (b,e,n)=>challenge(`块${b}B，有两个互不重叠且位于不同缓存块的数组，均起点对齐，每元素${e}B。各顺序扫描${n}个元素，无重用。两组总共至少访问多少不同块？`,2*Math.ceil(n*e/b),[`每组覆盖${n*e}B`,`单组缓存块=${Math.ceil(n*e/b)}，分别向上取整`,`独立数组不能共享尾块，总数=${2*Math.ceil(n*e/b)}`],["对两组分别取整，不能把不相邻的末尾空余空间合并。"])
+ ],
+ "hardware.execution-cpu":[
+  (n,c,f)=>challenge(`程序执行${n}百万条指令，CPI=${c}，频率${f}GHz。CPU计算外还要串行等待I/O 40ms，两部分不重叠。端到端耗时多少ms？`,n*c/f+40,[`CPU耗时=${n}×${c}/${f}=${n*c/f}ms`,`I/O是独立的非重叠阶段`,`总耗时=${n*c/f}+40=${n*c/f+40}ms`],["CPU耗时不是整个程序的端到端延迟。"]),
+  (n,c,f)=>challenge(`原程序${n}百万条指令，CPI=${c}，频率${f}GHz。新算法减少20%指令，但CPI相对增加25%，频率不变。新CPU耗时多少ms？`,n*c/f,[`指令数变为0.8×${n}=${.8*n}百万条`,`新CPI=1.25×${c}=${1.25*c}`,`相乘0.8×1.25=1，故新CPU耗时=${n*c/f}ms`],["指令减少不代表一定变快，要同时考虑CPI。"]),
+  (n,c,f)=>challenge(`程序${n}百万条指令，60%的指令平均CPI=${c}，其余40%平均CPI=${c+1}，频率${f}GHz，且无其他等待。CPU耗时多少ms？`,n*(c+.4)/f,[`按指令比例加权CPI：0.6×${c}+0.4×${c+1}=${c+.4}`,`总周期数=${n}百万×${c+.4}`,`换算为毫秒=${n*(c+.4)/f}ms`],["不同阶段的CPI需加权，不能简单求算术平均。"]),
+  (n,c,f)=>{const cap=n*c/f*.8;return challenge(`程序${n}百万条指令、CPI=${c}，原频率${f}GHz。要求CPU耗时至多原来的80%，且不改指令数与CPI，最低需要多少GHz？`,f/.8,[`原耗时=${n*c/f}ms，目标不超过${cap}ms`,`f新≥N×CPI/目标耗时`,`最低频率=${f}/0.8=${f/.8}GHz`],["减少20%时间意味着频率需除以0.8，而不是乘1.2。"])}
+ ],
+ "hardware.execution-portion":[
+  (t,p,k)=>challenge(`任务原耗时${t}ms，CPU计算${p}ms，其余为不可重叠等待；CPU计算提速${k}倍后，等待因资源争用增加25%。新总耗时多少ms？`,(t-p)*1.25+p/k,[`原等待=${t-p}ms，增至${(t-p)*1.25}ms`,`新计算耗时=${p}/${k}=${p/k}ms`,`串行合计=${(t-p)*1.25+p/k}ms`],["加速计算部分时，不能把等待部分一起除以加速倍数。"]),
+  (t,p,k)=>challenge(`任务原耗时${t}ms，计算${p}ms、其他阶段${t-p}ms。计算提速${k}倍，但其他阶段也有独立优化，耗时减半。新总耗时多少ms？`,(t-p)/2+p/k,[`等待阶段变为${(t-p)/2}ms`,`计算阶段变为${p/k}ms`,`两段相加=${(t-p)/2+p/k}ms`],["两段分别采用各自加速比。"]),
+  (t,p,k)=>challenge(`任务原耗时${t}ms，其中计算${p}ms，其他部分不能加速且无重叠。如果计算速度理论上无限快，总耗时的极限下界为多少ms？`,t-p,[`总耗时必须分别计算两部分`,`计算耗时的极限趋近于0ms`,`剩余不可优化部分=${t}-${p}=${t-p}ms`],["这是理论极限，不是实际承诺零延迟。"]),
+  (t,p,k)=>{const budget=t-p+p/k;return challenge(`任务原耗时${t}ms，计算${p}ms；其他部分${t-p}ms不可优化。要求总耗时至多${budget}ms，CPU计算部分至少应提速多少倍？`,k,[`先从目标总耗时减去固定阶段${t-p}ms，计算阶段预算=${budget-(t-p)}ms`,`所需加速倍数≥原计算耗时/新计算预算`,`最低倍数=${p}/${budget-(t-p)}=${k}`],["这是反求局部加速比，不是用目标直接除原总耗时。"])}
+ ]
+};
+
 const units=[];
 const M=(prompt,options,correct,explanation,difficulty="综合")=>({prompt,options,correct,explanation,difficulty,kind:"multi"});
 function unit(course,key,title,requires,sections,questions,formulas=[]){
- const id=course+"."+key, exam=questions.map((r,i)=>Array.isArray(r)?({id:id+"-s"+(i+1),topic:id,difficulty:r[5]||"应用",kind:"single",prompt:r[0],options:r.slice(1,4).map((text,j)=>({id:String.fromCharCode(97+j),text})),correct:"a",explanation:r[4]}):({id:id+"-m"+(i+1),topic:id,difficulty:r.difficulty,kind:"multi",prompt:r.prompt,options:r.options.map((text,j)=>({id:String.fromCharCode(97+j),text})),correct:r.correct.map(j=>String.fromCharCode(97+j)),explanation:r.explanation}));
+ const id=course+"."+key, legacyExam=[], exam=questions.map((r,i)=>Array.isArray(r)?({id:id+"-s"+(i+1),topic:id,difficulty:r[5]||"应用",kind:"single",prompt:r[0],options:r.slice(1,4).map((text,j)=>({id:String.fromCharCode(97+j),text})),correct:"a",explanation:r[4]}):({id:id+"-m"+(i+1),topic:id,difficulty:r.difficulty,kind:"multi",prompt:r.prompt,options:r.options.map((text,j)=>({id:String.fromCharCode(97+j),text})),correct:r.correct.map(j=>String.fromCharCode(97+j)),explanation:r.explanation}));
  for(const f of formulas)for(const [i,args] of f.inputs.entries()){
   const [prompt,correct,explanation]=f.solve(...args);
   if(!Number.isFinite(correct)||!prompt||!explanation)throw Error("Invalid numeric question "+id+f.key);
-  exam.push({id:id+"-"+f.key+"-"+(i+1),topic:id,kind:"number",difficulty:f.difficulty||"综合",family:id+"-"+f.key,prompt,correct,explanation,options:[]});
+  const family=id+"-"+f.key,old={id:family+"-"+(i+1),topic:id,kind:"number",difficulty:f.difficulty||"综合",family,prompt,correct,explanation,options:[]};
+  const fn=advanced[family]?.[i-4];if(fn){const v=fn(...args);if(!Number.isFinite(v.correct)||!v.prompt||!v.explanation)throw Error("Invalid constraint question "+old.id);legacyExam.push(old);exam.push({...old,...v,id:old.id+"-v2",supersedes:old.id,variantTier:"constraint",difficulty:"综合"});}else exam.push({...old,variantTier:advanced[family]?"foundation":"parameter"});
  }
- units.push({course,id,title,requires,lesson:sections.map(([title,body,diagram])=>({title,body,diagram,topic:id})),exam,deep:true});
+ units.push({course,id,title,requires,lesson:sections.map(([title,body,diagram])=>({title,body,diagram,topic:id})),exam,legacyExam,deep:true});
 }
 unit("hardware","hierarchy","存储层次、局部性与缓存",["hw.roles","hw.capacity"],[
  ["为什么近CPU的存储更快","寄存器直接参与执行；缓存保存近期使用的指令和数据副本；RAM容量更大，磁盘负责持久性。越靠近CPU，通常延迟越低、容量越小、单位成本越高。层次结构靠局部性降低平均访问成本。","寄存器 → L1/L2缓存 → RAM → 磁盘"],

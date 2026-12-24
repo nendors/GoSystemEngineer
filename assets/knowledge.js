@@ -11,6 +11,6 @@ function status(s,t){const e=s.knowledge?.[t.id];if(!e||(!e.read&&!Object.keys(e
 function ability(s,content){const point=[0,10,25,45];let xp=0;for(const c of content.courses)for(const t of c.topics||[]){const e=s.knowledge?.[t.id];if(e)xp+=point[Math.min(3,Math.max(e.bestLevel||0,evidenceLevel(e)))];}
  let level=1;const threshold=l=>30*l*(l-1);while(xp>=threshold(level+1))level++;
  return {level,xp,current:threshold(level),next:threshold(level+1),toNext:threshold(level+1)-xp}}
-function review(s,c){if(s.courseStates[c.id]?.theory===null||!s.courseStates[c.id])return[];return c.exam.map(q=>({q,p:s.knowledge?.[q.topic]?.questions?.[q.id]})).filter(({p})=>p?.lastCorrect===false).sort((a,b)=>b.p.wrong-a.p.wrong||a.p.lastWeek-b.p.lastWeek||a.q.id.localeCompare(b.q.id)).slice(0,5).map(x=>x.q)}
+function review(s,c){if(s.courseStates[c.id]?.theory===null||!s.courseStates[c.id])return[];return [...c.exam,...(c.legacyExam||[])].map(q=>({q,p:s.knowledge?.[q.topic]?.questions?.[q.id]})).filter(({p})=>p?.lastCorrect===false).sort((a,b)=>b.p.wrong-a.p.wrong||a.p.lastWeek-b.p.lastWeek||a.q.id.localeCompare(b.q.id)).slice(0,5).map(x=>x.q)}
 return {init,read,answer,apply,status,review,ability};
 });
