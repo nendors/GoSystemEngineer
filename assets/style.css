@@ -122,3 +122,5 @@ button, [role="button"], summary, a, label, input, select, textarea {
 
 .feedback-controls{display:flex;align-items:stretch;gap:6px;flex-wrap:wrap}
 .feedback-controls button{flex:1 1 100px;min-height:38px;font-size:12px}
+
+.feedback-countdown{height:4px;border-radius:3px;background:#426359;overflow:hidden;margin:4px 0}.feedback-countdown span{display:block;height:100%;background:var(--accent);transform-origin:left;animation:feedback-time var(--feedback-duration,3s) linear forwards}@keyframes feedback-time{from{transform:scaleX(1)}to{transform:scaleX(0)}}.weak-knowledge{border:2px solid #ad4d38}.weak-knowledge small{color:#8a3224}.weak-knowledge button{grid-column:1/-1;min-height:30px;padding:3px 8px}.knowledge-summary{margin:4px 0;font-size:12px}
