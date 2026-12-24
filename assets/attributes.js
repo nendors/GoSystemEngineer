@@ -7,9 +7,9 @@ function earned(s,amount){init(s);const w=s.calendar.week;s.economy.earnedByWeek
 function level(xp){xp=Math.max(0,Math.floor(xp));let n=1;const threshold=l=>30*l*(l-1);while(xp>=threshold(n+1))n++;return{level:n,xp,current:threshold(n),next:threshold(n+1),toNext:threshold(n+1)-xp}}
 function derive(s,content,Knowledge){
  const k=Knowledge.ability(s,content);let practical=0,analysis=0;
- for(const c of content.courses){const score=s.courseStates[c.id]?.practical??0;if(score>=content.semester.practicalPass)practical+=Math.floor(score/10)*5}
+ for(const c of content.courses){const score=s.courseStates[c.id]?.practical??0;if(score>=content.semester.practicalPass)practical+=Math.floor(score/10)*5;const extra=s.courseStates[c.id]?.extraPractical??0;if(extra>=content.semester.practicalPass)practical+=Math.floor(extra/10)*5}
  for(const e of Object.values(s.knowledge||{})){for(const [qid,p] of Object.entries(e.questions||{}))if(analysisQuestions.has(qid)&&p.correctWeeks?.length)analysis+=4;for(const st of new Set(e.practices||[]))if(analysisSteps.has(st))analysis+=8}
- analysis+=8*new Set((s.campusEvents||[]).filter(e=>e.solved&&e.analysis).map(e=>e.event)).size;
+ analysis+=4*Object.values(s.caseResults||{}).filter(x=>x.passed).length;analysis+=8*new Set((s.campusEvents||[]).filter(e=>e.solved&&e.analysis).map(e=>e.event)).size;
  const history=new Map(s.weekHistory.map(w=>[w.week,w]));let management=0;for(const w of history.values())management+=10+(w.unusedActions>0?5:0);
  const commerce=Object.values(s.economy?.earnedByWeek||{}).reduce((sum,v)=>sum+(Number.isFinite(v)?Math.min(20,Math.floor(Math.max(0,v)/25)*2):0),0);
  return [

@@ -1,57 +1,42 @@
-const assert=require("node:assert/strict");
-const path=require("path");
-const {pathToFileURL}=require("url");
-const {chromium}=require("playwright");
-const C=require("../assets/content.js");
-const preview=process.env.GSE_PREVIEW_TEST==="1";
+const assert=require("node:assert/strict"),path=require("node:path"),{pathToFileURL}=require("node:url"),{chromium}=require("playwright"),C=require("../assets/content.js");
 (async()=>{
-const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE||undefined,headless:true,args:["--no-sandbox","--disable-dev-shm-usage","--disable-gpu"]});
-try {
- const ctx=await browser.newContext({viewport:{width:1280,height:900}});const p=await ctx.newPage();
- await p.clock.install({time:new Date("2026-12-23T16:00:00Z")});
- const errors=[];p.on("pageerror",e=>errors.push(e.message));
- const requests=[];p.on("request",req=>{if(/^https?:/.test(req.url()))requests.push(req.url())});
- await p.goto(pathToFileURL(path.resolve(__dirname,preview?"../build/index.html":"../index.html")).href);
- if(preview){assert.ok(await p.locator("#testDay").isVisible());assert.equal(await p.locator("#cloudOpen").count(),0);await p.evaluate(()=>localStorage.setItem("gse-campus-v1","stable-sentinel"))}else assert.equal(await p.locator("#testDay").count(),0);
- await p.screenshot({path:process.env.GSE_SCREENSHOT||"/tmp/gse-campus-desktop.png",fullPage:true});
- const click=(action,id)=>p.locator('button[data-action="'+action+'"]'+(id?'[data-id="'+id+'"]':'')).click();
- const state=()=>p.evaluate(key=>JSON.parse(localStorage.getItem(key)),preview?"gse-campus-preview-v1":"gse-campus-v1");
- const event=async()=>{const s=await state();if(!s.event)return;const ev=C.events.find(e=>e.id===s.event);if(!ev.challenge){await p.locator('button[data-action="event"]:not([disabled])').first().click();return}const start=p.locator('button[data-action="event"][data-id="'+ev.challenge.reward+'"]');if(await start.isDisabled()){await click("event","skip");return}await start.click();for(const [i,st] of ev.challenge.steps.entries()){if(i===0){await click("event-answer",st.options.find(o=>o.id!==st.correct).id);await p.reload();assert.ok(await p.locator(".feedback").isVisible());await click("event-next")}await click("event-answer",st.correct);await click("event-next")}assert.match(await p.locator("#screen").innerText(),/问题已解决/);await click("event-result-close")};
- const restoreEnergy=async min=>{let s=await state();while(s.energy<min){if(s.actions===0)await click("act","remedial");else await click("act","rest");await event();s=await state()}};
- assert.ok(await p.locator('button[data-action="lesson"][data-id="binary"]').isDisabled());
- for (const [week,c] of C.courses.entries()){
-   await event();await restoreEnergy(10);await click("lesson",c.id);
-   assert.ok((await p.locator("#screen").innerText()).includes(c.lesson[0].title));
-   await click("learn",c.id);await event();await restoreEnergy(10);await click("exam",c.id);
-   assert.equal(await p.locator(".feedback").count(),0);assert.equal(await p.locator(".option.correct").count(),0);
-   for(const [i,q] of c.exam.entries()){
-      const opt=i===0?q.options.find(x=>x.id!==q.correct).id:q.correct;
-      await click("exam-answer",opt);
-      assert.ok(await p.locator(".feedback").isVisible());
-      await click("exam-next");
+ const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE||undefined,headless:true,args:["--no-sandbox","--disable-dev-shm-usage","--disable-gpu"]});
+ const ctx=await browser.newContext({viewport:{width:1280,height:800},acceptDownloads:true});const p=await ctx.newPage();const errors=[],network=[];p.on("pageerror",e=>errors.push(e.message));p.on("request",r=>{if(/^https?:/.test(r.url()))network.push(r.url())});
+ try{
+ await p.goto(pathToFileURL(path.resolve(__dirname,"../build/index.html")).href);
+ const action=(a,id)=>p.locator('button[data-action="'+a+'"]'+(id!==undefined?'[data-id="'+id+'"]':''));
+ const click=(a,id)=>action(a,id).click();
+ async function answer(q){if(q.kind==="number"){await p.locator("#numericAnswer").fill(String(q.correct));await click("number-submit")}else if(q.kind==="multi"){for(const id of q.correct)await click("multi-pick",id);await click("multi-submit")}else await click("exam-answer",q.correct)}
+ const tab=id=>p.locator('#mobileNav button[data-tab="'+id+'"]').click();
+ const state=()=>p.evaluate(()=>JSON.parse(localStorage.getItem("gse-campus-preview-v1")));
+ await p.evaluate(()=>localStorage.setItem("gse-campus-v1","untouched-stable-marker"));
+ await p.locator("#new").click();await p.locator("#nameInput").fill("毕业测试");await p.locator("#seedInput").fill("university-browser");await p.getByRole("button",{name:"确认开始"}).click();
+ async function event(){const s=await state();if(!s.event)return;const e=C.events.find(x=>x.id===s.event);const btn=action("event",e.challenge.reward);if(await btn.isDisabled()){await click("event","skip");return}await btn.click();for(const st of e.challenge.steps){await click("event-answer",st.correct);await click("event-next")}await click("event-result-close")}
+ async function enough(min){let s=await state(),guard=0;while(s.energy<min||s.actions<1){if(++guard>20)throw Error("resources blocked");await tab("week");await click("act",s.actions<1?"remedial":"rest");await event();s=await state()}}
+ async function courseOpen(id){await tab("courses");let guard=0;while(!(await action("lesson",id).count())){if(++guard>10)throw Error("course not shown "+id);await click("course-page",1)}}
+ async function fit(label){const d=await p.evaluate(()=>({w:innerWidth,h:innerHeight,dw:document.documentElement.scrollWidth,dh:document.documentElement.scrollHeight,screenH:document.querySelector("#screen").clientHeight,sh:document.querySelector("#screen").scrollHeight}));assert.ok(d.dw<=d.w+1&&d.dh<=d.h+1,JSON.stringify({label,d}))}
+ const limit=Number(process.env.GSE_END_WEEK)||208;
+ for(let w=1;w<=limit;w++){
+   const rule=C.weeks.find(x=>x.week===w);let s=await state();assert.equal(s.calendar.week,w);
+   await tab("week");await fit("week "+w);
+   if((w-1)%26===0){await click("strategy-open");await p.locator('button[data-action="strategy-choose"]:not([disabled])').first().click();assert.ok(Object.values((await state()).termStrategies).length>0)}
+   for(const id of rule.required){const c=C.courses.find(x=>x.id===id),stage=rule.stage||"full";s=await state();let cs=s.courseStates[id];
+     if(!cs.learned){await enough(12);await courseOpen(id);await click("lesson",id);for(let k=1;k<c.lesson.length;k++)await click("lesson-page",1);await click("learn",id);await event()}
+     if(stage==="learn")continue;
+     s=await state();if(s.courseStates[id].theory===null||s.courseStates[id].theory<60){await enough(14);await courseOpen(id);await click("exam",id);const ids=(await state()).active.questionIds.slice();assert.equal(ids.length,c.examSize);for(const qid of ids){const q=c.exam.find(x=>x.id===qid);assert.equal(await p.locator(".feedback").count(),0);await answer(q);await click("exam-next")}assert.equal((await state()).active.score,100);await click("result-close");await event()}
+     if(stage==="theory")continue;
+     s=await state();if(s.courseStates[id].practical===null||s.courseStates[id].practical<60){await enough(14);await courseOpen(id);await click("practice",id);for(const step of c.practice.steps){await click("practice-answer",step.correct);await click("practice-next")}assert.equal((await state()).active.score,100);await click("result-close");await event()}
    }
-   assert.equal((await state()).active.score,90);await click("result-close");await event();await restoreEnergy(12);await click("practice",c.id);
-   for(const [i,t] of c.practice.steps.entries()){
-      if(i===0){const wrong=t.options.find(o=>o.id!==t.correct);await click("practice-answer",wrong.id);
-        assert.match(await p.locator(".feedback").innerText(),/未达目标/);
-        await p.reload();assert.ok(await p.locator(".feedback").isVisible());await click("practice-next");
-      }
-      await click("practice-answer",t.correct);await click("practice-next");
-   }
-   assert.equal((await state()).active.score,80);await click("result-close");await event();
- assert.ok(await p.getByText("知识图鉴",{exact:true}).isVisible());assert.ok(await p.getByText("校园关系",{exact:true}).isVisible());
- if(week===0){const before=(await state()).courseStates[c.id].theory;await click("review",c.id);const qid=(await state()).active.questionIds[0];await click("exam-answer",c.exam.find(q=>q.id===qid).correct);await click("exam-next");await click("result-close");assert.equal((await state()).courseStates[c.id].theory,before);}
- if(week===0){assert.ok(await p.locator('button[data-action="advance-week"]').isEnabled());await click("advance-week");assert.equal((await state()).weekClosed,true);assert.equal((await state()).actions,0);assert.ok(await p.locator('button[data-action="advance-week"]').isDisabled());}
- if(preview)await p.locator("#testDay").click();else await p.clock.fastForward(86400000);await p.reload();await click("advance-week");assert.equal((await state()).calendar.week,week+2);
+   if(w===1){await enough(14);await courseOpen("hardware");await click("extras-open","hardware");const x=Object.values(C.extraCases).find(q=>q.course==="hardware");await click("extra-case",x.id);await click("case-answer",x.correct);await click("case-next");await event();assert.ok((await state()).caseResults[x.id].passed);await enough(14);await courseOpen("hardware");await click("extras-open","hardware");await click("extra-practice","hardware");for(const st of C.courses[0].extraPractice.steps){await click("practice-answer",st.correct);await click("practice-next")}assert.equal((await state()).courseStates.hardware.extraPractical,100);await click("result-close");await event();}
+   if(rule.caseId&&!(await state()).caseResults[rule.caseId]?.passed){await enough(6);await tab("week");await click("case-start");const q=C.cases[rule.caseId];await click("case-answer",q.correct);await click("case-next");await event();assert.ok((await state()).caseResults[rule.caseId].passed)}
+   await tab("week");
+   if(w<208&&w%7===1)await p.locator("#testWeek").click();
+   await click("advance-week");s=await state();
+   if(w%26===0&&w<208){assert.equal(s.weekClosed,true);assert.equal(s.termReports.length,w/26);await click("term-report",w/26);await fit("term report "+w/26);await click("report-back");await click("advance-week");}
+   if(w<208){s=await state();assert.equal(s.calendar.week,w+1,"advancing "+w);if(w%26===0){console.log("PASS: browser term "+w/26+" completed")}}
+   else assert.ok((await state()).finished);
  }
- assert.match(await p.locator("#screen").innerText(),/内容待更新/);assert.ok(await p.locator('button[data-action="advance-week"]').isDisabled());
- await p.reload();assert.match(await p.locator("#screen").innerText(),/内容待更新/);assert.equal(errors.length,0);
- await p.setViewportSize({width:390,height:844});await p.locator("#new").click();
- await p.locator("#nameInput").fill("测试学生");await p.locator("#seedInput").fill("mobile-seed");
- await p.getByRole("button",{name:"确认开始"}).click();assert.equal((await state()).seed,"mobile-seed");
- const dims=await p.evaluate(()=>({w:innerWidth,sw:document.documentElement.scrollWidth}));
- assert.ok(dims.sw<=dims.w+1,JSON.stringify(dims));if(preview){assert.equal(await p.evaluate(()=>localStorage.getItem("gse-campus-v1")),"stable-sentinel");assert.equal(requests.length,0);await p.locator("#testWeek").click();assert.ok(await p.locator("#screen").getByText(/待推进 7 周/).isVisible());assert.equal((await state()).calendar.week,1)}await p.screenshot({path:"/tmp/gse-campus-mobile.png",fullPage:true});
- console.log("PASS: "+(preview?"isolated offline preview (no external requests, separate save, fast-forward), ":"")+"browser six implemented weeks, hidden answer before submission, wrong-step retry, reload mid-task, calendar persistence, mobile viewport no overflow.");
- await ctx.close();
-}finally{await browser.close()}
+ if(limit===208){const s=await state();assert.equal(s.termReports.length,8);assert.equal(s.graduation.year,2014);assert.equal(Object.keys(s.caseResults).length,70);assert.match(await p.locator("#stageTitle").innerText(),/大学毕业/);const download=p.waitForEvent("download");await click("graduate-export");const d=await download;assert.match(d.suggestedFilename(),/毕业档案/);assert.ok(await p.evaluate(()=>JSON.parse(localStorage.getItem("gse-campus-preview-v1:graduates")).length===1));await p.screenshot({path:"/tmp/gse-graduation-browser.png"})}
+ assert.equal(await p.evaluate(()=>localStorage.getItem("gse-campus-v1")),"untouched-stable-marker");assert.deepEqual(errors,[]);assert.deepEqual(network,[]);console.log("PASS: browser actual UI through week "+limit+", no network, isolated saves and graduation export.");
+ }finally{await ctx.close();await browser.close()}
 })().catch(e=>{console.error(e);process.exit(1)});

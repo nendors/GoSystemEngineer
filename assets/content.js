@@ -1,5 +1,5 @@
 /* Original educational scenarios. Options use stable IDs so permutations never change correctness. */
-(function(root,factory){const v=factory(typeof module==="object"&&module.exports?require("./event-content.js"):root.GSEEventContent);if(typeof module==="object"&&module.exports)module.exports=v;else root.GSEContent=v})(globalThis,function(EventContent){
+(function(root,factory){const v=factory(typeof module==="object"&&module.exports?require("./event-content.js"):root.GSEEventContent,typeof module==="object"&&module.exports?require("./university-content.js"):root.GSEUniversityContent,typeof module==="object"&&module.exports?require("./question-bank.js"):root.GSEQuestionBank,typeof module==="object"&&module.exports?require("./university-events.js"):root.GSEUniversityEvents,typeof module==="object"&&module.exports?require("./doubled-content.js"):root.GSEDoubledContent);if(typeof module==="object"&&module.exports)module.exports=v;else root.GSEContent=v})(globalThis,function(EventContent,University,QuestionBank,UniversityEvents,Doubled){
 "use strict";
 const q=(id,prompt,options,correct,explanation)=>({id,prompt,options:options.map(([id,text])=>({id,text})),correct,explanation});
 const step=(id,title,evidence,options,correct,feedback)=>({id,title,evidence,options:options.map(([id,text])=>({id,text})),correct,feedback});
@@ -167,6 +167,30 @@ step("f-p3","回归验收","测试 -1、0、59、60、61、100、101，非法拒
 ];
 for(const c of extension){for(const t of c.topics){t.course=c.id;for(const id of t.questions)c.exam.find(q=>q.id===id).topic=t.id;for(const id of t.steps)c.practice.steps.find(p=>p.id===id).topic=t.id}courses.push(c)}
 
+for(const c of courses)c.term=1;
+const originalCourseIds=courses.map(c=>c.id);
+courses.push(...University.modules);
+for(const c of courses){
+ const rows=QuestionBank[c.id]||[];for(const [i,r] of rows.entries()){
+  const topic=c.topics[i%c.topics.length],item={...q(c.id+"-bank-"+(i+1),r[0],[["a",r[1]],["b",r[2]],["c",r[3]]],"a",r[4]),topic:topic.id,difficulty:i<2?"基础":"应用"};
+  c.exam.push(item);topic.questions.push(item.id);
+ }
+ c.examSize=Math.min(10,Math.max(4,Math.ceil(c.exam.length*.7)));
+ for(const [i,item] of c.exam.entries())if(!item.difficulty)item.difficulty=i%3===0?"基础":"应用";
+}
+const extraCases={};
+for(const c of courses){
+ const b=Doubled[c.id];if(!b)continue;
+ for(const [i,item] of b.questions.entries()){
+  const topic=c.topics[i%c.topics.length],id=c.id+"-double-"+(i+1);
+  const opts=item.options.map((text,j)=>({id:String.fromCharCode(97+j),text}));
+  const correct=item.kind==="multi"?item.correct.map(j=>opts[j].id):item.kind==="number"?item.correct:opts[item.correct].id;
+  c.exam.push({...item,id,options:opts,correct,topic:topic.id,difficulty:item.kind==="single"?(i%3===0?"基础":"应用"):"综合"});topic.questions.push(id);
+ }
+ c.examSize=Math.min(10,Math.max(4,Math.ceil(c.exam.length*.7)));
+ for(const [i,r] of b.cases.entries()){const id=c.id+"-optional-case-"+(i+1);extraCases[id]={id,course:c.id,title:r[0],prompt:r[1],options:[{id:"a",text:r[2]},{id:"b",text:r[3]},{id:"c",text:r[4]}],correct:"a",explanation:r[5]}}
+ c.extraPractice={title:b.title,scenario:b.scenario,steps:b.steps.map((r,i)=>{const topic=c.topics[(i+1)%c.topics.length],id=c.id+"-special-"+(i+1);topic.steps.push(id);return {id,title:r[0],evidence:r[1],options:[{id:"a",text:r[2]},{id:"b",text:r[3]},{id:"c",text:r[4]}],correct:"a",topic:topic.id,feedback:{a:r[5],b:"该处理没有满足证据或约束。"+r[5],c:"应先依据证据和验收要求判断。"+r[5]}}})};
+}
 const events=[
 {id:"books",maxWeek:2,title:"二手教材摊",desc:"学长在宿舍楼下整理二手教材。买书可以省下复习所需的精力，也可以把钱留给后续实验。",choices:[{id:"buy",person:"roommate",trust:2,text:"买一套二手教材",cash:-80,energy:15,relationship:1,log:"买到了合适的二手书，恢复一些复习精力。"}, {id:"borrow",person:"roommate",trust:3,text:"和室友商量借阅",cash:0,energy:5,relationship:2,log:"室友愿意分享教材。"}]},
 {id:"club",minWeek:2,title:"社团招新",desc:"计算机协会招募新生；认识同学或专注自己的课程都合理。",choices:[{id:"join",person:"senior",trust:4,text:"加入交流小组",relationship:4,cash:-30,energy:5,log:"认识了几位同专业同学。"}, {id:"decline",person:"senior",trust:1,text:"先把作息安排好",energy:12,log:"留出时间休息，准备下一门课程。"}]},
@@ -194,16 +218,32 @@ const events=[
  {id:"review",text:"拆分计算逻辑、提交边界和回归用例",person:"senior",trust:5,energy:-9,relationship:3,log:"学长记录了你的工程实践，后续更愿意邀请你合作。"},
  {id:"skip",text:"先专注自己的课程",energy:5,log:"将机会留给其他同学。"}]}
 ];
-for(const e of events)if(EventContent[e.id])e.challenge=EventContent[e.id];
+for(const e of events)if(EventContent[e.id])e.challenge=EventContent[e.id];events.push(...UniversityEvents);
 const eras=[{year:2010,title:"2010 · 校园机房",description:"以当时常见的台式机、磁盘、内存和本地 C 编译实验为背景。先理解单机原理，不提前使用未来的云原生或生成式 AI。"}];
 // Explicit coverage: absence means unfinished content, not a free week.
 const weeks=[
- {week:1,title:"新生报到 · 认识计算机",required:["hardware"]},
- {week:2,title:"机房初体验 · 数据表示",required:[courses[1].id]},
- {week:3,title:"我的第一个程序",required:[courses[2].id]},
- {week:4,title:"实验预约规则 · 逻辑",required:["logic"]},
- {week:5,title:"机房清点 · 数组与边界",required:["arrays"]},
- {week:6,title:"社团工具 · 模块化与测试",required:["functions"]}
+ {week:1,title:"新生报到 · 认识计算机",required:["hardware"],stage:"full",kind:"course",term:1},
+ {week:2,title:"机房初体验 · 数据表示",required:["binary"],stage:"full",kind:"course",term:1},
+ {week:3,title:"我的第一个程序",required:["coding"],stage:"full",kind:"course",term:1},
+ {week:4,title:"实验预约规则 · 逻辑",required:["logic"],stage:"full",kind:"course",term:1},
+ {week:5,title:"机房清点 · 数组与边界",required:["arrays"],stage:"full",kind:"course",term:1},
+ {week:6,title:"社团工具 · 模块化与测试",required:["functions"],stage:"full",kind:"course",term:1}
 ];
-return{courses,events,weeks,eras,semester:{year:2010,label:"大一上学期",id:"2010-1",actions:6,pass:60,practicalPass:60}};
+const termNames=["大一上","大一下","大二上","大二下","大三上","大三下","大四上","大四下"];
+const eraNotes=["2010秋 · 校园PC与本地C实验","2011春 · C语言、函数与版本控制","2011秋 · 数据结构与算法实验","2012春 · 操作系统与TCP/IP机房","2012秋 · 关系数据库与Web开发","2013春 · 软件工程、权限和持续集成","2013秋 · 服务器虚拟化、监控与架构评审","2014春 · 单校信息化毕业项目与交接"];
+const terms=termNames.map((name,i)=>({id:i+1,name,year:2010+Math.floor(i/2),gameYear:2010+Math.floor((i+1)/2),era:eraNotes[i],courses:courses.filter(c=>c.term===i+1).map(c=>c.id)}));
+const cases={};
+function push(term,w,title,required=[],stage="full",caseDef=null,kind="course"){const k=(term-1)*26+w;if(caseDef)cases[caseDef.id]=caseDef;weeks.push({week:k,term,title,required,stage,caseId:caseDef?.id||null,kind});}
+function courseBlock(term,start,c){push(term,start,c.name+" · 学习",[c.id],"learn");push(term,start+1,c.name+" · 理论考核",[c.id],"theory");push(term,start+2,c.name+" · 实操验收",[c.id],"practice");push(term,start+3,c.name+" · 应用案例",[c.id],"full",c.reflection,"case")}
+for(let term=1;term<=8;term++){
+ const mods=University.modules.filter(c=>c.term===term),tc=University.termCases[term-1],all=terms[term-1].courses;
+ if(term===1){mods.forEach((c,i)=>courseBlock(term,7+i*4,c));for(let i=0;i<3;i++)push(term,19+i,"学期项目 · "+tc[i].title,all,"full",tc[i],"case")}
+ else{courseBlock(term,1,mods[0]);courseBlock(term,5,mods[1]);push(term,9,"期中综合 · "+tc[0].title,mods.slice(0,2).map(c=>c.id),"full",tc[0],"case");courseBlock(term,10,mods[2]);courseBlock(term,14,mods[3]);push(term,18,"期末综合 · "+tc[1].title,all,"full",tc[1],"case");for(let i=0;i<3;i++)push(term,19+i,(term===8?"毕业设计":"学期项目")+" · "+tc[2+i].title,all,"full",tc[2+i],"case")}
+ push(term,22,"学业复盘 · 核查课程与错题",all,"full",null,"review");
+ push(term,23,term===8?"毕业材料 · 整理课程与项目记录":"假期安排 · 自主学习与休息",[],"full",null,"holiday");
+ push(term,24,term===8?"毕业交接 · 整理个人档案":"假期安排 · 校园或社会实践",[],"full",null,"holiday");
+ push(term,25,term===8?"毕业准备 · 规划职业起点":"假期安排 · 准备进入下一学期",[],"full",null,"holiday");
+ push(term,26,term===8?"毕业结算 · 生成大学档案":"学期结算 · 成绩与成长",all,"full",null,"settlement");
+}
+return{courses,events,weeks,terms,cases,extraCases,eras,semester:{year:2010,label:"大一上学期",id:"2010-1",actions:6,pass:60,practicalPass:60}};
 });
