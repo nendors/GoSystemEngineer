@@ -15,7 +15,7 @@ for(const c of C.courses){
  }
  assert.ok(c.examSize>=c.topics.length);
 }
-assert.ok(ids.size>=2160);assert.ok(D.length>=61);
+assert.ok(ids.size>=2428);assert.ok(D.length>=73);
 for(const u of D){assert.ok(u.lesson.length>=3);assert.ok(u.exam.length>=10);assert.ok(u.lesson.every(l=>l.topic===u.id));}
 function value(id){return C.courses.flatMap(c=>c.exam).find(q=>q.id===id).correct}
 assert.equal(value("hardware.hierarchy-amat-1"),10);
@@ -81,7 +81,15 @@ const checked={
  "tcpip.transport-ack-1":1300,"tcpip.transport-window-1":2800,"tcpip.transport-stream-1":270,
  "tcpip.performance-transfer-1":20,"tcpip.performance-bdp-1":100000,
  "netdiag.subnet-hosts-1":1022,"netdiag.subnet-network-1":128,"netdiag.subnet-broadcast-1":127,
- "netdiag.routing-prefix-1":28,"netdiag.routing-ttl-1":35,"netdiag.evidence-loss-1":7,"netdiag.evidence-success-1":51
+ "netdiag.routing-prefix-1":28,"netdiag.routing-ttl-1":35,"netdiag.evidence-loss-1":7,"netdiag.evidence-success-1":51,
+ "relmodel.keys-pairs-1":60,"relmodel.keys-duplicate-1":18,"relmodel.normalization-redundant-1":75,"relmodel.normalization-update-1":2,
+ "relmodel.algebra-inner-1":48,"relmodel.algebra-left-1":90,
+ "sqlquery.aggregation-count-1":83,"sqlquery.aggregation-mean-1":85,"sqlquery.aggregation-rank-1":8,
+ "sqlquery.indexes-selectivity-1":6,"sqlquery.indexes-pages-1":20,"sqlquery.joins-nested-1":1600,"sqlquery.joins-offset-1":220,
+ "transaction.acid-seats-1":57,"transaction.acid-log-1":960,"transaction.isolation-lost-1":80,"transaction.isolation-snapshot-1":24,
+ "transaction.locking-wait-1":120,"transaction.locking-retries-1":14,
+ "httpweb.protocol-cache-1":3200,"httpweb.protocol-rate-1":7,"httpweb.session-expiry-1":28,"httpweb.session-store-1":200,
+ "httpweb.delivery-latency-1":160,"httpweb.delivery-compression-1":100,"httpweb.delivery-reuse-1":240
 };
 for(const [id,ans] of Object.entries(checked))assert.equal(value(id),ans,id);
 for(const u of D)for(const q of u.exam.filter(q=>q.kind==="multi")){
