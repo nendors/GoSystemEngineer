@@ -53,7 +53,10 @@ function gradeQuestion(q,answer){
  if(q.kind==="number"){
   if(typeof answer!=="number"&&typeof answer!=="string")throw Error("请输入数值。");const v=String(answer).trim();
   if(!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(v)||!Number.isFinite(Number(v))||v.length>32)throw Error("请输入有效数值。");
-  return Math.abs(Number(v)-q.correct)<=(q.tolerance??0.000001);
+  // Unspecified non-integer answers accept normal two-decimal rounding.
+  // Integer counts and an explicit per-question tolerance remain strict.
+  const tol=q.tolerance??(Number.isInteger(q.correct)?0.000001:0.005000001);
+  return Math.abs(Number(v)-q.correct)<=tol;
  }
  if(!q.options.some(o=>o.id===answer))throw Error("无效选项。");return answer===q.correct;
 }

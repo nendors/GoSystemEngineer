@@ -192,3 +192,7 @@ for(const course of C.courses){archiveCount+=course.legacyExam?.length||0;for(co
 assert.equal(allFamilies.size,261);assert.equal(archiveCount,1044);
 for(const [family,qs] of allFamilies){assert.equal(qs.length,8,family);assert.equal(qs.filter(q=>q.variantTier==="foundation").length,4,family);assert.equal(qs.filter(q=>q.variantTier==="constraint").length,4,family);assert.equal(new Set(qs.map(q=>q.prompt)).size,8,family);assert.ok(qs.filter(q=>q.variantTier==="constraint").every(q=>q.id.endsWith("-v2")&&q.tutor.steps.length>=3),family)}
 console.log("PASS: all eight semesters, all 261 numeric families with four foundation + four actual constraints; 1044 historical IDs retained, 3420 active questions");
+
+// The player must not be forced to enter a long repeating decimal. Integers are strict.
+for(const course of C.courses)for(const q of course.exam.filter(q=>q.kind==="number")){assert.ok(E.gradeQuestion(q,q.correct),q.id);assert.ok(E.gradeQuestion(q,q.correct.toFixed(2)),q.id+" two decimal rounding");assert.ok(!E.gradeQuestion(q,q.correct+0.02),q.id+" distinguish a two-hundredth error");if(Number.isInteger(q.correct))assert.ok(!E.gradeQuestion(q,q.correct+0.004),q.id+" integer precision")};
+console.log("PASS: every numeric question accepts ordinary two-decimal rounding, strict integer answers, no rounding-only wrong feedback");
