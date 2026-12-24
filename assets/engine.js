@@ -130,6 +130,7 @@ function resumeLegacy(s){if(!s.finished||!s.legacyCompleted||s.legacyResumed)thr
 function restore(raw,content,now){try{
 const v=typeof raw==="string"?JSON.parse(raw):JSON.parse(JSON.stringify(raw));
 if(!v||![1,2,VERSION].includes(v.version)||!Number.isFinite(v.cash)||!Number.isFinite(v.energy)||!Number.isInteger(v.actions)||v.actions<0||typeof v.rng!=="number"||!Array.isArray(v.log)||!v.courseStates||typeof v.courseStates!=="object"||Array.isArray(v.courseStates)||!Object.keys(v.courseStates).length)return null;
+const legacyV1=v.version===1;
 if(v.version===1){v.version=VERSION;v.calendar=Calendar.create(now);v.weekHistory=[];v.weekActionBudget=v.totalActions;if(v.finished)v.legacyCompleted=true}
 // Added courses get fresh records; prior grades and histories remain intact.
 for(const c of content.courses){if(!Object.hasOwn(v.courseStates,c.id))v.courseStates[c.id]=emptyCourse();else {const p=v.courseStates[c.id];if(!p||typeof p.learned!=="boolean"||!Array.isArray(p.history)||![p.theory,p.practical].every(n=>n===null||(Number.isFinite(n)&&n>=0&&n<=100)))return null}}
@@ -137,6 +138,7 @@ if(!Calendar.valid(v.calendar)||!Array.isArray(v.weekHistory)||!Number.isInteger
 if(v.version!==VERSION)v.version=VERSION;
 Knowledge.init(v);Campus.init(v);Attributes.init(v);if(!v.caseResults)v.caseResults={};if(!Array.isArray(v.termReports))v.termReports=[];if(v.graduation===undefined)v.graduation=null;for(const c of content.courses)if(v.courseStates[c.id].learned)Knowledge.read(v,c,{legacyOnly:true});
 // Older scores alone do not prove mastery of each individual question.
+if(legacyV1&&Array.isArray(v.active?.answers)&&(["exam"].includes(v.active.type)||v.active.type==="result"&&v.active.kind==="theory")){const c=content.courses.find(x=>x.id===v.active.id);for(const a of v.active.answers){const q=c?.exam.find(x=>x.id===a.question);if(q&&typeof a.correct==="boolean"&&gradeQuestion(q,a.option)===a.correct)Knowledge.answer(v,q,a.correct)}}
 if(v.eventTask){const e=content.events.find(x=>x.id===v.event),t=v.eventTask;if(!e?.challenge||t.id!==e.id||t.choice!==e.challenge.reward||!Number.isInteger(t.index)||t.index<0||t.index>=e.challenge.steps.length||!Array.isArray(t.verified)||!Array.isArray(t.orders))return null}
 Campus.titleState(v,Knowledge.ability(v,content).level);return v}catch(_){return null}}
 function titles(s,content){const r=Campus.titleState(s,Knowledge.ability(s,content).level);if(r.gained.length)log(s,"解锁称号："+r.gained.join("、")+"。");return r}
