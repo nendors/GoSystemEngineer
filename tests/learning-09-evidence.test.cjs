@@ -1,0 +1,8 @@
+const assert=require('node:assert/strict'),C=require('../assets/content'),T=require('../assets/tutor');
+const topics=['testdelivery.experiment','architecture.decisionrecords'];const ids=new Set();for(const t of topics){const c=C.courses.find(c=>c.topics.some(x=>x.id===t));const qs=c.exam.filter(q=>q.topic===t);assert.equal(qs.length,14);assert.equal(c.lesson.filter(x=>x.topic===t).length,6);for(const q of qs){assert.ok(!ids.has(q.id));ids.add(q.id);assert.ok(q.tutor.read.length&&q.tutor.principle.length&&q.tutor.steps.length===2&&q.tutor.misconceptions.length);const wrong=q.kind==='multi'?q.correct.slice(0,1):q.options.find(o=>o.id!==q.correct).id;const result=T.teaching(c,q,wrong);assert.ok(result.solution.includes(q.explanation));assert.ok(result.solution.includes(q.tutor.steps[1]));assert.ok(result.mistake.includes(q.tutor.misconceptions[0]));assert.ok(result.principle.includes(q.tutor.principle[0]));}}
+function answer(id){const q=C.courses.flatMap(c=>c.exam).find(x=>x.id===id);return q.options.find(o=>o.id===q.correct).text}
+assert.equal(answer('testdelivery.experiment-s3'),`${36/40*100}%与${40/50*100}%`);
+assert.equal(Number(answer('testdelivery.experiment-s5')),Number((.9**2).toFixed(3)));assert.equal(Number(answer('testdelivery.experiment-s6')),Number((.8**3).toFixed(3)));
+assert.equal(answer('testdelivery.experiment-s9'),`均为${(101+99+100)/3}ms，不支持额外速度提升`);
+assert.equal(C.courses.reduce((n,c)=>n+c.exam.length,0),3490);assert.equal(C.courses.reduce((n,c)=>n+c.topics.length,0),206);assert.equal(C.courses.reduce((n,c)=>n+c.lesson.length,0),671);
+console.log('PASS 28 original active independent questions, 12 authored lesson sections, two new topics, actual mathematical answers and three-step teacher metadata');

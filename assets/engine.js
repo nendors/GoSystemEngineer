@@ -1,6 +1,6 @@
 (function(root,factory){const v=factory(typeof module==="object"&&module.exports?require("./calendar.js"):root.GSECalendar,typeof module==="object"&&module.exports?require("./knowledge.js"):root.GSEKnowledge,typeof module==="object"&&module.exports?require("./campus.js"):root.GSECampus,typeof module==="object"&&module.exports?require("./attributes.js"):root.GSEAttributes,typeof module==="object"&&module.exports?require("./career.js"):root.GSECareer);if(typeof module==="object"&&module.exports)module.exports=v;else root.GSEEngine=v})(globalThis,function(Calendar,Knowledge,Campus,Attributes,Career){
 "use strict";
-const VERSION=3,CONTENT_REVISION="0.8";
+const VERSION=3,CONTENT_REVISION="0.9";
 const clamp=(v,min,max)=>Math.min(max,Math.max(min,v));
 function seedNumber(seed){let h=2166136261;for(const c of String(seed)){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0||1}
 function random(s){let x=s.rng>>>0;x^=x<<13;x^=x>>>17;x^=x<<5;s.rng=x>>>0||1;return s.rng/4294967296}

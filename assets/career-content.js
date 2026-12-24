@@ -239,6 +239,44 @@ function architectureReview(s,p){const metric={load:p.load,capacity:p.quality.ca
  step("敏感点与取舍","在不修改生产架构的前提下，选择评估投入。",[opt("baseline","复核目前验收数据，明确当前负载与恢复/权限限制",true,"当前合同基线："+metric.load+"请求/s、实测容量"+metric.capacity+"；RTO "+metric.actualRto+"/"+metric.rto+"min、权限"+metric.security+"%。",{reviewProof:{mode:"baseline",comparison:null}},200,2),opt("scenario","额外增加独立假设场景，比较新目标与现有测量值",true,"敏感性对照："+comparison.metric+"，假设目标 "+comparison.target+"、现有测量 "+comparison.observed+"；"+(comparison.meets===null?"既有授权证据仅覆盖原场景；新增角色/资源须另做访问矩阵，不能据100%直接承诺。":comparison.meets?"当前证据支持该假设，但不是承诺。":"当前测量不能支持该假设，需要另排实际验证。"),{reviewProof:{mode:"scenario",comparison}},500,2),wrong("promise","未测试就承诺任何扩容/恢复目标并修改合同","推测不是测试，不能替代真实关键指标。")]),
  check("评估验收","怎样关闭本次独立评估？","保留真实基线、视图关联、假设和敏感点证据，原合同硬验收不变","为了通过评审降低原合同验收门槛","原合同、现有测量与假设场景分别记录，不凭分数抵消硬不变量。")
  ],"architecture-review")}
+// All trials are small, deterministic fictional models using a recorded assessment.
+// They deliberately leave the existing contract and measured production state untouched.
+function riskTrial(review,decision){
+ const q=review.proof,m=q.metric,c=q.comparison,category=q.scenario,sourceWeek=review.week;
+ if(decision==="accept"||decision==="defer")return {sourceWeek,category,decision,trial:null,status:decision==="accept"?"accepted-risk":"deferred"};
+ if(!["limited","expanded"].includes(decision))return null;
+ const expanded=decision==="expanded";let trial;
+ if(category==="performance"){
+  const demand=c.target,capacity=m.capacity+(expanded?Math.floor(m.capacity/4):0),handled=Math.min(demand,capacity);
+  trial={demand,capacity,handled,rejected:demand-handled,meets:handled===demand};
+ }else if(category==="recovery"){
+  const originalRestore=Math.ceil(m.actualRto*.65),verify=m.actualRto-originalRestore,restore=expanded?Math.ceil(originalRestore/2):originalRestore,total=restore+verify;
+  trial={target:c.target,restore,verify,total,meets:total<=c.target};
+ }else{
+  // Independent fictional permissions matrix. A limited test leaves two negative cases untested.
+  const cases=[{role:"editor",own:true,op:"read",expected:true},{role:"editor",own:false,op:"read",expected:false},{role:"viewer",own:true,op:"write",expected:false},{role:"viewer",own:true,op:"read",expected:true},{role:"guest",own:true,op:"read",expected:false},{role:"editor",own:false,op:"write",expected:false}];
+  const results=cases.slice(0,expanded?cases.length:4).map(c=>({...c,observed:c.own&&((c.role==="editor"&&["read","write"].includes(c.op))||(c.role==="viewer"&&c.op==="read"))}));
+  const tests=results.length,allowed=results.filter(c=>c.observed).length,unexpected=results.filter(c=>c.observed!==c.expected).length;
+  trial={required:cases.length,tested:tests,allowed,denied:tests-allowed,unverified:cases.length-tests,unexpected,meets:tests===cases.length&&unexpected===0};
+ }
+ return {sourceWeek,category,decision,trial,status:trial.meets?"supported-in-trial":"still-unverified"};
+}
+function riskTrialSummary(e){
+ if(!e.trial)return e.status==="accepted-risk"?"保留风险并明确暂不承诺新目标。":"暂缓复验，4周后重新可选；风险仍存在。";
+ const t=e.trial,measure=e.category==="performance"?"模拟请求 "+t.handled+"/"+t.demand+"，未处理 "+t.rejected:e.category==="recovery"?"隔离恢复 "+t.restore+"+核验 "+t.verify+"="+t.total+"min，目标 "+t.target+"min":"授权矩阵 "+t.tested+"/"+t.required+"，未验证 "+t.unverified+"，异常 "+t.unexpected;
+ return measure+"；"+(t.meets?"仅本次隔离模型支持假设。":"新目标仍缺支持证据。")+"原合同与生产状态不变。";
+}
+function riskFollowup(s,p,review,canDefer){
+ const c=review.proof.comparison,cat=review.proof.scenario,labels={performance:"容量敏感点",recovery:"恢复敏感点",security:"新授权边界"},label=labels[cat];
+ const make=(id,text,cost)=>{const proof=riskTrial(review,id);return opt(id,text,true,riskTrialSummary(proof),{riskProof:proof},cost,2)};
+ const choices=[make("accept","接受风险，不承诺新目标",0),make("limited",cat==="performance"?"原容量试验，统计未处理请求":cat==="recovery"?"原恢复步骤试验，独立核验":"核对4个权限样例，记录未测项",300),make("expanded",cat==="performance"?"隔离容量+25%，完整核算请求":cat==="recovery"?"隔离并行恢复，核验不缩短":"全部6个权限样例，含拒绝路径",650)];
+ if(canDefer)choices.splice(1,0,make("defer","记录资源冲突，推迟4周",0));
+ choices.push(wrong("promise","未经验证，直接修改合同","未来风险、原合同和隔离试验必须严格区分。"));
+ return task("risk-followup-"+review.week,"风险决策与复验 · "+label,p.name+" · 第"+review.week+"周评估："+c.metric+"假设目标"+c.target+"，既有测量"+c.observed+"；"+(c.meets===null?"新权限边界尚未验证。":"该假设不受既有证据支持。"),"架构决策记录应区分风险接受、延期和有成本的独立验证。未通过的试验也必须保留证据，不能冒充生产改进。",[
+ step("绑定真实来源","先确认风险属于哪个已记录的真实评估？",[opt("trace","引用第"+review.week+"周评估及原合同；不改变生产状态",true,"已锁定原评估及新假设，原硬验收保持。"),wrong("invent","另造一个目标并抹掉原验收证据","风险必须可追溯到确有的评估。")]),
+ step("风险处置选择","请选择实施隔离试验、接受风险或有期限的延期。",choices),
+ check("决策验收","怎样归档本次决定？","记录真实投入、来源、观察或未验证结论；不宣称生产改造","只要选了试验就宣布风险完全消除","记录试验边界及剩余风险，保持原合同。")],"risk-followup")
+}
 function changeOrderTask(s,p,o){const rows=20+o.quote%41,version=p.acceptedWeek,proof={rows,unique:rows,unauthorized:0,sourceVersion:version,reconciled:true,writeBacks:0};return task("change-"+o.id,"独立变更单 · 延伸报表",p.clientLabel+" · "+p.name+"，独立报价 ¥"+o.quote+"。模拟 "+rows+" 条确认版数据，确认版本 "+version+"；额外报表不能改变原合同、授权或业务状态。","变更单是独立范围和验收，不是口头承诺或修改原合同金额。",[
  step("独立范围证据","先核对变更与原合同的边界。",[opt("observe","确认独立报表范围、稳定业务键、授权和原验收版本",true,"已确认 "+rows+" 条模拟记录，版本 "+version+"，分别追踪原合同和变更单。",{changeProof:{expected:rows,baseVersion:version,scope:true}}),wrong("overwrite","直接覆盖原合同确认结果","这会破坏既有业务约束。")]),
  step("受控实现","选择可独立复测的限定方案。",[opt("slice","从已确认数据生成独立只读报表并以稳定键核对",true,"独立视图不修改原业务状态。模拟核对："+rows+" 条、唯一键 "+rows+"、越权0、写回0。",{changeProof:proof},o.executionCost,2),opt("review","先隔离生成新报表并与人员交叉抽样后切换",true,"增加复核成本。模拟核对："+rows+" 条、唯一键 "+rows+"、越权0、写回0。",{changeProof:proof},o.executionCost+200,2),wrong("unsafe","复用不受权限约束的数据并跳过原回归","数据正确、授权和原验收不得降低。")]),
@@ -267,5 +305,5 @@ function service(s,def){const cost=s.cash<1000?0:80+(s.people.length-3)*10;retur
  wrong("fake",def.bad,"此做法违反真实性或业务硬约束。")]),
  check("交付与实际到账","何种结果才可以结算服务费？",def.verify,"口头宣布已做完，直接记入现金","只有验收后才计实际收入。")
  ],"service:"+def.attr+":"+def.reward)}
-return {discovery,design,delivery,acceptance,debt,capacity,routine,service,operations,business,people,peopleTask,marketTask,staffTraining,changeOrderTask,architectureReview,reviewScenario,reviewComparison,specialistSpec,specialistReview,bidProof,businessRules,DOMAIN,domainSummary};
+return {discovery,design,delivery,acceptance,debt,capacity,routine,service,operations,business,people,peopleTask,marketTask,staffTraining,changeOrderTask,architectureReview,reviewScenario,reviewComparison,riskTrial,riskTrialSummary,riskFollowup,specialistSpec,specialistReview,bidProof,businessRules,DOMAIN,domainSummary};
 });
