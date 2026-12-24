@@ -15,7 +15,7 @@ for(const c of C.courses){
  }
  assert.ok(c.examSize>=c.topics.length);
 }
-assert.ok(ids.size>=1860);assert.ok(D.length>=49);
+assert.ok(ids.size>=2160);assert.ok(D.length>=61);
 for(const u of D){assert.ok(u.lesson.length>=3);assert.ok(u.exam.length>=10);assert.ok(u.lesson.every(l=>l.topic===u.id));}
 function value(id){return C.courses.flatMap(c=>c.exam).find(q=>q.id===id).correct}
 assert.equal(value("hardware.hierarchy-amat-1"),10);
@@ -71,7 +71,17 @@ const checked={
  "sorting.binary-upper-1":3,"sorting.binary-duplicates-1":6,
  "complexity.growth-ops-1":183,"complexity.growth-pair-1":126,"complexity.growth-logstep-1":4,
  "complexity.analysis-triangle-1":21,"complexity.analysis-resize-1":14,"complexity.analysis-stackmem-1":160,
- "complexity.experiment-throughput-1":57,"complexity.experiment-percentile-1":11
+ "complexity.experiment-throughput-1":57,"complexity.experiment-percentile-1":11,
+ "process.states-util-1":80,"process.states-overhead-1":240,"process.scheduling-fcfs-1":5,
+ "process.scheduling-turn-1":9,"process.scheduling-rr-1":9,"process.sync-lost-1":85,"process.sync-locktime-1":144,
+ "memory.paging-offset-1":57,"memory.paging-physical-1":12413,"memory.paging-fragment-1":1892,
+ "memory.replacement-fifo-1":5,"memory.replacement-lru-1":6,"memory.replacement-rate-1":7,
+ "memory.diagnosis-average-1":108,"memory.diagnosis-shared-1":310,
+ "tcpip.layers-payload-1":1460,"tcpip.layers-packets-1":3,"tcpip.layers-wire-1":63480,
+ "tcpip.transport-ack-1":1300,"tcpip.transport-window-1":2800,"tcpip.transport-stream-1":270,
+ "tcpip.performance-transfer-1":20,"tcpip.performance-bdp-1":100000,
+ "netdiag.subnet-hosts-1":1022,"netdiag.subnet-network-1":128,"netdiag.subnet-broadcast-1":127,
+ "netdiag.routing-prefix-1":28,"netdiag.routing-ttl-1":35,"netdiag.evidence-loss-1":7,"netdiag.evidence-success-1":51
 };
 for(const [id,ans] of Object.entries(checked))assert.equal(value(id),ans,id);
 for(const u of D)for(const q of u.exam.filter(q=>q.kind==="multi")){

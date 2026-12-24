@@ -1,4 +1,4 @@
-(function(root,factory){const extras=typeof module==="object"&&module.exports?[require("./deep-sem1.js"),require("./deep-sem2.js"),require("./deep-sem3.js")]:root.GSEDeepModules||[];const v=factory(extras);if(typeof module==="object"&&module.exports)module.exports=v;else root.GSEDeepContent=v})(globalThis,function(extras){
+(function(root,factory){const extras=typeof module==="object"&&module.exports?[require("./deep-sem1.js"),require("./deep-sem2.js"),require("./deep-sem3.js"),require("./deep-sem4.js")]:root.GSEDeepModules||[];const v=factory(extras);if(typeof module==="object"&&module.exports)module.exports=v;else root.GSEDeepContent=v})(globalThis,function(extras){
 "use strict";
 // Each independent topic has its own lesson sections, assessment and prerequisite.
 // Numeric families are deterministic worked exercises, not permutations. The family
