@@ -33,8 +33,8 @@ const assert=require("node:assert/strict"),path=require("node:path"),{pathToFile
     await click("practice-answer",step.correct);await fit("practice feedback "+step.id);await click("practice-next");
    }
    await fit("practice result "+c.id);await click("result-close");await event();
-   await tab("week");await click("advance-week");assert.equal((await state()).weekClosed,true);assert.ok(await action("advance-week").isDisabled());await fit("early close");await tab("courses");await click("review",c.id);assert.deepEqual((await state()).active.questionIds,[qids[0]]);await answer(c.exam.find(q=>q.id===qids[0]));await click("exam-next");await click("result-close");assert.ok(await action("review",c.id).isDisabled());
-   await tab("week");await p.locator("#testDay").click();await click("advance-week");await fit("next week");
+   await tab("week");await click("advance-week");assert.equal((await state()).weekClosed,true);assert.ok(await action("advance-week").isEnabled());await fit("early close");await tab("courses");await click("review",c.id);assert.deepEqual((await state()).active.questionIds,[qids[0]]);await answer(c.exam.find(q=>q.id===qids[0]));await click("exam-next");await click("result-close");assert.ok(await action("review",c.id).isDisabled());
+   await tab("week");await click("advance-week");await fit("next week");
   }
   assert.equal((await state()).calendar.week,7);assert.ok(await action("advance-week").isDisabled());assert.match(await p.locator("#screen").innerText(),/集合与关系/);assert.deepEqual(errors,[]);console.log(JSON.stringify({size,overflows}));await ctx.close();
  }}finally{await browser.close()}

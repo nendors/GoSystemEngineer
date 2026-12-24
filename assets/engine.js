@@ -22,7 +22,7 @@ function unlocked(s,content,id){return stageOpen(s,content,id,"learn")}
 function requireUnlocked(s,content,id,stage="learn"){if(!stageOpen(s,content,id,stage))throw Error("本课程相应阶段尚未开放。")}
 function termCourses(s,content){const term=Calendar.status(s.calendar).term;return content.courses.filter(c=>(c.term||1)===term)}
 function stagePassed(p,stage,rule){if(!p)return false;if(stage==="learn")return p.learned||(p.theory!==null&&p.theory>=rule.pass);if(stage==="theory")return p.theory!==null&&p.theory>=rule.pass;return progress(p,rule).passed}
-function timeStatus(s,content,now){const time=Calendar.status(s.calendar,now),rule=weekRule(s,content),missing=(rule?.required||[]).filter(id=>!stagePassed(s.courseStates[id],rule.stage||"full",content.semester)),caseMissing=!!(rule?.caseId&&!s.caseResults?.[rule.caseId]?.passed);
+function timeStatus(s,content,now){const time=Calendar.status(s.calendar,now,s.weekClosed),rule=weekRule(s,content),missing=(rule?.required||[]).filter(id=>!stagePassed(s.courseStates[id],rule.stage||"full",content.semester)),caseMissing=!!(rule?.caseId&&!s.caseResults?.[rule.caseId]?.passed);
 return {...time,rule,missing,caseMissing,closed:s.weekClosed,canAdvance:!s.finished&&!s.active&&!s.event&&!!rule&&!missing.length&&!caseMissing&&(s.weekClosed?time.available>0:time.termWeek===Calendar.TERM?termCourses(s,content).every(c=>progress(s.courseStates[c.id],content.semester).passed):true)}}
 function sampleExam(s,c){
  const pool=c.exam.slice(),target=Math.min(pool.length,Math.max(1,c.examSize||pool.length)),selected=[],groups=new Map();
@@ -37,7 +37,7 @@ function chooseStrategy(s,id){free(s);const r=Campus.chooseStrategy(s,id);log(s,
 function startCase(s,content,extraId){free(s);const t=timeStatus(s,content),q=extraId?content.extraCases?.[extraId]:content.cases?.[t.rule?.caseId];if(!q||s.caseResults[q.id]?.passed)throw Error("当前没有待完成的综合案例。");if(extraId){if(!stageOpen(s,content,q.course,"theory")||s.courseStates[q.course]?.theory<content.semester.pass||s.courseStates[q.course]?.theory===null)throw Error("先通过关联课程理论考试。")}else if(t.missing.length)throw Error("先完成本周前置任务。");spend(s,1,6);s.active={type:"case",id:q.id,extra:!!extraId,order:shuffle(s,q.options.map(o=>o.id)),feedback:null,wrong:0};log(s,"进入综合案例："+(q.title||q.prompt)+"。")}
 function answerCase(s,content,id){const a=s.active,q=content.cases?.[a?.id]||content.extraCases?.[a?.id];if(a?.type!=="case"||a.feedback||!q||!q.options.some(o=>o.id===id))throw Error("不能作答。");const correct=id===q.correct;if(!correct)a.wrong++;a.feedback={correct,option:id,text:q.explanation,correctId:q.correct};return a.feedback}
 function nextCase(s,content){const a=s.active;if(a?.type!=="case"||!a.feedback)throw Error("先回答案例。");if(!a.feedback.correct){a.feedback=null;return} s.caseResults[a.id]={passed:true,wrong:a.wrong,week:s.calendar.week};s.active=null;log(s,"综合案例验收通过。错误 "+a.wrong+" 次。");maybeEvent(s,content)}
-function observe(s,now){Calendar.observe(s.calendar,now)}
+function observe(s,now){Calendar.observe(s.calendar,now,s.weekClosed)}
 function getCourse(content,id){const c=content.courses.find(c=>c.id===id);if(!c)throw Error("课程不存在。");return c}
 function learn(s,content,id){const existing=s.courseStates[id];free(s,!!existing?.learned||existing?.theory>=content.semester.pass);requireUnlocked(s,content,id);const c=getCourse(content,id),state=s.courseStates[id];if(state.learned||state.theory>=content.semester.pass){state.learned=true;Knowledge.read(s,c);log(s,"完成补充阅读："+c.name+"。");return}spend(s,1,Math.max(1,10+(Campus.strategy(s).learn||0)));state.learned=true;Knowledge.read(s,c);log(s,"学习完成："+c.name+"。可随时进行理论考试。");maybeEvent(s,content)}
 function startExam(s,content,id){free(s);requireUnlocked(s,content,id,"theory");const c=getCourse(content,id),p=s.courseStates[id];const questions=sampleExam(s,c);spend(s,1,Math.max(1,10+(Campus.strategy(s).exam||0)));p.theoryAttempts++;s.active={type:"exam",id,index:0,correct:0,questionIds:questions.map(q=>q.id),orders:questions.map(q=>shuffle(s,q.options.map(o=>o.id))),answers:[],feedback:null};log(s,"开始考试："+c.name+"。")}
@@ -122,8 +122,8 @@ if(!s.weekClosed){
   }
   log(s,"第 "+t.term+" 学期已结算，学期成绩保存。");return timeStatus(s,content,now);
  }
- if(t.available<1)return timeStatus(s,content,now);
-}else if(t.available<1)throw Error("下一游戏周尚未解锁（北京时间每日零点）。");
+ return timeStatus(s,content,now);
+}else if(t.available<1)throw Error("今日已达到52周上限，下一配额北京时间零点解锁。");
 s.calendar.week++;s.weekClosed=false;s.weekStartUsed=s.used;s.recoveryMode=false;s.lastActivity="";const plan=Campus.strategy(s),budget=content.semester.actions+(plan.weekActions||0);s.totalActions+=budget;s.actions=budget;s.weekActionBudget=budget;s.energy=clamp(s.energy+25+(plan.weekRecovery||0),0,100);log(s,"进入第 "+s.calendar.week+" 周，本周行动已刷新。");return timeStatus(s,content,now)}
 function finish(s,content,now){if(s.calendar.week%Calendar.TERM!==0)throw Error("还未到学期结算周。");return advanceWeek(s,content,now)}
 function resumeLegacy(s){if(!s.finished||!s.legacyCompleted||s.legacyResumed)throw Error("没有可续玩的旧版学期。");s.finished=false;s.legacyResumed=true;log(s,"旧版成绩已保留，继续新版周回合。")}
@@ -135,6 +135,7 @@ if(v.version===1){v.version=VERSION;v.calendar=Calendar.create(now);v.weekHistor
 // Added courses get fresh records; prior grades and histories remain intact.
 for(const c of content.courses){if(!Object.hasOwn(v.courseStates,c.id))v.courseStates[c.id]=emptyCourse();else {const p=v.courseStates[c.id];if(!p||typeof p.learned!=="boolean"||!Array.isArray(p.history)||![p.theory,p.practical].every(n=>n===null||(Number.isFinite(n)&&n>=0&&n<=100)))return null}}
 if(!Calendar.valid(v.calendar)||!Array.isArray(v.weekHistory)||!Number.isInteger(v.weekActionBudget)||v.weekActionBudget<1||v.actions>v.weekActionBudget)return null;
+Calendar.upgrade(v.calendar,!!v.weekClosed);
 if(v.version!==VERSION)v.version=VERSION;
 Knowledge.init(v);Campus.init(v);Attributes.init(v);if(!v.caseResults)v.caseResults={};if(!Array.isArray(v.termReports))v.termReports=[];if(v.graduation===undefined)v.graduation=null;for(const c of content.courses)if(v.courseStates[c.id].learned)Knowledge.read(v,c,{legacyOnly:true});
 // Older scores alone do not prove mastery of each individual question.
