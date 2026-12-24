@@ -1,0 +1,39 @@
+const assert=require("node:assert/strict"),path=require("node:path"),{pathToFileURL}=require("node:url"),{chromium}=require("playwright"),C=require("../assets/content.js");
+(async()=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE||undefined,headless:true,args:["--no-sandbox","--disable-dev-shm-usage","--disable-gpu"]});
+ try{for(const size of [{width:390,height:844},{width:375,height:667}]){
+  const ctx=await browser.newContext({viewport:size,isMobile:true,hasTouch:true,deviceScaleFactor:1}),p=await ctx.newPage();
+  const errors=[],overflows=[];p.on("pageerror",e=>errors.push(e.message));
+  await p.goto(pathToFileURL(path.resolve(__dirname,"../build/index.html")).href);
+  const action=(a,id)=>p.locator('button[data-action="'+a+'"]'+(id!==undefined?'[data-id="'+id+'"]':''));
+  const tab=id=>p.locator('#mobileNav button[data-tab="'+id+'"]').click();
+  const state=()=>p.evaluate(()=>JSON.parse(localStorage.getItem("gse-campus-preview-v1")));
+  async function fit(label){const d=await p.evaluate(()=>({w:innerWidth,h:innerHeight,docW:document.documentElement.scrollWidth,docH:document.documentElement.scrollHeight,screenH:document.querySelector("#screen").clientHeight,scrollH:document.querySelector("#screen").scrollHeight}));assert.ok(d.docW<=d.w+1&&d.docH<=d.h+1,JSON.stringify({label,d}));if(d.scrollH>d.screenH+2)overflows.push({label,extra:d.scrollH-d.screenH});}
+  async function click(a,id){await action(a,id).click()}
+  async function event(){if((await state()).event){await fit("event");await p.locator('button[data-action="event"]:not([disabled])').first().click()}}
+  async function enough(min){let t=await state();while(t.energy<min||t.actions<1){await tab("week");if(t.actions<1)await click("act","remedial");else await click("act","rest");await event();t=await state()}}
+  await fit("week landing");await p.screenshot({path:"/tmp/gse-mobile-home-"+size.width+".png"});
+  for(const tabId of ["courses","people","knowledge","logs","week"]){await tab(tabId);await fit(tabId)}
+  for(const [i,c] of C.courses.entries()){
+   await event();await enough(10);await tab("week");await click("open-current");await fit("course "+i);await click("lesson",c.id);
+   for(let j=0;j<c.lesson.length;j++){await fit("lesson "+c.id+" "+j);if(j<c.lesson.length-1)await click("lesson-page",1)}
+   await click("learn",c.id);await event();await enough(10);await tab("courses");await click("exam",c.id);
+   for(const [j,q] of c.exam.entries()){
+    await fit("question "+q.id);assert.equal(await p.locator(".feedback").count(),0);
+    await click("exam-answer",j===0?q.options.find(o=>o.id!==q.correct).id:q.correct);
+    await fit("feedback "+q.id);assert.ok(await p.locator(".mobile-answer-summary").isVisible());await click("exam-next");
+   }
+   await fit("result "+c.id);await click("result-toggle");await fit("result detail");await click("result-toggle");await click("result-close");await event();
+   await enough(12);await tab("courses");await click("practice",c.id);
+   for(const [j,step] of c.practice.steps.entries()){
+    await fit("practice "+step.id);
+    if(j===0){await click("practice-answer",step.options.find(o=>o.id!==step.correct).id);await fit("wrong practice "+step.id);await p.reload();assert.ok(await p.locator(".feedback").isVisible());await click("practice-next")}
+    await click("practice-answer",step.correct);await fit("practice feedback "+step.id);await click("practice-next");
+   }
+   await fit("practice result "+c.id);await click("result-close");await event();
+   await tab("courses");await click("review",c.id);assert.deepEqual((await state()).active.questionIds,[c.exam[0].id]);await click("exam-answer",c.exam[0].correct);await click("exam-next");await click("result-close");assert.ok(await action("review",c.id).isDisabled());
+   await tab("week");await p.locator("#testDay").click();await click("advance-week");await fit("next week");
+  }
+  assert.equal((await state()).calendar.week,7);assert.ok(await action("advance-week").isDisabled());assert.deepEqual(errors,[]);console.log(JSON.stringify({size,overflows}));await ctx.close();
+ }}finally{await browser.close()}
+})().catch(e=>{console.error(e);process.exit(1)});

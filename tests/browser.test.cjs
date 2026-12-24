@@ -50,7 +50,7 @@ try {
  await p.locator("#nameInput").fill("测试学生");await p.locator("#seedInput").fill("mobile-seed");
  await p.getByRole("button",{name:"确认开始"}).click();assert.equal((await state()).seed,"mobile-seed");
  const dims=await p.evaluate(()=>({w:innerWidth,sw:document.documentElement.scrollWidth}));
- assert.ok(dims.sw<=dims.w+1,JSON.stringify(dims));if(preview){assert.equal(await p.evaluate(()=>localStorage.getItem("gse-campus-v1")),"stable-sentinel");assert.equal(requests.length,0);await p.locator("#testWeek").click();assert.ok(await p.locator("#screen").getByText(/累计 7 个待推进/).isVisible());assert.equal((await state()).calendar.week,1)}await p.screenshot({path:"/tmp/gse-campus-mobile.png",fullPage:true});
+ assert.ok(dims.sw<=dims.w+1,JSON.stringify(dims));if(preview){assert.equal(await p.evaluate(()=>localStorage.getItem("gse-campus-v1")),"stable-sentinel");assert.equal(requests.length,0);await p.locator("#testWeek").click();assert.ok(await p.locator("#screen").getByText(/待推进 7 周/).isVisible());assert.equal((await state()).calendar.week,1)}await p.screenshot({path:"/tmp/gse-campus-mobile.png",fullPage:true});
  console.log("PASS: "+(preview?"isolated offline preview (no external requests, separate save, fast-forward), ":"")+"browser six implemented weeks, hidden answer before submission, wrong-step retry, reload mid-task, calendar persistence, mobile viewport no overflow.");
  await ctx.close();
 }finally{await browser.close()}

@@ -1,7 +1,7 @@
 const fs=require("node:fs"),path=require("node:path");
 const root=path.resolve(__dirname,".."),read=p=>fs.readFileSync(path.join(root,p),"utf8");
 let html=read("index.html");
-html=html.replace('开发版 0.2','测试版 0.2-preview').replace('原型阶段','测试版 · 不与正式存档互通');
+html=html.replace('开发版 0.2','测试版 0.2-preview.2').replace('原型阶段','测试版 · 不与正式存档互通');
 html=html.replace(/<button id="cloudOpen"[^>]*>[\s\S]*?<\/button>/,"").replace(/<dialog id="cloudDialog">[\s\S]*?<\/dialog>/,"");
 html=html.replace(/<link rel="stylesheet" href="assets\/style.css">/,"<style>"+read("assets/style.css")+"</style>");
 html=html.replace(/<script src="assets\/(?:cloud-config|cloud-save|cloud-ui)\.js"><\/script>/g,"");

@@ -56,3 +56,11 @@ const allQuestions=C.courses.flatMap(c=>c.exam.map(q=>q.id)),allTopics=C.courses
 const previous=E.create({...C,courses:C.courses.slice(0,3)},"old-3-week","student",start);previous.courseStates.hardware.theory=90;previous.courseStates.hardware.learned=true;
 const upgraded=E.restore(previous,C,start);assert.equal(upgraded.courseStates.hardware.theory,90);assert.equal(upgraded.courseStates.logic.learned,false);
 console.log("PASS: 60 distinct question IDs, cross-course prerequisites and additive migration.");
+
+// User 12/24: ONLY actually incorrect questions, no due-correct or unseen questions.
+const retry=E.create(C,"wrong-only","student",start);E.learn(retry,C,h.id);E.startExam(retry,C,h.id);
+for(let i=0;i<h.exam.length;i++){const q=h.exam[i];E.answerExam(retry,C,i===1||i===2?q.options.find(o=>o.id!==q.correct).id:q.correct);E.advanceExam(retry,C)}E.dismissResult(retry,C);clear(retry);
+retry.calendar.week=3;retry.calendar.maxDay=retry.calendar.startDay+2;
+assert.deepEqual(new Set(E.reviewQueue(retry,h).map(q=>q.id)),new Set([h.exam[1].id,h.exam[2].id]));
+E.startReview(retry,C,h.id);const ids=retry.active.questionIds.slice();for(const id of ids){const q=h.exam.find(q=>q.id===id);E.answerExam(retry,C,q.correct);E.advanceExam(retry,C)}E.dismissResult(retry,C);clear(retry);assert.equal(E.reviewQueue(retry,h).length,0);assert.equal(retry.courseStates.hardware.theory,80);
+console.log("PASS: wrong-only review excludes unseen/previously correct even across weeks; corrected questions exit queue.");
