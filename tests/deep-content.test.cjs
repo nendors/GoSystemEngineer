@@ -15,7 +15,7 @@ for(const c of C.courses){
  }
  assert.ok(c.examSize>=c.topics.length);
 }
-assert.ok(ids.size>=2728);assert.ok(D.length>=85);
+assert.ok(ids.size>=3020);assert.ok(D.length>=97);
 for(const u of D){assert.ok(u.lesson.length>=3);assert.ok(u.exam.length>=10);assert.ok(u.lesson.every(l=>l.topic===u.id));}
 function value(id){return C.courses.flatMap(c=>c.exam).find(q=>q.id===id).correct}
 assert.equal(value("hardware.hierarchy-amat-1"),10);
@@ -101,7 +101,19 @@ const checked={
  "testdelivery.release-canary-1":50,"testdelivery.release-budget-1":75,"testdelivery.release-delta-1":3,
  "backup.objectives-rpo-1":35,"backup.objectives-rto-1":60,
  "backup.strategies-incremental-1":130,"backup.strategies-differential-1":112,"backup.strategies-copies-1":150,
- "backup.verification-copytime-1":30,"backup.verification-remaining-1":55,"backup.verification-missing-1":15
+ "backup.verification-copytime-1":30,"backup.verification-remaining-1":55,"backup.verification-missing-1":15,
+ "architecture.boundaries-interfaces-1":15,"architecture.boundaries-change-1":28,
+ "architecture.tradeoffs-cost-1":144,"architecture.tradeoffs-breakeven-1":12,"architecture.tradeoffs-score-1":23,
+ "architecture.integration-backlog-1":30,"architecture.integration-drain-1":6,
+ "capacity.workload-peak-1":30,"capacity.workload-cpu-1":2,"capacity.workload-little-1":30,
+ "capacity.bottleneck-speedup-1":4,"capacity.bottleneck-savings-1":20,
+ "capacity.storage-retention-1":720,"capacity.storage-bitrate-1":16,"capacity.storage-threshold-1":10,
+ "reliability.availability-availability-1":99.5,"reliability.availability-downtime-1":10,"reliability.availability-mttr-1":15,
+ "reliability.observability-errorrate-1":97,"reliability.observability-probe-1":20,
+ "reliability.resilience-budget-1":550,"reliability.resilience-amplification-1":300,
+ "virtual.isolation-memory-1":8,"virtual.isolation-vcpu-1":1.5,
+ "virtual.deployment-hostcost-1":1350,"virtual.deployment-migration-1":20,"virtual.deployment-steps-1":45,
+ "virtual.redundancy-nplus-1":4,"virtual.redundancy-remaining-1":400
 };
 for(const [id,ans] of Object.entries(checked))assert.equal(value(id),ans,id);
 for(const u of D)for(const q of u.exam.filter(q=>q.kind==="multi")){
