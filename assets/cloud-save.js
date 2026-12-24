@@ -1,4 +1,4 @@
-(function(root,factory){const api=factory();if(typeof module==="object"&&module.exports)module.exports=api;else root.GSECloudSave=api})(globalThis,function(){
+(function(root,factory){const api=factory(typeof module==="object"&&module.exports?require("./archive-codec"):root.GSEArchiveCodec);if(typeof module==="object"&&module.exports)module.exports=api;else root.GSECloudSave=api})(globalThis,function(Archive){
 "use strict";
 class ConflictError extends Error{constructor(){super("云端进度已更新，请先备份或载入最新存档。");this.name="ConflictError"}}
 class CloudSave{
@@ -29,18 +29,18 @@ class CloudSave{
  }
  async logout(){const previous=this.session;this.session=null;if(previous)try{await this.request("/auth/v1/logout?scope=local",{method:"POST",token:previous.accessToken})}catch(_){}}
  async read(){
-  const token=await this.token(),id=this.session.userId;
+  const token=await this.token(),session=this.session,id=session.userId;
   const rows=await this.request("/rest/v1/gse_saves?select=revision,game_state,updated_at&user_id=eq."+encodeURIComponent(id),{token});
-  if(!Array.isArray(rows)||rows.length>1)throw Error("云端存档响应异常。");return rows[0]||null
+  if(!Array.isArray(rows)||rows.length>1)throw Error("云端存档响应异常。");if(!rows[0])return null;const row={...rows[0],game_state:await Archive.unpack(rows[0].game_state)};if(this.session!==session)throw Error("登录状态已经变化。");return row
  }
  async write(state,expectedRevision){
   if(!state||typeof state!=="object"||Array.isArray(state)||!Number.isInteger(expectedRevision)||expectedRevision<0)throw Error("存档格式或修订号无效。");
-  const token=await this.token(),id=this.session.userId;
+  const token=await this.token(),session=this.session,id=session.userId;
   const create=expectedRevision===0, path="/rest/v1/gse_saves"+(create?"":"?user_id=eq."+encodeURIComponent(id)+"&revision=eq."+expectedRevision);
-  const payload={game_state:state,revision:expectedRevision+1};if(create)payload.user_id=id;
+  const packed=await Archive.pack(state);if(this.session!==session)throw Error("登录状态已经变化。");const payload={game_state:packed,revision:expectedRevision+1};if(create)payload.user_id=id;
   let rows;try{rows=await this.request(path,{method:create?"POST":"PATCH",payload,token,prefer:"return=representation"})}catch(e){if(create&&e.status===409)throw new ConflictError();throw e}
   if(!Array.isArray(rows)||rows.length!==1||rows[0].revision!==expectedRevision+1)throw new ConflictError();
-  return rows[0]
+  const row={...rows[0],game_state:await Archive.unpack(rows[0].game_state)};if(this.session!==session)throw Error("登录状态已经变化。");return row
  }
 }
 function canonical(value){if(Array.isArray(value))return value.map(canonical);if(value&&typeof value==="object")return Object.fromEntries(Object.keys(value).sort().map(k=>[k,canonical(value[k])]));return value}

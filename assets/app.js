@@ -167,5 +167,5 @@ $("testDay").onclick=()=>jump(1);$("testWeek").onclick=()=>jump(7);$("testTerm")
 }
 render();
 let displayedDate=E.timeStatus(s,content,now()).realDate;setInterval(()=>{const date=E.timeStatus(s,content,now()).realDate;if(date!==displayedDate){displayedDate=date;render()}},30000);
-if(!preview)cloudUI=GSECloudUI.mount({getState:()=>s,validate:value=>{const restored=E.restore(value,content);return !!restored&&!restored.demoSandbox},replaceState:value=>{const restored=E.restore(value,content);if(!restored||restored.demoSandbox)throw Error("无效存档。");s=JSON.parse(JSON.stringify(restored));view=null;mobileTab="week";browseTerm=currentTerm();coursePage=currentCourseIndex();msg="";render()}});
+if(!preview)cloudUI=GSECloudUI.mount({getState:()=>s,validate:value=>{const restored=E.restore(value,content);return !!restored&&!restored.demoSandbox},replaceState:value=>{const restored=E.restore(value,content);if(!restored||restored.demoSandbox)throw Error("无效存档。");const json=JSON.stringify(restored);try{localStorage.setItem(KEY,json);if(localStorage.getItem(KEY)!==json)throw Error("写入失败")}catch(_){throw Error("本地存储空间不足，已保留原进度，未载入云档。")}s=JSON.parse(json);writeBlocked=false;view=null;mobileTab="week";browseTerm=currentTerm();coursePage=currentCourseIndex();msg="";render()}});
 })();
