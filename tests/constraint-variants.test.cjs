@@ -25,3 +25,11 @@ const functions=C.courses.find(c=>c.id==="functions"),fv=functions.exam.filter(q
 assert.equal(fv.length,fExpected.length);assert.equal(functions.legacyExam.length,24);
 for(let i=0;i<fv.length;i++){const q=fv[i];assert.ok(Math.abs(q.correct-fExpected[i])<1e-9,q.id);assert.ok(q.tutor.steps.length>=3);assert.ok(E.questionById(functions,q.supersedes))}
 console.log("PASS: six function/contract/coverage families, 24 independently verified advanced variants");
+const sets=C.courses.find(c=>c.id==="sets"),sv=sets.exam.filter(q=>q.variantTier==="constraint"),sExpected=[28,0,98,345,20,141,35,130,60,60,48,265,280,139,125,3744,25,64,62,13,24,56,96,168,11,378,17160,1365,19,19,1,991];
+assert.equal(sv.length,sExpected.length);assert.equal(sets.legacyExam.length,32);
+for(let i=0;i<sv.length;i++){const q=sv[i];assert.equal(q.correct,sExpected[i],q.id);assert.ok(q.tutor.steps.length>=3);assert.ok(E.questionById(sets,q.supersedes))}
+console.log("PASS: eight set/relation/counting families, 32 independently verified constraints");
+const alg=C.courses.find(c=>c.id==="algthink"),gv=alg.exam.filter(q=>q.variantTier==="constraint"),gExpected=[8,3,-11,37,112,68,21,11,6,7,8,1,31,81,511,128,28/3,6,3.4,3,6,8,10,9];
+assert.equal(gv.length,gExpected.length);assert.equal(alg.legacyExam.length,24);
+for(let i=0;i<gv.length;i++){const q=gv[i];assert.ok(Math.abs(q.correct-gExpected[i])<1e-9,q.id);assert.ok(q.tutor.steps.length>=3);assert.ok(E.questionById(alg,q.supersedes))}
+console.log("PASS: six algorithm and cost-measurement families, 24 independently verified constraints");

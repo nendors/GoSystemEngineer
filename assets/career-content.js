@@ -17,7 +17,7 @@ const businessRules={
  storage:"虚构视频对象完整、授权回放、保留期与存储量、缺失或错误对象可报告",
  status:"模拟交接事件版本单调、重复去重、状态新鲜度可见、有异常先人工核对"
 };
-const rule=kind=>businessRules[kind]||"业务键、授权、状态与版本一致";
+const rule=kind=>kind==="assistive"?"合成样本评估、召回率至少90%、假阳性率不超过5%、人工独立复核且不自动裁决":businessRules[kind]||"业务键、授权、状态与版本一致";
 const q=(p,key)=>p.quality[key];
 function discovery(s,p){return task("discovery","需求澄清与合同边界",p.clientLabel+" · "+p.name+"。虚构客户报价 ¥"+p.contract+"；高峰验证目标 "+p.load+" 请求/s。客户希望尽快上线，但要求 "+rule(p.kind)+"。","架构评审先把软偏好与硬约束分开，合同写清负载、数据正确性、授权及恢复验收。",[
  step("证据与约束","客户口头说‘零错误、越快越好’，同时提供一份经确认的模拟数据清单。应先做什么？",[
@@ -68,13 +68,18 @@ function deliveryIteration(s,p){
   performance:{title:"峰值负载和故障演练",brief:"合同峰值 "+p.load+" 请求/s，设计验证容量 "+p.quality.capacity+" 请求/s。需要真实结果与恢复演练。",prompt:"选择可信的容量验证负载及恢复路径。",observe:"按报名/查询/生成比例构造虚构负载，记录成功率、P95及队列",fix:"在隔离环境按合同峰值压测并验证已配置备份恢复",alt:"先做逐级加压，限制过载，另做独立故障恢复演练",bad:"只请求空接口并跳过恢复",verify:"业务路径的安全吞吐达到峰值且恢复数据正确",effect:recovered(p),lesson:"空接口吞吐不构成业务容量，恢复要有真实演练。"},
   integration:{title:"跨模块集成与完整回归",brief:"当前阶段已获 "+index+"/"+n+" 项实施证据；本期目标："+rule(p.kind)+"。保留合同容量和授权底线。",prompt:"如何通过完整跨模块结果核对而非按钮是否可点？",observe:"用确认名单版本构造正常、异常、取消、权限及重试情景",fix:"执行完整流程，逐键核对结果与授权拒绝并修正缺口",alt:"隔离试点并用独立可信清单对照，全量异常回归后签实施检查",bad:"按页面按钮数量判断验收",verify:"所有硬性规则、权限和制品一致性实际通过",effect:{correct:100,security:100},lesson:"端到端验收需要跨模块真实业务状态，不是页面数量。"}
  };
+ if(part==="integration"&&p.kind==="assistive")return task("delivery-ai-evaluation","合成片段模型评估与人工边界",p.name+" · 2018年模拟分类器试点。独立验证集200个合成待复核事件、800个合成非事件。合同要求召回≥90%、非事件误报率≤5%、人工复核、不使用真实个人身份或自动裁决。","召回率=TP/(TP+FN)，假阳性率=FP/(FP+TN)。高精确率不代表高召回；合成数据不能直接证明真实场景有效。人工必须拥有独立证据与最终判断权。",[
+ step("证据与边界","哪一种评估方法能支持本期试点？",[opt("observe","独立留出合成验证集，分别核对事件与非事件，记混淆矩阵；所有提示由人工复核",true,"独立验证与明确人工边界是试点硬约束。"),wrong("guess","只看训练集总体准确率，自动给出违规名单","没有独立验证且越过辅助复核的业务边界。")]),
+ step("阈值与成本权衡","两种阈值在合成验证集上的实际混淆矩阵给出如下。选择符合所有契约者。",[opt("loose","A: TP186/FN14、FP40/TN760；人工复核与权限隔离",true,"召回93%，假阳性率5%，两条硬约束同时满足。",{correct:100,security:100,review:{tp:186,fn:14,fp:40,tn:760,human:true,synthetic:true,autoDiscipline:false}},350,2),opt("balanced","B: TP180/FN20、FP20/TN780；人工复核与额外校准",true,"召回90%，假阳性率2.5%，复核压力较低但校准投入更高。",{correct:100,security:100,review:{tp:180,fn:20,fp:20,tn:780,human:true,synthetic:true,autoDiscipline:false}},650,2),wrong("shortcut","C: TP150/FN50、FP5/TN795，并直接据提示裁决","召回75%低于90%，并且不允许自动裁决，即使误报率低也不合格。")]),
+ check("模拟复测与证据","选择可以签署的试点实施证据。","独立合成集的两项指标通过，人工复核路径、权限及回归全部核对；保留不确定性","仅展示训练准确率并删除误报明细","必须保存可追溯混淆矩阵和人工复核边界，不能将试点等同自动裁决。")
+ ],"delivery");
  const z=parts[part];return task("delivery-"+part,z.title,p.name+" · 实施 "+(index+1)+"/"+n+"。 "+z.brief,z.lesson,[
   step("证据与缺口",z.prompt,[opt("observe",z.observe,true,"可复现的证据支撑实际选择。"),wrong("guess","直接把现象视为正常，无需核验","没有证据无法判断影响。")]),
   step("实施选择","选择满足当前需求与团队约束的方案。",[opt("implement",z.fix,true,"实施方案对应真实业务约束。",{...z.effect,...(part==="integration"?{deferDebt:true}:{})},250,2),opt("careful",z.alt,true,"更多受控验证降低返工与协作风险。",z.effect,500,2),wrong("shortcut",z.bad,"此方案不能满足关键正确性或安全要求。")]),
   check("复测并留证","哪个结果能推进本期实施里程碑？",z.verify,"只填写完成状态，不提供核验证据","必须依据实际模拟结果留证。")
  ],"delivery")
 }
-function acceptance(s,p){return task("acceptance","上线演练与业务验收",p.name+"。已记录正确性 "+q(p,"correct")+"%、授权 "+q(p,"security")+"%、恢复 "+q(p,"recovery")+"%，安全容量 "+q(p,"capacity")+"，峰值 "+p.load+"。恢复目标 RPO≤"+p.rpo+"小时、RTO≤"+p.rto+"分钟，需核验实际演练。","项目不是答题通过就上线：业务正确性、安全、恢复和容量分别是硬门槛。",[
+function acceptance(s,p){return task("acceptance","上线演练与业务验收",p.name+"。已记录正确性 "+q(p,"correct")+"%、授权 "+q(p,"security")+"%、恢复 "+q(p,"recovery")+"%，安全容量 "+q(p,"capacity")+"，峰值 "+p.load+"。恢复目标 RPO≤"+p.rpo+"小时、RTO≤"+p.rto+"分钟，需核验实际演练。"+(p.kind==="assistive"?" 另须核验合成混淆矩阵、召回≥90%、非事件误报率≤5%、真实人工复核边界。":""),"项目不是答题通过就上线：业务正确性、安全、恢复和容量分别是硬门槛。",[
  step("核对观测","哪一份记录能判断业务是否可交付？",[
  opt("all","核对逐键结果、授权拒绝、恢复演练和真实峰值负载",true,"四类证据必须同时通过。"),wrong("uptime","仅确认服务器在线","在线可能仍存在错误或不可恢复。")]),
  step("处理上线风险","选择受控上线方式。",[
@@ -140,6 +145,10 @@ const advanced=[
  {id:"observed-quality",since:2014,label:"发布后的业务指标复核",kind:[],evidence:"平均延迟下降但尚未核对失败率及失败操作是否被遗漏。",detail:(s,p)=>"模拟样本 "+p.load*10+"次尝试，观察失败率、P95、实际有效业务数和授权拒绝；窗口与基线必须一致。",observe:"对齐工作负载、测量窗口和完整响应状态",fix:"将成功吞吐、尾延迟和关键约束共同纳入验收",alt:"分组对照新旧版本结果，异常时停止放量再复测",bad:"删除失败样本再计算平均速度",verify:"指标与业务验收同时比较，明确样本和限制",lesson:"只比较平均值容易制造假改进，业务正确性需独立测量。"},
  {id:"customer-handover",since:2015,label:"人员权限与维护交接",kind:[],evidence:"一位虚构项目成员转换职责，客户希望确保连续维护又不继续保留无必要的权限。",detail:(s,p)=>"团队现有 "+s.people.length+"个角色，交接须覆盖运行手册、变更、恢复与只读/维护边界。",observe:"核对实际职责、必要权限、待办及恢复资料完整性",fix:"接收者在隔离环境独立演练并撤销旧职责权限",alt:"分阶段转移责任，权限设置到期并复核独立操作证据",bad:"为方便交接将密码写到公开文件",verify:"必要权限可用、越权拒绝，恢复及验收证据已签收",lesson:"职责变化与权限生命周期须同步，工程交接应独立复验。"}
 ];
+advanced.push(
+ {id:"ai-review-calibration",since:2018,label:"分类器漂移与复核容量",kind:["assistive"],evidence:"新一批独立合成样本出现背景条件变化，已上线辅助提示的人工复核队列增长。现有阈值结果不能直接代表新样本。",detail:()=> "合成验证集200待复核事件、800非事件；重测方案A为TP184/FN16、FP32/TN768，方案B为TP180/FN20、FP16/TN784。",observe:"重新建立互不重叠的合成验证集，分组核对漏报和误报率及人工队列容量",fix:"受控校准A，保持人工复核和人工最终判断；留存两类指标",alt:"受控校准B，降低人工复核负载，同时满足召回门槛",bad:"仅降低整体提示数量并自动标记真实考生，忽略漏报",verify:"召回至少90%，非事件误报至多5%，合成样本和独立人工复核同时确认",lesson:"背景变化会导致分布漂移，必须按真实约束重新测量。高准确率不能替代分类别指标。",effects:{review:{tp:184,fn:16,fp:32,tn:768,human:true,synthetic:true,autoDiscipline:false}},altEffects:{review:{tp:180,fn:20,fp:16,tn:784,human:true,synthetic:true,autoDiscipline:false}}},
+ {id:"ai-review-privacy",since:2018,label:"辅助复核数据留存与人工证据",kind:["assistive"],evidence:"试点团队讨论保留更多视频材料以改善分类率。合成系统没有真实个人身份，授权范围只允许已批准的证据和有限留存。",observe:"核查样本授权、访问边界、保留期限与人工复核责任",fix:"只使用合成片段，保留最小化审计记录并验证删除及访问权限",alt:"分离评估样本与复核记录，限制查看范围并测试到期清理",bad:"将未授权真实个人资料批量导出，按模型输出自动处理",verify:"合成数据独立、访问和清理实际通过、自动裁决保持关闭",lesson:"统计提示没有独立裁决权，授权与数据最小化要求不能由准确率抵消。",effects:{security:100},altEffects:{security:100}}
+);
 operations.push(...advanced);
 function routine(s,p,def){const verified=def.id==="permissions"?{security:100}:def.id==="backup"?recovered(p):["version","import","stale"].includes(def.id)?{correct:100}:{};return task(def.id,def.label,p.name+" · "+def.evidence+(def.detail?" "+def.detail(s,p):""),"工程手记："+def.lesson,[
  step("收集证据","先选择针对当前现象的检查方法。",[
