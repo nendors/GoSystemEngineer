@@ -55,5 +55,11 @@ const events=[
 {id:"club",title:"社团招新",desc:"计算机协会招募新生；认识同学或专注自己的课程都合理。",choices:[{id:"join",text:"加入交流小组",relationship:4,cash:-30,energy:5,log:"认识了几位同专业同学。"}, {id:"decline",text:"先把作息安排好",energy:12,log:"留出时间休息，准备下一门课程。"}]},
 {id:"canteen",title:"食堂周末临时帮忙",desc:"管理员问是否愿意帮忙登记库存，体验收入与精力的取舍。",choices:[{id:"job",text:"接受帮忙",cash:120,energy:-10,relationship:1,log:"赚到生活费，但有些累。"}, {id:"rest",text:"婉拒，回宿舍休息",energy:15,log:"今天把状态调整好了。"}]}
 ];
-return{courses,events,semester:{year:2010,label:"大一上学期",id:"2010-1",actions:18,pass:60,practicalPass:60}};
+// Explicit coverage: absence means unfinished content, not a free week.
+const weeks=[
+ {week:1,title:"新生报到 · 认识计算机",required:["hardware"]},
+ {week:2,title:"机房初体验 · 数据表示",required:[courses[1].id]},
+ {week:3,title:"我的第一个程序",required:[courses[2].id]}
+];
+return{courses,events,weeks,semester:{year:2010,label:"大一上学期",id:"2010-1",actions:6,pass:60,practicalPass:60}};
 });
