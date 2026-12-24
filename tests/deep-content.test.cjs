@@ -15,7 +15,7 @@ for(const c of C.courses){
  }
  assert.ok(c.examSize>=c.topics.length);
 }
-assert.ok(ids.size>=1544);assert.ok(D.length>=37);
+assert.ok(ids.size>=1860);assert.ok(D.length>=49);
 for(const u of D){assert.ok(u.lesson.length>=3);assert.ok(u.exam.length>=10);assert.ok(u.lesson.every(l=>l.topic===u.id));}
 function value(id){return C.courses.flatMap(c=>c.exam).find(q=>q.id===id).correct}
 assert.equal(value("hardware.hierarchy-amat-1"),10);
@@ -60,7 +60,18 @@ const checked={
  "recursion.trees-nodes-1":15,"recursion.trees-halves-1":6,"recursion.trees-stack-1":1152,
  "recursion.memo-fib-1":5,"recursion.memo-cache-1":10,
  "debug.diagnosis-errorrate-1":7,"debug.diagnosis-median-1":28,
- "debug.git-diverge-1":16,"debug.git-ahead-1":9,"debug.regression-bisect-1":3,"debug.regression-suite-1":105
+ "debug.git-diverge-1":16,"debug.git-ahead-1":9,"debug.regression-bisect-1":3,"debug.regression-suite-1":105,
+ "linear.representation-shift-1":7,"linear.representation-links-1":1080,"linear.representation-traverse-1":7,
+ "linear.stack-size-1":6,"linear.stack-postfix-1":10,"linear.stack-depth-1":13,
+ "linear.queue-tail-1":2,"linear.queue-head-1":2,"linear.queue-backlog-1":50,
+ "trees.structure-perfect-1":3,"trees.structure-leaves-1":6,"trees.structure-completeheight-1":2,
+ "trees.traversal-visits-1":51,"trees.traversal-width-1":4,"trees.search-chain-1":5,"trees.search-balanced-1":3,
+ "sorting.properties-ties-1":10,"sorting.properties-adjacent-1":8,"sorting.algorithms-selection-1":15,
+ "sorting.algorithms-inversions-1":4,"sorting.algorithms-merge-1":10,"sorting.binary-lower-1":1,
+ "sorting.binary-upper-1":3,"sorting.binary-duplicates-1":6,
+ "complexity.growth-ops-1":183,"complexity.growth-pair-1":126,"complexity.growth-logstep-1":4,
+ "complexity.analysis-triangle-1":21,"complexity.analysis-resize-1":14,"complexity.analysis-stackmem-1":160,
+ "complexity.experiment-throughput-1":57,"complexity.experiment-percentile-1":11
 };
 for(const [id,ans] of Object.entries(checked))assert.equal(value(id),ans,id);
 for(const u of D)for(const q of u.exam.filter(q=>q.kind==="multi")){
