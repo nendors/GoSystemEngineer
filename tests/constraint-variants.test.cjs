@@ -122,3 +122,14 @@ for(const [id,expected] of Object.entries(semester5Part2)){
  for(const f of new Set(v.map(q=>q.family))){const a=c.exam.filter(q=>q.family===f);assert.equal(a.filter(q=>q.variantTier==="foundation").length,4);assert.equal(a.filter(q=>q.variantTier==="constraint").length,4)}
 }
 console.log("PASS: transaction and HTTP 13 families with 52 independent constraints; semester 5 complete");
+const semester6Part1={
+ requirements:[700,350,90,0,87.5,70,8,11500/120,6,105,384,9,27,22,1,34,6,76,12,22,5,2,16,9.6,7,0,3,3],
+ security:[192,126,80,108,16,340,1200/90,7,58.8,180,60,1,560,9000,1350,480,98.4,76,10,97.75,5,3,10,16,67,87,21,47]
+};
+for(const [id,expected] of Object.entries(semester6Part1)){
+ const c=C.courses.find(c=>c.id===id),v=c.exam.filter(q=>q.variantTier==="constraint");
+ assert.equal(v.length,expected.length);assert.equal(c.legacyExam.length,expected.length);
+ for(let i=0;i<v.length;i++){const q=v[i];assert.ok(Math.abs(q.correct-expected[i])<1e-9,q.id);assert.ok(q.tutor.steps.length>=3);assert.ok(E.questionById(c,q.supersedes))}
+ for(const f of new Set(v.map(q=>q.family))){const a=c.exam.filter(q=>q.family===f);assert.equal(a.filter(q=>q.variantTier==="foundation").length,4);assert.equal(a.filter(q=>q.variantTier==="constraint").length,4)}
+}
+console.log("PASS: requirements/security 14 families, 56 verified constraints and original IDs retained");
