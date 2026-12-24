@@ -25,7 +25,7 @@ const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("n
   const rpc=async(name,data)=>{assert.ok(rpcSQL[name],"unexpected RPC "+name);const [sql,args]=rpcSQL[name];return (await db.query(sql,args(data))).rows[0].result};
   const calls=[],failures=[];
   browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE||undefined,args:["--no-sandbox","--disable-dev-shm-usage"]});
-  const graduate=realGraduation(),fakeName=graduate.name,fakePin="007321";
+  const graduate=realGraduation(),supplied=process.env.GSE_REAL_CAREER_SNAPSHOT?JSON.parse(fs.readFileSync(process.env.GSE_REAL_CAREER_SNAPSHOT,"utf8")).state:null,fakeName=supplied?.name||graduate.name,fakePin="007321";graduate.name=fakeName;graduate.graduation.name=fakeName;
   graduate.career=K.create(graduate.graduation,{now:Date.now(),firstDay:K.day()});graduate.careerActive=true;graduate.career.archiveTestPadding="synthetic fixture for wire testing, not game history. ".repeat(20000);assert.ok(A.byteSize(graduate)>1048576);
   async function device(initial){
    const ctx=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
@@ -37,12 +37,16 @@ const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("n
     catch(e){failures.push(String(e));await route.fulfill({status:500,headers,body:"{}"})}
    });
    const p=await ctx.newPage(),errors=[];p.on("pageerror",e=>errors.push(e.message));
-   await p.goto(pathToFileURL(path.resolve(__dirname,"../index.html")).href);
+   await p.goto(pathToFileURL(path.resolve(__dirname,"../index.html")).href);await p.evaluate(()=>localStorage.setItem("gse-feedback-speed-v1","0"));await p.reload();
    if(initial){await p.evaluate(raw=>localStorage.setItem("gse-campus-v1",raw),JSON.stringify(initial));await p.reload()}
    await p.locator("#cloudOpen").click();await p.locator("#cloudRoleName").fill(fakeName);await p.locator("#cloudPin").fill(fakePin);
    const click=(a,id)=>p.locator('button[data-action="career-'+a+'"]'+(id!==undefined?'[data-id="'+id+'"]':'')).click();
    return {p,ctx,errors,click,state:()=>p.evaluate(()=>JSON.parse(localStorage.getItem("gse-campus-v1"))),status:()=>p.locator("#cloudStatus").innerText()};
   }
+  // The status text can still show the prior ("synced") write while
+  // a fresh compressed snapshot is being serialized. Wait on actual isolated
+  // database evidence and the exact new choices, never just a stale label.
+  async function waitRemoteChoices(token,expected,minRevision){const deadline=Date.now()+45000;let last=null;while(Date.now()<deadline){const row=await rpc("gse_pin_read",{p_token:token});if(row.status==="ok"){const decoded=await A.unpack(row.game_state),choices=decoded.career.task?.choices||[];last={revision:row.revision,choices};if(row.revision>=minRevision&&choices.length===expected.length&&choices.every((c,i)=>c.option===expected[i].option&&c.step===expected[i].step))return {row,decoded}}await new Promise(resolve=>setTimeout(resolve,400))}throw Error("Actual new remote choices not observed: "+JSON.stringify({expected,minRevision,last}))}
   const a=await device(graduate);
   a.p.once("dialog",d=>d.accept());await a.p.locator("#cloudPinRegister").click();
   await a.p.getByText("已创建角色云档案，自动同步已启用。",{exact:true}).waitFor();
@@ -50,18 +54,16 @@ const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("n
   assert.equal(await a.p.locator("#cloudPin").inputValue(),"");assert.ok(!await a.p.evaluate(pin=>JSON.stringify(sessionStorage).includes(pin),fakePin));
   await a.p.locator("#cloudClose").click();
   await a.click("start","project|"+graduate.career.projects[0].id);await a.click("intro");
-  let x=(await a.state()).career;await a.click("answer",x.task.steps[0].options.find(o=>o.ok).id);await a.p.locator("#feedbackPause").click();
-  await a.p.waitForFunction(()=>document.querySelector("#cloudStatus").textContent==="已同步到云端。");
-  const first=await rpc("gse_pin_read",{p_token:tokenA});assert.equal(first.game_state.career.encoding,A.VERSION);const firstDecoded=await A.unpack(first.game_state);assert.equal(firstDecoded.career.task.choices.length,1);assert.equal(firstDecoded.career.archiveTestPadding,graduate.career.archiveTestPadding);
+  let x=(await a.state()).career;await a.click("answer",x.task.steps[0].options.find(o=>o.ok).id);
+  const localFirst=(await a.state()).career.task.choices;assert.equal(localFirst.length,1);const firstResult=await waitRemoteChoices(tokenA,localFirst,2);const first=firstResult.row,firstDecoded=firstResult.decoded;await a.p.waitForFunction(()=>document.querySelector("#cloudStatus").textContent==="已同步到云端。");assert.equal(first.game_state.career.encoding,A.VERSION);assert.equal(firstDecoded.career.task.choices.length,1);assert.deepEqual(firstDecoded.career.task.choices,localFirst);assert.equal(firstDecoded.career.archiveTestPadding,graduate.career.archiveTestPadding);
   const b=await device(null);b.p.once("dialog",d=>d.accept());await b.p.locator("#cloudPinLogin").click();await b.p.getByText("已打开角色云档案。",{exact:true}).waitFor();
   const tokenB=await b.p.evaluate(()=>JSON.parse(sessionStorage.getItem("gse-pin-session-v1")).token);
   assert.notEqual(tokenA,tokenB);assert.deepEqual((await b.state()).career.task.choices,firstDecoded.career.task.choices);
   await b.p.locator("#cloudClose").click();if((await b.state()).career.task.feedback)await b.click("next");
-  x=(await b.state()).career;const selected=x.task.steps[1].options.find(o=>o.ok);await b.click("answer",selected.id);await b.p.locator("#feedbackPause").click();
-  await b.p.waitForFunction(()=>document.querySelector("#cloudStatus").textContent==="已同步到云端。");
-  const newest=await rpc("gse_pin_read",{p_token:tokenB});assert.equal(newest.game_state.career.encoding,A.VERSION);const newestDecoded=await A.unpack(newest.game_state);assert.equal(newestDecoded.career.task.choices.length,2);
+  x=(await b.state()).career;const selected=x.task.steps[1].options.find(o=>o.ok);await b.click("answer",selected.id);
+  const localNewest=(await b.state()).career.task.choices;assert.equal(localNewest.length,2);const resultNewest=await waitRemoteChoices(tokenB,localNewest,first.revision+1),newest=resultNewest.row,newestDecoded=resultNewest.decoded;await b.p.waitForFunction(()=>document.querySelector("#cloudStatus").textContent==="已同步到云端。");assert.equal(newest.game_state.career.encoding,A.VERSION);assert.equal(newestDecoded.career.task.choices.length,2);assert.deepEqual(newestDecoded.career.task.choices,localNewest);
   await a.click("next");x=(await a.state()).career;const alternate=x.task.steps[1].options.find(o=>o.ok&&o.id!==selected.id);assert.ok(alternate);
-  await a.click("answer",alternate.id);await a.p.locator("#feedbackPause").click();
+  await a.click("answer",alternate.id);
   await a.p.waitForFunction(()=>document.querySelector("#cloudStatus").textContent.includes("本地与云端进度不同"));
   const unchanged=await rpc("gse_pin_read",{p_token:tokenA});assert.equal(unchanged.revision,newest.revision);assert.deepEqual((await A.unpack(unchanged.game_state)).career.task.choices,newestDecoded.career.task.choices);
   // Direct stale CAS is rejected by the real function, not just browser reconciliation.
@@ -79,7 +81,7 @@ const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("n
   assert.equal((await rpc("gse_pin_read",{p_token:tokenA})).status,"denied");
   assert.deepEqual(a.errors,[]);assert.deepEqual(b.errors,[]);assert.deepEqual(failures,[]);
   if(process.env.GSE_REAL_CAREER_SNAPSHOT){
-   const saved=JSON.parse(fs.readFileSync(process.env.GSE_REAL_CAREER_SNAPSHOT,"utf8")).state;
+   const saved=supplied;
    assert.equal(saved.name,fakeName);
    const revision=(await rpc("gse_pin_read",{p_token:tokenB})).revision;
    const r=await rpc("gse_pin_write",{p_token:tokenB,p_expected_revision:revision,p_state:await A.pack(saved,{threshold:1})});

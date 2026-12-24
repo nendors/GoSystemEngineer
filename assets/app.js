@@ -30,6 +30,7 @@ let feedbackTimer=null,feedbackIdentity=null,feedbackPaused=false;
  function feedbackSettings(){setScreen("答题反馈设置",'<p class="muted">默认3秒后自动继续；手动模式会一直保留解析。设置仅影响当前设备，不改变考核成绩。</p><div class="mobile-action-grid">'+[2,3,5,0].map(v=>button((v?v+" 秒":"手动继续")+(feedbackSpeed===v?" ✓":""),"feedback-speed",v,false,feedbackSpeed===v?"primary":"subtle")).join("")+'</div>'+button("返回成长","growth-back"))}
  
 function currentFeedback(){return s.careerActive?s.career?.task?.feedback||null:s.active?.feedback||s.eventTask?.feedback||null}
+function feedbackBlocked(){return document.hidden||!!$("newDialog")?.open||!!$("cloudDialog")?.open||!!$("previewBackupDialog")?.open}
 function stopFeedbackTimer(){if(feedbackTimer!==null)clearTimeout(feedbackTimer);feedbackTimer=null}
 function armFeedback(){
  stopFeedbackTimer();
@@ -40,10 +41,10 @@ function armFeedback(){
  pause.hidden=feedbackSpeed===0;
  pause.textContent=feedbackPaused?"恢复自动跳转":feedbackSpeed+"秒自动 · 暂停";
  let bar=$("screen").querySelector(".feedback-countdown");if(bar)bar.remove();
- if(feedbackSpeed&&!feedbackPaused&&!document.hidden&&!$("newDialog").open){bar=document.createElement("div");bar.className="feedback-countdown";bar.setAttribute("aria-hidden","true");bar.style.setProperty("--feedback-duration",feedbackSpeed+"s");bar.innerHTML="<span></span>";pause.parentElement.after(bar)}
+ if(feedbackSpeed&&!feedbackPaused&&!feedbackBlocked()){bar=document.createElement("div");bar.className="feedback-countdown";bar.setAttribute("aria-hidden","true");bar.style.setProperty("--feedback-duration",feedbackSpeed+"s");bar.innerHTML="<span></span>";pause.parentElement.after(bar)}
  
  pause.setAttribute("aria-pressed",String(feedbackPaused));
- if(feedbackSpeed&&!feedbackPaused&&!document.hidden&&!$("newDialog").open&&!$("previewBackupDialog")?.open){feedbackTimer=setTimeout(()=>{feedbackTimer=null;if(currentFeedback()===feedback&&!feedbackPaused&&!document.hidden&&!$("newDialog").open&&!$("previewBackupDialog")?.open&&next.isConnected&&!next.disabled)next.click()},feedbackSpeed*1000)}
+ if(feedbackSpeed&&!feedbackPaused&&!feedbackBlocked()){feedbackTimer=setTimeout(()=>{feedbackTimer=null;if(currentFeedback()===feedback&&!feedbackPaused&&!feedbackBlocked()&&next.isConnected&&!next.disabled)next.click()},feedbackSpeed*1000)}
 }
 function setScreen(title,html){$("stageTitle").textContent=title;$("screen").innerHTML=html;armFeedback()}
 document.addEventListener("visibilitychange",()=>armFeedback());
@@ -167,5 +168,5 @@ $("testDay").onclick=()=>jump(1);$("testWeek").onclick=()=>jump(7);$("testTerm")
 }
 render();
 let displayedDate=E.timeStatus(s,content,now()).realDate;setInterval(()=>{const date=E.timeStatus(s,content,now()).realDate;if(date!==displayedDate){displayedDate=date;render()}},30000);
-if(!preview)cloudUI=GSECloudUI.mount({getState:()=>s,validate:value=>{const restored=E.restore(value,content);return !!restored&&!restored.demoSandbox},replaceState:value=>{const restored=E.restore(value,content);if(!restored||restored.demoSandbox)throw Error("无效存档。");const json=JSON.stringify(restored);try{localStorage.setItem(KEY,json);if(localStorage.getItem(KEY)!==json)throw Error("写入失败")}catch(_){throw Error("本地存储空间不足，已保留原进度，未载入云档。")}s=JSON.parse(json);writeBlocked=false;view=null;mobileTab="week";browseTerm=currentTerm();coursePage=currentCourseIndex();msg="";render()}});
+if(!preview){cloudUI=GSECloudUI.mount({getState:()=>s,validate:value=>{const restored=E.restore(value,content);return !!restored&&!restored.demoSandbox},replaceState:value=>{const restored=E.restore(value,content);if(!restored||restored.demoSandbox)throw Error("无效存档。");const json=JSON.stringify(restored);try{localStorage.setItem(KEY,json);if(localStorage.getItem(KEY)!==json)throw Error("写入失败")}catch(_){throw Error("本地存储空间不足，已保留原进度，未载入云档。")}s=JSON.parse(json);writeBlocked=false;view=null;mobileTab="week";browseTerm=currentTerm();coursePage=currentCourseIndex();msg="";render()}}); $("cloudOpen").addEventListener("click",armFeedback);$("cloudDialog").addEventListener("close",armFeedback);}
 })();
