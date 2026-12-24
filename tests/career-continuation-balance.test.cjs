@@ -1,0 +1,5 @@
+const assert=require("node:assert/strict"),{execFileSync}=require("node:child_process"),path=require("node:path");
+const test=path.join(__dirname,"career-continuation.test.cjs"),run=env=>execFileSync(process.execPath,[test],{encoding:"utf8",timeout:120000,maxBuffer:1024*1024,env:{...process.env,GSE_CHAPTER_SEED:"",GSE_CHAPTER_STRATEGY:"",GSE_CHAPTER_EXPECT_FAILURE:"",...env}});
+const fail=run({GSE_CHAPTER_SEED:"ten-year-balance-1",GSE_CHAPTER_EXPECT_FAILURE:"109"});assert.match(fail,/expected bankruptcy on week 109/);
+for(const env of [{GSE_CHAPTER_SEED:"ten-year-balance-1",GSE_CHAPTER_STRATEGY:"conservative"},{GSE_CHAPTER_SEED:"ten-year-balance-2"},{GSE_CHAPTER_SEED:"ten-year-balance-3"}]){const log=run(env);assert.match(log,/520 actual weekly decisions, 120 months, 10 years/);assert.match(log,/all five later projects used actual decision flow/);console.log(env.GSE_CHAPTER_SEED,env.GSE_CHAPTER_STRATEGY||"standard",log.match(/ending cash \d+ raw \d+ wire \d+/)?.[0])}
+console.log("PASS: same seed can fail at week 109 or survive 520 via changed cash and contract choices; two other seeded runs survive; deterministic but not predetermined outcome.");
