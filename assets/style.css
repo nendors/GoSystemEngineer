@@ -138,3 +138,9 @@ button, [role="button"], summary, a, label, input, select, textarea {
 .feedback-countdown{height:4px;border-radius:3px;background:#426359;overflow:hidden;margin:4px 0}.feedback-countdown span{display:block;height:100%;background:var(--accent);transform-origin:left;animation:feedback-time var(--feedback-duration,3s) linear forwards}@keyframes feedback-time{from{transform:scaleX(1)}to{transform:scaleX(0)}}.weak-knowledge{border:2px solid #ad4d38}.weak-knowledge small{color:#8a3224}.weak-knowledge button{grid-column:1/-1;min-height:30px;padding:3px 8px}.knowledge-summary{margin:4px 0;font-size:12px}
 
 .cash-chart{width:100%;max-height:110px;color:var(--accent);background:var(--shade);border-radius:8px}.risk-warning{color:var(--error)!important}
+
+.debt-heat.debt-green{border:1px solid #76ba92;color:#bbf7ce}.debt-heat.debt-yellow{border:1px solid #e5b96f;color:#f6d58f}.debt-heat.debt-red{border:1px solid #f9b5a2;color:#ffd0c3}
+
+#mobileNav:has(button[data-tab^=career-]){grid-template-columns:repeat(6,minmax(0,1fr))}
+
+.career-compare{display:block!important;text-align:left;padding:6px 8px!important;line-height:1.2!important}.career-compare>b{font-size:.78rem;display:block;line-height:1.18}.compare-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin-top:3px}.compare-grid small{font-size:10px;line-height:1.15;overflow-wrap:anywhere}.compare-risk{color:#9c402b}.career-compare:disabled{opacity:.66}.career-compare>small{display:block;font-size:10px}

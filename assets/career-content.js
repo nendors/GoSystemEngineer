@@ -37,6 +37,10 @@ function design(s,p){
  if(!first&&year>=2015)opts.push(opt("split","应用与关系库分机，连接池及监测；独立备份",target<=300,"当单机争用确实限制规模时，分离数据库并验收端到端容量。",{architecture:{deployment:"split",nodes:2,capacity:300,os:"Linux LTS",web:"Nginx + 应用",database:"relational",backup,planRpo:p.rpo,planRto:p.rto},capacity:300},4500,2));
  if(first&&direct)opts.splice(1,0,opt("existing-windows","用已有授权的Windows Server/IIS与单体关系库，配置独立备份",true,"复用团队掌握的环境可以降低学习成本；仍须独立备份和容量验收。",{architecture:{deployment:"single",nodes:1,capacity:55,os:"Windows Server",web:"IIS + 应用",database:"relational",backup,planRpo:p.rpo,planRto:p.rto},capacity:55},900,2));
  opts.push(wrong("oversell","省略备份和容量验证，直接承诺无限扩展","没有恢复计划或测量，不具备验收条件。"));
+ for(const o of opts){const cap=o.effect?.capacity,arch=o.effect?.architecture;const block=o.id==="oversell"?"缺少恢复计划与容量验证":cap<target?"容量 "+cap+" < 合同 "+target+" 请求/s":null;
+ o.tradeoff={benefit:cap?"目标 "+target+" / 方案 "+cap+" 请求/s":"未验证容量",risk:o.id==="vertical"?"单节点故障域与纵向扩容成本":o.id==="split"?"跨节点网络与运维复杂度":o.id==="existing-windows"?"依赖现有授权与维护能力":o.id==="tuned"?"容量余量和单节点故障域":"恢复目标未落实",block};
+ }
+
  return task("design","容量与部署设计",p.name+"。单机教学测量约55请求/s，垂直升级110请求/s；"+(first?"首个业务必须从单服务器开始。":year>=2015?"分机试验约300请求/s。":"2014阶段仍使用单机。")+" 目标"+target+"请求/s；RPO≤"+p.rpo+"小时，RTO≤"+p.rto+"分钟。","部署不是越复杂越好。业务量、故障域、经济与团队能力决定方案；先验证硬约束。",[
  step("解释基准","负载是虚构系统完整业务路径的成功吞吐，哪项检查不可省略？",[
  opt("workload","按实际业务组合核对成功率、尾延迟、授权和恢复",true,"空接口的吞吐不能代表业务能力。"),wrong("cpu","只看CPU利用率","需要完整业务测量。")]),
@@ -80,8 +84,8 @@ function acceptance(s,p){return task("acceptance","上线演练与业务验收",
  check("签署验收","当前四项硬门槛都要实测满足。","对照实测记录签署虚拟验收单，未达标先返工","把分数取平均就算通过","验收由独立硬门槛决定。")
  ],"acceptance")}
 function debt(s,p){
- const d=p.debt.find(x=>!x.resolved&&x.due<=s.calendar.week);
- return task("debt","技术债暴露：回归缺口",p.name+"。此前延期的非关键报表兼容改进，当前模拟回归发现旧版展示处理未覆盖；债务登记编号 "+d?.id+"。","技术债必须有明确原因、揭示证据、期限和责任。早期允许次年发现，成熟团队同年治理。",[
+ const d=p.debt.filter(x=>!x.resolved).sort((a,b)=>a.due-b.due||a.created-b.created)[0];
+ return task("debt",d.due<=s.calendar.week?"技术债暴露：回归缺口":"主动重构：核查待治理技术债",p.name+"。此前延期的非关键报表兼容改进，当前模拟回归发现旧版展示处理未覆盖；债务登记编号 "+d?.id+"。","技术债必须有明确原因、揭示证据、期限和责任。早期允许次年发现，成熟团队同年治理。",[
  step("查明范围","非关键报表失败只在旧版本重复提交后出现，先选择核查：",[
  opt("reproduce","隔离复现旧版本，按关联ID比对业务状态与历史决策",true,"复现确认范围，防止无关修改。"),wrong("restart","重启所有服务后不再检查","故障可能暂时消失，根因未解决。")]),
  step("纠正流程","如何消除非关键报表兼容及重复展示风险？",[
@@ -141,7 +145,7 @@ function routine(s,p,def){const verified=def.id==="permissions"?{security:100}:d
  step("收集证据","先选择针对当前现象的检查方法。",[
  opt("observe",def.select||def.observe,true,"这是能够定位业务问题的有效证据。"),wrong("assume","直接假设一切正常，不收集证据","没有范围和证据不能做出可靠决策。")]),
  step("改进与取舍","请选择满足业务约束的处理方案；不同方案成本/信任不同。",[
- opt("repair",def.fix,true,"可在原范围内验证改进。",{...verified,...(def.effects||{}),trust:1},def.effects?350:180,2),
+ opt("repair",def.fix,true,def.id==="contract"?"原合同硬验收不变，延期的非关键报表需求登记为待治理事项。":"可在原范围内验证改进。",{...verified,...(def.effects||{}),trust:1,...(def.id==="contract"?{deferDebt:true}:{})},def.effects?350:180,2),
  opt("careful",def.alt,true,"多投入资源减少协调和恢复风险。",{...verified,...(def.altEffects||{}),trust:2},def.altEffects?600:380,2),
  wrong("shortcut",def.bad,"该做法不能满足真实性、授权或验收要求。")]),
  check("复测并归档","要怎样验证结果？",def.verify,"只看操作提交成功","复测记录应能说明实际结果。")

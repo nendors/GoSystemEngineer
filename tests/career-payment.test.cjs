@@ -1,0 +1,9 @@
+const assert=require("node:assert/strict"),K=require("../assets/career"),g=require("./fixtures/graduation.cjs")().graduation;
+const day=Date.parse("2026-12-24T06:00:00Z"),now=w=>day+(K.monthAt(w)-1)*K.DAY;
+function solve(s,task,n){K.startTask(s,task.kind,task.projectId,n);while(s.task){const t=s.task,st=t.steps[t.index],op=st.options.filter(o=>o.ok&&o.cost<=s.cash&&o.effort<=s.capacity&&o.effort*10<=s.energy).sort((a,b)=>a.cost-b.cost)[0];assert.ok(op);assert.ok(K.answer(s,op.id,n).ok);K.next(s,n)}}
+let warned=0,delayed=0;
+for(let i=0;i<12;i++){const s=K.create(g,{now:day,seed:"payment-"+i}),p=s.projects[0];let expected=0;for(let w=1;w<=20;w++){const n=now(w);K.prepareWeek(s,n);if(p.payment?.warning&&!p.payment.delayed&&!p.payment.chased&&!p.payment.paid){warned++;if(i%2===0){const cash=s.cash,risk=K.paymentRisk(p,w);K.chasePayment(s,p.id,n);assert.equal(s.cash,cash);assert.ok(K.paymentRisk(p,w)<risk);assert.throws(()=>K.chasePayment(s,p.id,n))}}
+const tasks=K.availableTasks(s,n),task=tasks.find(x=>x.kind==="project")||tasks.at(-1);solve(s,task,n);if(p.acceptedWeek===w){assert.equal(p.finalPaid,0);expected=p.contract-p.depositPaid;assert.equal(p.receivable,expected);assert.equal(s.weekly.result.income,0);assert.ok(p.payment.dueWeek-w>=5&&p.payment.dueWeek-w<=9);assert.equal(K.forecast(s).receivables[0].amount,expected)}K.closeWeek(s,n);
+if(p.payment?.paid){assert.equal(p.finalPaid,expected);assert.equal(p.receivable,0);assert.equal(s.history.flatMap(h=>h.collections||[]).filter(x=>x.projectId===p.id).length,1)}else if(p.acceptedWeek!==null)assert.equal(p.finalPaid,0);assert.deepEqual(K.restore(s),s);if(w<20)K.advanceWeek(s,now(w+1))}
+assert.ok(p.payment.paid);if(p.payment.delayed)delayed++}
+assert.ok(warned>0);assert.ok(delayed>0);console.log("PASS: 12 seeds actual acceptance, 5–9-week payment terms, warning and chase, deterministic delay, exact-once payment and restore",{warned,delayed});
