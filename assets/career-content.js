@@ -209,6 +209,10 @@ function peopleTask(s,def,who){return task(def.id,def.title,who.name+"（"+who.r
  step("合作方案","选择有可验证结果的处理方式。",[opt("resolve",def.fix,true,"明确责任和实际产能，减少风险。",{trust:2,personId:who.id},0,2),opt("pair",def.alt,true,"配对及额外确认投入换来更强合作。",{trust:4,personId:who.id},180,2),wrong("shortcut",def.bad,"这不能解决真正的职责或业务约束。")]),
  check("共同确认","怎样确认问题已处理？",def.verify,"仅要求对方口头称没有问题","实际可追踪结果与责任比口头承诺可靠。")
  ],"people:"+def.attribute)}
+function staffTraining(s,who,skill,label,level){
+ const d=skill==="implementation"?{observe:"核对模块依赖、现有技能与可独立运行的验证样本",practice:"配对实现一个受控接口，记录代码审查与边界用例",alt:"由同事独立实现最小模块，安排同伴复查并执行回归",bad:"只看教程就直接授予上线资格",verify:"同事独立复现接口行为，边界测试和审查证据完整",lesson:"开发能力来自独立可验证的贡献，不是看过文档。"}:skill==="operations"?{observe:"确认隔离环境、恢复目标和同事当前排障能力",practice:"同事在隔离环境独立演练备份恢复与异常告警",alt:"按可回滚手册复现故障，独立验证恢复与业务检查",bad:"直接在未授权环境操作并以日志成功代替恢复",verify:"实际恢复点、耗时、业务一致与授权路径全部独立核验",lesson:"运维资格应由可重复的演练和恢复证据支持。"}:{observe:"核对业务边界、客户确认状态和同事实际分析能力",practice:"用虚构需求做可追溯范围与容量估算，并独立评审",alt:"由同事形成约束、报价、风险和验收矩阵，交叉核对",bad:"以关系好或口头承诺代替证据和授权",verify:"需求、费用、约束和验收由同事独立解释并相互一致",lesson:"咨询能力由真实约束及交付证据体现，不能用承诺代替验收。"};
+ return task("staff-"+who.id+"-"+skill,"人员培养 · "+label,who.name+"（"+who.role+"）现有Lv."+level+"。本周占用主线任务，培养后记录可验证技能证据，未来可安排匹配协作。",d.lesson,[step("能力缺口","从现有能力和真实任务确定可验证目标。",[opt("observe",d.observe,true,"明确当前差距和独立验收条件。"),wrong("guess","直接把员工标成高级工程师","没有培养证据，不能给等级。")]),step("隔离实践","选择真实可复现的培养方案。",[opt("practice",d.practice,true,"配对实践后仍须独立核验。",{},300,2),opt("careful",d.alt,true,"投入更多指导资源换取完整验证。",{},500,2),wrong("skip",d.bad,"无证据的资格不被接受。")]),check("独立验收","哪种证据能够确认培养完成？",d.verify,"只凭出勤率评定合格","必须有独立完成和复测证据。")],"staff-training")
+}
 function marketTask(s,m,p,who){
  const d=m.type==="scope"?{lesson:"需求变更独立核算范围、容量、费用与验收。原合同不可被口头需求静默扩大。",observe:"核对签署范围和实际产能，明确额外报表不属于原合同",a:"先给出独立报价及预计资源，保持原验收不变",b:"明确拒绝当期扩展，记录下一轮评审及替代方案",bad:"口头承诺免费追加所有功能，并跳过原测试",verify:"客户确认原边界，额外需求另立记录，不提前承诺收入"}:m.type==="format"?{lesson:"上游字段变化需契约版本和独立兼容回归，逐项比对缺漏、重复和权限失败；不能强行覆盖异常。",observe:"隔离合成旧版/新版样本，复现字段差异和错误路径",a:"添加版本化兼容适配与回退，并独立测试合法/异常记录",b:"暂存新版数据，人工核实差异，分阶段发布并核对旧版本",bad:"直接丢弃缺字段记录并覆写所有历史数据",verify:"独立旧新样本、错误路径与授权回归通过，保留版本证据"}:{lesson:"持续加班会消耗个人及团队的实际产能；明确交接、优先级与恢复比空口加压更可靠。",observe:"和同事核对实际工时、待办、能力缺口与已承诺期限",a:"重新划定本周优先级和安全交接，明确恢复时间",b:"安排可验证配对交接，沟通合理范围与下一轮复盘",bad:"要求继续无期限加班并隐藏排期问题",verify:"实际交接清单、责任与恢复窗口经双方确认"};
  const effects=m.type==="scope"?["认可+1/靠谱+3","认可+1/靠谱+4"]:m.type==="format"?["认可+3/靠谱+1","认可+4/靠谱+2"]:["疲劳−1/靠谱+2","疲劳−2/靠谱+4"];
@@ -232,5 +236,5 @@ function service(s,def){const cost=s.cash<1000?0:80+(s.people.length-3)*10;retur
  wrong("fake",def.bad,"此做法违反真实性或业务硬约束。")]),
  check("交付与实际到账","何种结果才可以结算服务费？",def.verify,"口头宣布已做完，直接记入现金","只有验收后才计实际收入。")
  ],"service:"+def.attr+":"+def.reward)}
-return {discovery,design,delivery,acceptance,debt,capacity,routine,service,operations,business,people,peopleTask,marketTask,bidProof,businessRules,DOMAIN,domainSummary};
+return {discovery,design,delivery,acceptance,debt,capacity,routine,service,operations,business,people,peopleTask,marketTask,staffTraining,bidProof,businessRules,DOMAIN,domainSummary};
 });
