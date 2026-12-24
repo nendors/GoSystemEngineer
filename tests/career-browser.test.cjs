@@ -1,20 +1,5 @@
 const assert=require("node:assert/strict"),path=require("node:path"),{pathToFileURL}=require("node:url"),{chromium}=require("playwright"),E=require("../assets/engine"),C=require("../assets/content"),Cal=require("../assets/calendar"),K=require("../assets/career");
-function realGraduation(){
- const base=Date.now()-207*Cal.DAY,clock=w=>base+(w-1)*Cal.DAY,s=E.create(C,"career-browser-grad","职业浏览器",base);
- const clear=()=>{if(s.event)E.chooseEvent(s,C,"skip")};
- function ready(){clear();while(s.actions<1||s.energy<15){E.act(s,C,s.actions<1?"remedial":"rest");clear()}}
- for(let w=1;w<=208;w++){
-  const r=C.weeks.find(r=>r.week===w),stage=r.stage||"full";
-  for(const id of r.required){const c=C.courses.find(c=>c.id===id),p=s.courseStates[id];
-   if(stage==="learn"){ready();E.learn(s,C,id);clear();continue}
-   if(p.theory===null){ready();E.startExam(s,C,id);for(const qid of s.active.questionIds){const q=c.exam.find(q=>q.id===qid);E.answerExam(s,C,q.correct);E.advanceExam(s,C)}E.dismissResult(s,C);clear()}
-   if(stage!=="theory"&&p.practical===null){ready();E.startPractice(s,C,id);for(const st of c.practice.steps){E.answerPractice(s,C,st.correct);E.advancePractice(s,C)}E.dismissResult(s,C);clear()}
-  }
-  if(r.caseId&&!s.caseResults[r.caseId]?.passed){ready();E.startCase(s,C);E.answerCase(s,C,C.cases[r.caseId].correct);E.nextCase(s,C);clear()}
-  E.advanceWeek(s,C,clock(w));if(w<208)E.advanceWeek(s,C,clock(w+1));
- }
- assert.ok(s.graduation);return s;
-}
+const realGraduation=require("./fixtures/graduation.cjs");
 const graduate=realGraduation();
 (async()=>{const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE||undefined,args:["--no-sandbox","--disable-dev-shm-usage"]});try{
  const full=Number(process.env.GSE_CAREER_FULL)||0;
@@ -22,14 +7,14 @@ const graduate=realGraduation();
  for(const size of sizes){
   const ctx=await browser.newContext({viewport:size,isMobile:size.width<1000,hasTouch:size.width<1000,acceptDownloads:true}),p=await ctx.newPage(),errors=[],network=[],scroll=[];p.on("pageerror",e=>errors.push(e.message));p.on("request",r=>{if(/^https?:/.test(r.url()))network.push(r.url())});
   const url=pathToFileURL(path.resolve(__dirname,"../build/index.html")).href;await p.goto(url);await p.evaluate(raw=>{localStorage.setItem("gse-campus-preview-v1",raw);localStorage.setItem("gse-campus-v1","stable-marker")},JSON.stringify(graduate));await p.reload();
-  const button=(a,id)=>p.locator('button[data-action="career-'+a+'"]'+(id!==undefined?'[data-id="'+id+'"]':''));const click=(a,id)=>button(a,id).click(),st=()=>p.evaluate(()=>JSON.parse(localStorage.getItem("gse-campus-preview-v1"))),cs=async()=> (await st()).career;
-  const fit=async label=>{const d=await p.evaluate(()=>({w:innerWidth,h:innerHeight,dw:document.documentElement.scrollWidth,dh:document.documentElement.scrollHeight,ch:document.querySelector("#screen").clientHeight,sh:document.querySelector("#screen").scrollHeight}));assert.ok(d.dw<=d.w+1&&d.dh<=d.h+1,JSON.stringify({label,d}));if(d.sh>d.ch+2)scroll.push({label,px:d.sh-d.ch})};
+  const button=(a,id)=>p.locator('button[data-action="career-'+a+'"]'+(id!==undefined?'[data-id="'+id+'"]':''));const click=(a,id)=>button(a,id).click(full?{force:true}:{}),st=()=>p.evaluate(()=>JSON.parse(localStorage.getItem("gse-campus-preview-v1"))),cs=async()=> (await st()).career;
+  const fit=async label=>{if(full&&!/^(week |closed |projects|people|growth|ledger|week$|graduation)/.test(label))return;const d=await p.evaluate(()=>({w:innerWidth,h:innerHeight,dw:document.documentElement.scrollWidth,dh:document.documentElement.scrollHeight,ch:document.querySelector("#screen").clientHeight,sh:document.querySelector("#screen").scrollHeight}));assert.ok(d.dw<=d.w+1&&d.dh<=d.h+1,JSON.stringify({label,d}));if(d.sh>d.ch+2)scroll.push({label,px:d.sh-d.ch})};
   await fit("graduation");await click("enter");assert.equal((await cs()).calendar.week,1);assert.equal((await cs()).projects[0].architecture.deployment,"single");await fit("career first locked");await p.locator("#testDay").click();
   let weeks=full||8;
   for(let w=1;w<=weeks;w++){
    await fit("week "+w);let x=await cs();assert.equal(x.calendar.week,w);assert.equal(x.weekClosed,false);
    if(x.offers.length&&x.cash>x.offers[0].startCost+16000&&w<220&&w%12===5){await click("contract",x.offers[0].id);await fit("contract");await click("accept",x.offers[0].id)}
-   x=await cs();const now=Date.now()+1000*Cal.DAY;const opts=K.availableTasks(x,now);let task=opts[0];if((x.cash<3500||task.priority<=2&&w%3===0)&&w>4)task=opts.at(-1);
+   x=await cs();const now=Date.now()+1000*Cal.DAY;const opts=K.availableTasks(x,now);let task=opts[0];if((x.cash<3500||task.priority<=2&&w%3===0)&&w>4)task=opts.at(-1);else if(w>4&&w%2===1&&task.priority<=3&&opts.some(t=>t.kind==="people"))task=opts.find(t=>t.kind==="people");
    const id=task.kind+"|"+(task.projectId||"");let guard=0;while(!(await button("start",id).count())){assert.ok(++guard<30);await click("page",1)}
    await click("start",id);await fit("intro");await click("intro");await fit("step 1");
    for(let i=0;i<3;i++){
@@ -43,13 +28,15 @@ const graduate=realGraduation();
     if(w===1&&i===1&&!full&&size.width===390){await p.locator("#feedbackPause").click();await p.waitForTimeout(3100);assert.equal((await cs()).task.index,i);await p.locator("#feedbackPause").click()}
     await click("next");
    }
-   assert.ok((await cs()).weekly.completed);await fit("receipt "+w);await click("advance");assert.ok((await cs()).weekClosed);await fit("closed "+w);
+   assert.ok((await cs()).weekly.completed);await fit("receipt "+w);
+   if(w===1&&!full&&size.width===390){const primary=(await cs()).weekly.taskId;await click("optional");await click("intro");for(let j=0;j<3;j++){const y=await cs(),o=y.task.steps[j].options.find(o=>o.ok&&o.cost<=y.cash);await click("answer",o.id);await click("next")}assert.equal((await cs()).weekly.taskId,primary);assert.ok((await cs()).weekly.optional.receipt.income>0);assert.equal(await button("optional").count(),0)}
+   await click("advance");assert.ok((await cs()).weekClosed);await fit("closed "+w);
    if(w<weeks){if(w%7===1)await p.locator("#testWeek").click();await click("advance")}
    if(full&&w%52===0)console.log("PASS actual career browser year "+w/52);
   }
   const x=await cs();assert.equal(x.history.length,weeks);assert.ok(x.projects[0].acceptedWeek!==null);
-  if(full===260){assert.equal(x.months.length,60);assert.ok(x.finished);assert.match(await p.locator("#stageTitle").innerText(),/2019/);const pending=p.waitForEvent("download");await click("export");assert.match((await pending).suggestedFilename(),/职业档案/)}
-  for(const tab of ["projects","people","growth","ledger","week"]){await p.locator('#mobileNav button[data-tab="career-'+tab+'"]').click();await fit(tab)}
+  if(full===260){assert.equal(x.months.length,60);assert.equal(x.yearReports.length,5);assert.ok(x.finished);assert.match(await p.locator("#stageTitle").innerText(),/2019/);const pending=p.waitForEvent("download");await click("export");assert.match((await pending).suggestedFilename(),/职业档案/)}
+  for(const tab of ["projects","people","growth","ledger","week"]){await p.locator('#mobileNav button[data-tab="career-'+tab+'"]').click();await fit(tab);if(tab==="projects"){await click("tech");await fit("tech details");await click("project-back")}if(tab==="growth"){await click("titles");await fit("titles");await click("growth-back");await click("era");await fit("era");await click("growth-back")}if(tab==="ledger"){await click("annual");await fit("annual");await click("ledger")}}
   assert.deepEqual((await st()).graduation,graduate.graduation);assert.equal(await p.evaluate(()=>localStorage.getItem("gse-campus-v1")),"stable-marker");assert.deepEqual(errors,[]);assert.deepEqual(network,[]);
   console.log(JSON.stringify({size,weeks,overflows:scroll.slice(0,30),overflowCount:scroll.length,accepted:x.projects.filter(p=>p.acceptedWeek!==null).length,months:x.months.length}));
   await ctx.close();

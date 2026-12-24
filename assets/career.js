@@ -36,13 +36,13 @@ function observe(s,now=Date.now()){s.calendar.maxDay=Math.max(s.calendar.maxDay,
 function makeOffer(s,t){const contract=Math.round(range(s,...t.contract)*(1+((s.company?.capability?.sales||1)-1)*.025)),load=range(s,...t.load);return {id:t.id+"-"+s.nextProject++,template:t.id,name:t.name,scale:t.scale,life:t.life,contract,load,startCost:t.startCost,note:t.note,year:t.year,clientLabel:choose(s,CLIENTS),rpo:t.scale==="large"?4:24,rto:t.scale==="large"?60:120}}
 function makeProject(s,offer){return {...clone(offer),startedWeek:s.calendar.week,stage:"discovery",deliveryTarget:s.projects.length===0?1:offer.scale==="large"?5:2,deliveryProgress:0,architecture:{deployment:"single",app:"monolith",database:"relational",nodes:1,capacity:55},quality:{correct:0,security:0,recovery:0,capacity:55,rpoHours:null,rtoMinutes:null},milestones:[],debt:[],acceptedWeek:null,stableWeek:null,receivable:0,retainer:Math.round(offer.contract*0.025),lastReviewWeek:0,lastGrowthWeek:0,reviewed:[],depositPaid:0,finalPaid:0}}
 function create(g,{now=Date.now(),firstDay,seed=g?.seed}={}){
- if(!verifiedGraduation(g))throw Error("请使用完整2014毕业档案。");const s={version:VERSION,seed:String(seed||g.seed),rng:hash(String(seed||g.seed)+"|career"),name:String(g.name||"新工程师").slice(0,24),calendar:calendar(now,firstDay),company:null,people:[],cash:0,energy:85,capacity:6,trust:10,reputation:0,attributes:Object.fromEntries(ATTRS.map(([id])=>[id,g.attributes.find(a=>a.id===id).xp])),graduateEvidence:{year:2014,seed:String(g.seed),name:String(g.name),attributes:clone(g.attributes),strategies:clone(g.strategies||{}),campusTitles:clone(g.titles||{})},projects:[],offers:[],personIssue:null,peopleHistory:[],nextProject:1,task:null,weekClosed:false,weekly:null,history:[],months:[],finished:false,role:"初级工程师",log:[]};
+ if(!verifiedGraduation(g))throw Error("请使用完整2014毕业档案。");const s={version:VERSION,seed:String(seed||g.seed),rng:hash(String(seed||g.seed)+"|career"),name:String(g.name||"新工程师").slice(0,24),calendar:calendar(now,firstDay),company:null,people:[],cash:0,energy:85,capacity:6,trust:10,reputation:0,attributes:Object.fromEntries(ATTRS.map(([id])=>[id,g.attributes.find(a=>a.id===id).xp])),graduateEvidence:{year:2014,seed:String(g.seed),name:String(g.name),attributes:clone(g.attributes),strategies:clone(g.strategies||{}),campusTitles:clone(g.titles||{})},projects:[],offers:[],personIssue:null,peopleHistory:[],nextProject:1,task:null,weekClosed:false,weekly:null,history:[],months:[],yearReports:[],finished:false,role:"初级工程师",titles:{unlocked:["career-new"],equipped:"career-new"},log:[]};
  const type=choose(s,COMPANY_TYPES);s.company={id:type.id,name:choose(s,COMPANY_NAMES)+"教育技术工作室",label:type.label,capability:clone(type.capability),note:type.note,monthlyOverhead:4600,loan:0,arrears:0};s.cash=type.cash+clamp(Math.floor(Number(g.cash)||0),0,5000);
  s.people=type.team.map((role,i)=>({id:"team-"+(i+1),name:choose(s,NAMES)+choose(s,GIVEN),role,trust:clamp(10+Math.floor((Number(g.relationship)||0)/10)+range(s,0,5),10,25)}));s.people.push({id:"client",name:choose(s,NAMES)+choose(s,GIVEN),role:"虚构校方项目联系人",trust:range(s,8,14)});
  const first=choose(s,PROJECTS.filter(p=>p.year===2014)),offer=makeOffer(s,first);s.projects.push(makeProject(s,offer));s.cash-=offer.startCost;s.log.push("2014年，"+s.company.name+"接到第一单："+offer.name+"。单服务器、单体应用、关系库起步，待需求及验收。");return s
 }
 function validate(s){
- if(!s||s.version!==VERSION||!s.calendar||!Number.isInteger(s.calendar.week)||s.calendar.week<1||s.calendar.week>MAX_WEEKS||!Number.isSafeInteger(s.calendar.startDay)||!Number.isSafeInteger(s.calendar.maxDay)||!Number.isFinite(s.cash)||s.cash<0||!Number.isFinite(s.energy)||s.energy<0||s.energy>100||!Number.isInteger(s.capacity)||s.capacity<0||s.capacity>10||!Number.isInteger(s.rng)||s.rng<=0||!COMPANY_TYPES.some(t=>t.id===s.company?.id)||!Array.isArray(s.people)||!Array.isArray(s.peopleHistory)||!Array.isArray(s.projects)||!s.projects.length||!Array.isArray(s.history)||!Array.isArray(s.months)||!Array.isArray(s.offers)||!Array.isArray(s.log)||!ATTRS.every(([id])=>Number.isFinite(s.attributes?.[id])&&s.attributes[id]>=0))return false;
+ if(!s||s.version!==VERSION||!s.calendar||!Number.isInteger(s.calendar.week)||s.calendar.week<1||s.calendar.week>MAX_WEEKS||!Number.isSafeInteger(s.calendar.startDay)||!Number.isSafeInteger(s.calendar.maxDay)||!Number.isFinite(s.cash)||s.cash<0||!Number.isFinite(s.energy)||s.energy<0||s.energy>100||!Number.isInteger(s.capacity)||s.capacity<0||s.capacity>10||!Number.isInteger(s.rng)||s.rng<=0||!COMPANY_TYPES.some(t=>t.id===s.company?.id)||!Array.isArray(s.people)||!Array.isArray(s.peopleHistory)||!Array.isArray(s.titles?.unlocked)||!s.titles.unlocked.includes(s.titles.equipped)||!Array.isArray(s.projects)||!s.projects.length||!Array.isArray(s.history)||!Array.isArray(s.months)||!Array.isArray(s.yearReports)||!Array.isArray(s.offers)||!Array.isArray(s.log)||!ATTRS.every(([id])=>Number.isFinite(s.attributes?.[id])&&s.attributes[id]>=0))return false;
  if(s.calendar.week>1&&s.calendar.week>s.calendar.maxDay-s.calendar.startDay+1)return false;
  if(new Set(s.projects.map(p=>p.id)).size!==s.projects.length||!Number.isFinite(s.company.loan)||s.company.loan<0||!Number.isFinite(s.company.arrears)||s.company.arrears<0)return false;
  if(s.history.length!==s.calendar.week-1+(s.weekClosed?1:0)||s.history.some((x,i)=>x.week!==i+1)||s.finished!==Boolean(s.weekClosed&&s.calendar.week===MAX_WEEKS))return false;
@@ -121,7 +121,8 @@ function startTask(s,kind,projectId,now=Date.now()){
 function startOptional(s,now=Date.now()){
  prepareWeek(s,now);if(!s.weekly.completed||s.weekly.optionalDone||s.task||s.capacity<3||s.energy<30)throw Error("本周没有完成主线后可用的额外精力与产能。");
  const pool=Content.business.filter(d=>d.id!==s.weekly.taskId),d=Content.service(s,choose(s,pool));
- s.task={...d,kind:"service",optional:true,projectId:null,week:s.calendar.week,index:0,feedback:null,choices:[],mistakes:0};s.weekly.optionalDone=true;return s.task
+ const shuffle=a=>{const b=a.slice();for(let i=b.length-1;i>0;i--){const j=Math.floor(random(s)*(i+1));[b[i],b[j]]=[b[j],b[i]]}return b};
+ s.task={...d,steps:d.steps.map(st=>({...st,options:shuffle(st.options)})),kind:"service",optional:true,projectId:null,week:s.calendar.week,index:0,feedback:null,choices:[],mistakes:0};s.weekly.optionalDone=true;return s.task
 }
 function gain(s,id,n){if(!ATTRS.some(a=>a[0]===id)||!Number.isFinite(n)||n<0)throw Error("成长证据无效");s.attributes[id]+=n}
 function apply(s,p,e){
@@ -164,7 +165,7 @@ function next(s,now=Date.now()){
  s.cash+=income;const receipt={title:t.title,summary:"证据确认、处理与复测已通过。"+(income?"模拟到账 ¥"+income+"。":""),income,projectId:t.projectId};
  if(t.optional){s.weekly.optional={task:t.id,choices:clone(t.choices),mistakes:t.mistakes,receipt};s.weekly.income+=income}
  else{s.weekly.completed=true;s.weekly.income=income;s.weekly.taskId=t.id;s.weekly.projectId=t.projectId;s.weekly.mistakes=t.mistakes;s.weekly.choices=clone(t.choices);s.weekly.result=receipt}
- gain(s,"relationship",Math.min(3,Math.max(0,3-t.mistakes)));s.task=null;log(s,"第"+w+"周验收："+t.title+(income?"，实际模拟收入 ¥"+income:""));return {done:true,result:receipt}
+ gain(s,"relationship",Math.min(3,Math.max(0,3-t.mistakes)));s.task=null;titles(s);log(s,"第"+w+"周验收："+t.title+(income?"，实际模拟收入 ¥"+income:""));return {done:true,result:receipt}
 }
 function recover(s,now=Date.now()){
  prepareWeek(s,now);if(s.weekly.completed||s.weekly.recoveries>=1||s.energy>=50&&s.capacity>=2)throw Error("当前无需或已使用本周应急休整。");
@@ -183,6 +184,19 @@ function hire(s,now=Date.now()){
  prepareWeek(s,now);if(s.task||s.weekly.completed||s.people.length>=8||s.cash<15000||s.reputation<4||s.calendar.week<20)throw Error("尚不满足招聘预算、业绩或人数条件。");
  s.cash-=2600;s.company.monthlyOverhead+=1200;s.people.push({id:"hire-"+s.people.length,name:choose(s,NAMES)+choose(s,GIVEN),role:"项目工程师",trust:range(s,10,18)});log(s,"引入项目工程师，增加月固定成本并提升后续周容量。");
 }
+const TITLE_DEFS=[
+ ["career-new","初入职场","完成毕业档并进入职业",(s)=>true],
+ ["first-contract","首单验收者","至少1个实际项目验收",(s)=>s.projects.some(p=>p.acceptedWeek!==null)],
+ ["steady-keeper","稳定运维交接者","至少1个项目达到生命周期并转稳定",(s)=>s.projects.some(p=>p.stableWeek!==null)],
+ ["technical-debt","技术债治理者","实际关闭3项有记录技术债",(s)=>s.projects.flatMap(p=>p.debt).filter(d=>d.resolved).length>=3],
+ ["team-coordinator","可靠协作者","完成3项不同类型团队沟通事项",(s)=>new Set(s.peopleHistory.filter(x=>x.resolved).map(x=>x.id)).size>=3],
+ ["business-year","年度账簿整理者","真实结算12个月，无未付开支",(s)=>s.months.length>=12&&s.company.arrears===0],
+ ["large-acceptance","多项目交付负责人","至少3个项目真实验收，至少1个大型项目",(s)=>s.projects.filter(p=>p.acceptedWeek!==null).length>=3&&s.projects.some(p=>p.scale==="large"&&p.acceptedWeek!==null)],
+ ["resilience","可靠性实践者","至少3份恢复演练或切换验收记录",(s)=>s.projects.flatMap(p=>p.milestones).filter(m=>["backup","restore-failover"].includes(m.task)).length>=3],
+ ["five-year","五年工程成长档案","职业260周全部完成",(s)=>s.finished===true]
+];
+function titles(s){if(!s.titles)s.titles={unlocked:["career-new"],equipped:"career-new"};for(const [id,name,desc,check] of TITLE_DEFS)if(check(s)&&!s.titles.unlocked.includes(id)){s.titles.unlocked.push(id);log(s,"职业称号解锁："+name+"。")}const chosen=TITLE_DEFS.find(t=>t[0]===s.titles.equipped)||TITLE_DEFS[0];return{equipped:chosen[0],name:chosen[1],list:TITLE_DEFS.map(([id,name,desc])=>({id,name,desc,unlocked:s.titles.unlocked.includes(id)}))}}
+function equip(s,id){const t=titles(s);if(!t.list.some(x=>x.id===id&&x.unlocked))throw Error("尚未通过相应证据解锁此称号。");s.titles.equipped=id;return titles(s)}
 function updateRole(s){
  const a=s.projects.filter(p=>p.acceptedWeek!==null),w=s.calendar.week;
  const enough=(id,n)=>level(s.attributes[id]).level>=n;
@@ -205,15 +219,16 @@ function closeWeek(s,now=Date.now()){
   settled={month,week:w,before,serviceIncome:income,overhead,paid,arrears:s.company.arrears,loanRepayment:repay,after:s.cash};s.months.push(settled);log(s,"第"+month+"个月结算：维护收入 ¥"+income+"，支付 ¥"+paid+"，期末现金 ¥"+s.cash+"。");
  }
  s.history.push({week:w,task:s.weekly.taskId,projectId:s.weekly.projectId,choices:clone(s.weekly.choices),mistakes:s.weekly.mistakes,receipt:clone(s.weekly.result),optional:s.weekly.optional?clone(s.weekly.optional):null,cash:s.cash,trust:s.trust,role:s.role,settled});gain(s,"management",6);updateRole(s);s.capacity=0;s.weekClosed=true;
+ if(w%52===0){const annual={year:2014+Math.floor((w-1)/52),week:w,cash:s.cash,loan:s.company.loan,arrears:s.company.arrears,accepted:s.projects.filter(p=>p.acceptedWeek!==null).length,stable:s.projects.filter(p=>p.stableWeek!==null).length,openDebt:s.projects.flatMap(p=>p.debt).filter(d=>!d.resolved).length,role:s.role,trust:s.trust,reputation:s.reputation,attributes:attributes(s),tasks:s.history.slice(-52).length,receipts:s.history.slice(-52).reduce((a,h)=>a+(h.receipt?.income||0)+(h.optional?.receipt?.income||0),0)};s.yearReports.push(annual);log(s,annual.year+"年度复盘：实际任务 "+annual.tasks+"周，累计验收 "+annual.accepted+"个，稳定 "+annual.stable+"个；现金 ¥"+annual.cash+"。")}
  if(w===MAX_WEEKS){s.finished=true;log(s,"2014—2019前五年体验已完成。后续职业篇可继续扩展，不代表职业终点。")}
- return {closed:true,finished:s.finished,settled}
+ titles(s);return {closed:true,finished:s.finished,settled}
 }
 function advanceWeek(s,now=Date.now()){
  if(s.finished)throw Error("前五年体验已完成。");const t=observe(s,now);
  if(!s.weekClosed)return closeWeek(s,now);
  if(!t.available)throw Error("下一周尚未到达现实解锁日期。");s.calendar.week++;s.weekClosed=false;s.weekly=null;s.energy=Math.min(100,s.energy+45);s.capacity=Math.min(9,6+Math.max(0,s.people.length-3));return {week:s.calendar.week,closed:false}
 }
-function restore(raw){try{const s=typeof raw==="string"?JSON.parse(raw):clone(raw);if(s?.version===VERSION&&s.company){s.company.loan??=0;s.company.arrears??=0;s.weekly??=null;s.personIssue??=null;s.peopleHistory??=[];for(const p of s.projects||[]){p.reviewed??=[];p.clientLabel??="虚构校方";p.rpo??=p.scale==="large"?4:24;p.rto??=p.scale==="large"?60:120;p.quality.rpoHours??=null;p.quality.rtoMinutes??=null;p.deliveryTarget??=1;p.deliveryProgress??=p.stage==="acceptance"||p.stage==="active"||p.stage==="stable"?p.deliveryTarget:0;p.lastReviewWeek??=0;p.lastGrowthWeek??=0;p.depositPaid??=0;p.finalPaid??=0}}return validate(s)?s:null}catch(_){return null}}
+function restore(raw){try{const s=typeof raw==="string"?JSON.parse(raw):clone(raw);if(s?.version===VERSION&&s.company){s.company.loan??=0;s.company.arrears??=0;s.titles??={unlocked:["career-new"],equipped:"career-new"};s.weekly??=null;s.personIssue??=null;s.peopleHistory??=[];s.yearReports??=[];for(const p of s.projects||[]){p.reviewed??=[];p.clientLabel??="虚构校方";p.rpo??=p.scale==="large"?4:24;p.rto??=p.scale==="large"?60:120;p.quality.rpoHours??=null;p.quality.rtoMinutes??=null;p.deliveryTarget??=1;p.deliveryProgress??=p.stage==="acceptance"||p.stage==="active"||p.stage==="stable"?p.deliveryTarget:0;p.lastReviewWeek??=0;p.lastGrowthWeek??=0;p.depositPaid??=0;p.finalPaid??=0}}return validate(s)?s:null}catch(_){return null}}
 function attributes(s){return ATTRS.map(([id,name])=>({id,name,...level(s.attributes[id])}))}
-return {VERSION,MAX_WEEKS,DAY,COMPANY_TYPES,PROJECTS,create,restore,validate,time,observe,attributes,day,prepareWeek,availableTasks,acceptOffer,declineOffer,startTask,startOptional,answer,next,recover,bridge,defer,hire,closeWeek,advanceWeek,hardPass,monthAt};
+return {VERSION,MAX_WEEKS,DAY,COMPANY_TYPES,PROJECTS,create,restore,validate,time,observe,attributes,day,prepareWeek,availableTasks,acceptOffer,declineOffer,startTask,startOptional,answer,next,recover,bridge,defer,hire,closeWeek,advanceWeek,hardPass,monthAt,titles,equip};
 });

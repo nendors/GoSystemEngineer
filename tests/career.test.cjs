@@ -65,7 +65,7 @@ for(const seed of seeds){
   assert.ok(Number.isFinite(x.cash)&&x.cash>=0);assert.deepEqual(K.restore(JSON.stringify(x)),x);
   if(w<260){assert.throws(()=>K.advanceWeek(x,now));K.advanceWeek(x,workDay(w+1));assert.equal(x.weekClosed,false)}
  }
- assert.equal(x.finished,true);assert.equal(x.months.length,60);assert.equal(x.history.length,260);assert.equal(new Set(x.history.map(h=>h.week)).size,260);
+ assert.equal(x.finished,true);assert.equal(x.months.length,60);assert.equal(x.yearReports.length,5);assert.ok(x.yearReports.every((y,i)=>y.year===2014+i&&y.tasks===52));const titles=K.titles(x);assert.ok(titles.list.find(t=>t.id==="five-year").unlocked);assert.ok(titles.list.find(t=>t.id==="first-contract").unlocked);assert.equal(K.equip(x,"five-year").equipped,"five-year");assert.throws(()=>K.equip(x,"fake-title"));assert.equal(x.history.length,260);assert.equal(new Set(x.history.map(h=>h.week)).size,260);
  assert.equal(x.projects[0].architecture.app,"monolith");assert.equal(x.projects[0].depositPaid+x.projects[0].finalPaid,x.projects[0].contract);
  assert.ok(x.projects.some(p=>p.stage==="stable"&&p.stableWeek-p.startedWeek+1>=p.life));assert.ok(x.projects.every(p=>p.acceptedWeek===null||p.milestones.some(m=>m.task==="acceptance")));
  assert.ok(x.projects.every(p=>p.year<=2014+Math.floor((p.startedWeek-1)/52)));assert.ok(x.projects.flatMap(p=>p.debt).every(d=>d.created<=104?d.due> d.created&&d.due%52===1||d.due===105:d.due<=Math.ceil(d.created/52)*52));

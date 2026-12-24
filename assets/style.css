@@ -133,3 +133,4 @@ button, [role="button"], summary, a, label, input, select, textarea {
 .career-week .mobile-checklist span{white-space:nowrap}
 @media(min-width:681px){.career-metrics{font-size:14px;gap:8px}.career-controls button{font-size:13px;min-height:38px}}
 .career-tech{display:flex;flex-wrap:wrap;gap:4px;font-size:11px;align-items:center;margin-top:6px}.career-tech span{padding:3px 6px;border:1px solid #496659;border-radius:5px;color:#dae9d4}
+.career-project{padding:8px;gap:4px}.career-project .career-metrics{margin:3px 0;gap:4px}.career-project .career-metrics>*{padding:4px 6px}.career-project .score{margin:3px 0}
