@@ -3,7 +3,7 @@ const time=Date.parse("2026-12-23T16:00:00Z"),s=E.create(C,"direct","学生",tim
 assert.throws(()=>E.startExam(s,C,"binary"));
 E.startExam(s,C,c.id);assert.equal(s.courseStates[c.id].learned,false);
 const qs=s.active.questionIds.slice();
-for(const [idx,id] of qs.entries()){const q=c.exam.find(q=>q.id===id),wrong=q.kind==="number"?q.correct+1:q.kind==="multi"?q.correct.slice(0,1):q.options.find(o=>o.id!==q.correct).id;E.answerExam(s,C,idx===0?wrong:q.correct);while(E.correctionRemaining(s))E.creditCorrection(s);E.advanceExam(s,C)}
+for(const [idx,id] of qs.entries()){const q=c.exam.find(q=>q.id===id),wrong=q.kind==="number"?q.correct+1:q.kind==="multi"?q.correct.slice(0,1):q.options.find(o=>o.id!==q.correct).id;E.answerExam(s,C,idx===0?wrong:q.correct);while(E.correctionRemaining(s))E.confirmCorrection(s,3-E.correctionRemaining(s));E.advanceExam(s,C)}
 assert.equal(s.active.score,90);E.dismissResult(s,C);
 if(s.event)E.chooseEvent(s,C,"skip");
 assert.equal(s.courseStates[c.id].learned,false);

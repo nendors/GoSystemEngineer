@@ -1,0 +1,12 @@
+const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path"),{chromium}=require("playwright"),C=require("../assets/content"),E=require("../assets/engine");
+(async()=>{const b=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE||undefined,args:["--no-sandbox"]});try{
+ const p=await b.newPage({viewport:{width:375,height:667}}),errors=[];p.on("pageerror",e=>errors.push(e.message));
+ const origin="https://gse-051.test",root=path.resolve(__dirname,"..");
+ await p.route(origin+"/**",route=>{const file=path.resolve(root,new URL(route.request().url()).pathname.slice(1)||"index.html");if(!file.startsWith(root+path.sep)||!fs.existsSync(file))return route.fulfill({status:404});return route.fulfill({body:fs.readFileSync(file),contentType:file.endsWith(".js")?"text/javascript":file.endsWith(".css")?"text/css":"text/html"})});
+ await p.route("https://lldmezvyrloexrcmfjrg.supabase.co/**",r=>r.abort());
+ const s=E.create(C,"migrate-timed","计时迁移测试",Date.now());E.startExam(s,C,"hardware");const q=E.questionById(C.courses[0],s.active.questionIds[0]),wrong=q.kind==="number"?q.correct+1:q.kind==="multi"?q.correct.slice(0,1):q.options.find(o=>o.id!==q.correct).id;E.answerExam(s,C,wrong);s.contentRevision="0.5";delete s.active.feedback.correctionStep;s.active.feedback.correctionElapsed=24000;const raw=JSON.stringify(s);
+ await p.goto(origin+"/");await p.evaluate(raw=>localStorage.setItem("gse-campus-v1",raw),raw);await p.reload();
+ const state=()=>p.evaluate(()=>JSON.parse(localStorage.getItem("gse-campus-v1")));const v=await state();assert.equal(v.contentRevision,"0.5.1");assert.equal(v.active.feedback.correctionStep,1);assert.deepEqual(v.active.answers,s.active.answers);assert.equal(await p.evaluate(()=>localStorage.getItem("gse-campus-content-backup-0.5.1")),raw);
+ assert.match(await p.locator("#correctionPanel").innerText(),/第 2 \/ 3 步/);await p.locator('[data-action="correction-confirm"][data-id="1"]').click();assert.match(await p.locator("#correctionPanel").innerText(),/第 3 \/ 3 步/);await p.locator('[data-action="correction-confirm"][data-id="2"]').click();assert.equal((await state()).active.index,1);assert.deepEqual(errors,[]);
+ console.log("PASS: real formal-page 0.5 timed save migrates to 0.5.1 reading step, raw backup and history preserved, no time delay.");
+}finally{await b.close()}})().catch(e=>{console.error(e);process.exit(1)});
