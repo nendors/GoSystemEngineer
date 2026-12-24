@@ -1,0 +1,10 @@
+"use strict";
+const assert=require("node:assert/strict"),E=require("../assets/engine"),C=require("../assets/content");
+const s=E.create(C,"knowledge-search-index","索引测试",Date.now());const c=C.courses.find(c=>c.id==="hardware");const before=structuredClone(s),initial=E.searchKnowledge(s,C);
+assert.equal(initial.total,c.topics.length);assert.ok(initial.rows.every(x=>x.c.id===c.id));assert.deepEqual(s,before);
+const later=C.courses.find(x=>!E.unlocked(s,C,x.id));assert.equal(E.searchKnowledge(s,C,{query:later.name}).rows.length,0);assert.equal(E.searchKnowledge(s,C,{wrongOnly:true}).rows.length,0);
+E.startExam(s,C,c.id);let wrong;for(let i=0;i<c.examSize;i++){const q=E.questionById(c,s.active.questionIds[i]);let a=q.correct;if(i===0){wrong=q; a=q.kind==="number"?q.correct+1:q.kind==="multi"?[q.options.find(x=>!q.correct.includes(x.id)).id]:q.options.find(x=>x.id!==q.correct).id}const feedback=E.answerExam(s,C,a);assert.equal(feedback.correct,i!==0);if(!feedback.correct)for(let n=0;n<3;n++)E.confirmCorrection(s,n);E.advanceExam(s,C)}E.dismissResult(s,C);
+const saved=structuredClone(s),weak=E.searchKnowledge(s,C,{wrongOnly:true});assert.equal(weak.rows.length,1);assert.equal(weak.rows[0].t.id,wrong.topic);assert.equal(weak.rows[0].r.due,1);
+assert.equal(E.searchKnowledge(s,C,{query:c.name+" "+weak.rows[0].t.title,wrongOnly:true}).rows.length,1);assert.equal(E.searchKnowledge(s,C,{query:"  "+wrong.topic.toUpperCase()+"  ",wrongOnly:true}).rows.length,1);assert.equal(E.searchKnowledge(s,C,{query:"无效查询<script>",wrongOnly:false}).rows.length,0);assert.deepEqual(s,saved);
+assert.equal(s.courseStates[c.id].theory,saved.courseStates[c.id].theory);E.startReview(s,C,c.id);assert.deepEqual(s.active.questionIds,[wrong.id]);assert.equal(s.active.mode,"review");
+console.log("PASS read-only knowledge search, unlocked-only, normalized multi-keyword, actual wrong-only review.");

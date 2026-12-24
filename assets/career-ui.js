@@ -116,7 +116,10 @@ function create({button,setScreen,$,top}){let tab="week",page=0,sub="default",ev
   case "era":sub="era";page=Math.max(0,Math.floor((s.calendar.week-1)/52));break;case "titles":sub="titles";page=0;break;case "equip":K.equip(s,id);break;case "growth-back":sub="default";page=0;break;case "tech":sub="tech";break;case "reviews":sub="reviews";assessmentOffset=0;break;case "review-page":assessmentOffset=Math.max(0,assessmentOffset+Number(id));break;case "project-back":sub="default";break;case "back":reset();break;case "annual":sub="annual";page=0;break;case "logs":tab="logs";sub="logs";page=0;break;case "ledger":tab="ledger";sub="default";page=0;break;case "overview":tab="ledger";sub="overview";page=0;traceOffset=0;break;case "timeline":tab="ledger";sub="timeline";page=0;traceOffset=0;break;case "risk":tab="ledger";sub="risk";page=0;break;case "chase":K.chasePayment(s,id,now);break;case "trend":sub="trend";page=0;break;
   default:return false
  }return true}
- return {draw,select,reset,action};
+ // Explicit UI-only actions: never add a state-changing action without removing it from this set.
+ const VIEW_ACTIONS=new Set(["page","work-setup","trace-page","evidence","changes","staff-view","market-history","people-back","market-view","contract","offer-page","era","titles","growth-back","tech","reviews","review-page","project-back","back","annual","logs","ledger","overview","timeline","risk","trend"]);
+ const isViewAction=a=>VIEW_ACTIONS.has(a);
+ return {draw,select,reset,action,isViewAction};
 }
 return {create};
 });
