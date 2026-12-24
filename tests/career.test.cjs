@@ -70,7 +70,8 @@ for(const seed of seeds){
  assert.ok(x.projects.some(p=>p.stage==="stable"&&p.stableWeek-p.startedWeek+1>=p.life));assert.ok(x.projects.every(p=>p.acceptedWeek===null||p.milestones.some(m=>m.task==="acceptance")));
  assert.ok(x.projects.every(p=>p.year<=2014+Math.floor((p.startedWeek-1)/52)));assert.ok(x.projects.flatMap(p=>p.debt).every(d=>d.created<=104?d.due> d.created&&d.due%52===1||d.due===105:d.due<=Math.ceil(d.created/52)*52));
  assert.ok(x.history.some(h=>h.mistakes>0));assert.ok(x.history.some(h=>h.optional));assert.ok(x.peopleHistory.some(h=>h.resolved));assert.ok(x.projects.some(p=>p.reviewed.length>0));assert.equal(K.time(x,workDay(260)).year,2018);
- reports.push({seed,projects:x.projects.length,accepted:x.projects.filter(p=>p.acceptedWeek!==null).length,stable:x.projects.filter(p=>p.stage==="stable").length,months:x.months.length,cash:x.cash,arrears:x.company.arrears,role:x.role,distinct:new Set(x.history.map(h=>h.task)).size,people:x.peopleHistory.filter(p=>p.resolved).length,optional:x.history.filter(h=>h.optional).length});
+ const snapshot={...s,career:x,careerActive:true},bytes=Buffer.byteLength(JSON.stringify(snapshot),"utf8");assert.ok(bytes<=1048576,seed+" cloud snapshot "+bytes);assert.ok(require("../assets/pin-cloud-save").goodState(snapshot));
+ reports.push({seed,bytes,projects:x.projects.length,accepted:x.projects.filter(p=>p.acceptedWeek!==null).length,stable:x.projects.filter(p=>p.stage==="stable").length,months:x.months.length,cash:x.cash,arrears:x.company.arrears,role:x.role,distinct:new Set(x.history.map(h=>h.task)).size,people:x.peopleHistory.filter(p=>p.resolved).length,optional:x.history.filter(h=>h.optional).length});
 }
 console.log("PASS: actual decision engine 260 weeks x 6 seeds, 60 monthly settlements per run, persistent retries and payments, project lifecycle and era constraints.");
 console.log(JSON.stringify(reports,null,2));
