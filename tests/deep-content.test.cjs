@@ -15,7 +15,7 @@ for(const c of C.courses){
  }
  assert.ok(c.examSize>=c.topics.length);
 }
-assert.ok(ids.size>=1047);assert.ok(D.length>=16);
+assert.ok(ids.size>=1260);assert.ok(D.length>=25);
 for(const u of D){assert.ok(u.lesson.length>=3);assert.ok(u.exam.length>=10);assert.ok(u.lesson.every(l=>l.topic===u.id));}
 function value(id){return C.courses.flatMap(c=>c.exam).find(q=>q.id===id).correct}
 assert.equal(value("hardware.hierarchy-amat-1"),10);
@@ -40,7 +40,16 @@ const checked={
  "arrays.bounds-slots-1":3,"arrays.bounds-charbuf-1":5,
  "functions.scope-value-1":37,"functions.scope-static-1":13,
  "functions.contracts-budget-1":0,"functions.contracts-budget-2":90,"functions.contracts-checkedadd-1":95,
- "functions.quality-coverage-1":75,"functions.quality-branches-1":3
+ "functions.quality-coverage-1":75,"functions.quality-branches-1":3,
+ "sets.operations-union-1":107,"sets.operations-symdiff-1":33,"sets.operations-three-1":145,
+ "sets.relations-cartesian-1":54,"sets.relations-functions-1":9,"sets.relations-injective-1":20,
+ "sets.counting-choose-1":15,"sets.counting-pigeon-1":7,
+ "algthink.invariants-remaining-1":6,"algthink.invariants-accum-1":105,
+ "algthink.decompose-coin-1":2,"algthink.decompose-leaf-1":16,
+ "algthink.measurement-quad-1":4,"algthink.measurement-amort-1":5,
+ "fileio.streams-record-1":32,"fileio.streams-partial-1":128,"fileio.streams-chunks-1":8,
+ "fileio.formats-count-1":107,"fileio.formats-byte-1":480,
+ "fileio.recovery-retry-1":26,"fileio.recovery-space-1":190
 };
 for(const [id,ans] of Object.entries(checked))assert.equal(value(id),ans,id);
 for(const u of D)for(const q of u.exam.filter(q=>q.kind==="multi")){

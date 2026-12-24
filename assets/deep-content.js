@@ -1,4 +1,4 @@
-(function(root,factory){const v=factory();if(typeof module==="object"&&module.exports)module.exports=v;else root.GSEDeepContent=v})(globalThis,function(){
+(function(root,factory){const extras=typeof module==="object"&&module.exports?[require("./deep-sem1.js")]:root.GSEDeepModules||[];const v=factory(extras);if(typeof module==="object"&&module.exports)module.exports=v;else root.GSEDeepContent=v})(globalThis,function(extras){
 "use strict";
 // Each independent topic has its own lesson sections, assessment and prerequisite.
 // Numeric families are deterministic worked exercises, not permutations. The family
@@ -263,5 +263,6 @@ unit("functions","quality","单元测试、回归、依赖隔离与覆盖率",["
  {key:"coverage",inputs:[[40,30],[50,43],[80,60],[100,79],[120,90],[200,156],[160,128],[250,215]],solve:(total,hit)=>[`报告显示${total}条可执行语句中有${hit}条被执行。语句覆盖率为百分之多少（只填数值）？`,hit/total*100,`${hit}/${total}×100%=${hit/total*100}%。`]},
  {key:"branches",inputs:[[8,5],[12,9],[16,12],[20,14],[24,10],[30,22],[32,18],[40,27]],solve:(total,hit)=>[`待测试模块存在${total}个可执行分支结果，目前已覆盖${hit}个不同结果，至少还有多少个分支结果未覆盖？`,total-hit,`${total}-${hit}=${total-hit}，每个未覆盖结果至少需要执行一次。`]}
 ]);
+for(const register of extras)register(unit,M);
 return units;
 });
