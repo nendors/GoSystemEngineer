@@ -8,7 +8,8 @@ for(let w=1;w<=520;w++){const now=clock(w);assert.equal(s.calendar.week,w);asser
  const year=K.time(s,now).year,offer=s.offers.find(o=>o.year>=2019&&!acceptedKinds.has(o.kind)&&o.year<=year&&!K.offerConditions(s,o).proofRequired)||s.offers.find(o=>!K.offerConditions(s,o).proofRequired);
  if(offer&&pending===0&&s.cash>K.offerConditions(s,offer,conservative&&s.cash<45000?"advance":"standard").startCost+(conservative?6000:16000)&&w<500&&((offer.year>=2019&&!acceptedKinds.has(offer.kind))||w%12===5||conservative)){K.acceptOffer(s,offer.id,now,conservative&&s.cash<45000?"advance":"standard");acceptedKinds.add(offer.kind)}
  if(w===50&&s.cash>(conservative?100000:25000)&&s.reputation>=4)K.hire(s,now);
- let tasks=K.availableTasks(s,now),pick=tasks[0];if(s.cash<3500||pick.priority<=2&&w%3===0)pick=tasks.at(-1);
+ // Preserve the original explicitly non-specialist operating strategy; the new optional learning paths have their own full-route tests.
+ let tasks=K.availableTasks(s,now).filter(t=>!["arch-review","specialist"].includes(t.kind)),pick=tasks[0];if(s.cash<3500||pick.priority<=2&&w%3===0)pick=tasks.at(-1);
  solve(s,pick.kind,pick.projectId,now);
  if((conservative||w%9===0)&&s.capacity>=3&&s.energy>=30){K.startOptional(s,now);while(s.task){const t=s.task,o=t.steps[t.index].options.filter(o=>o.ok&&o.cost<=s.cash&&o.effort<=s.capacity&&o.effort*10<=s.energy).sort((a,b)=>a.cost-b.cost)[0];assert.ok(o);K.answer(s,o.id,now);K.next(s,now)}}
  K.closeWeek(s,now);assert.equal(s.history.length,w);if(s.failure&&process.env.GSE_CHAPTER_EXPECT_FAILURE){if(process.env.GSE_CHAPTER_EXPECT_FAILURE!=="any")assert.equal(w,Number(process.env.GSE_CHAPTER_EXPECT_FAILURE));assert.equal(s.failure.kind,"cash");assert.ok(s.company.arrears>0);console.log("PASS: expected bankruptcy on week",w,"seed",s.seed,"arrears",s.company.arrears);return}assert.equal(s.failure,undefined);if(w%13===0||w===520)assert.deepEqual(K.restore(s),s);
