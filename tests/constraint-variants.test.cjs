@@ -107,3 +107,7 @@ const rel=C.courses.find(c=>c.id==="relmodel"),relExpected=[195,80,210,256,58,29
 assert.equal(relVariants.length,relExpected.length);assert.equal(rel.legacyExam.length,relExpected.length);
 for(let i=0;i<relVariants.length;i++){const q=relVariants[i];assert.equal(q.correct,relExpected[i],q.id);assert.ok(q.tutor.steps.length>=3);assert.ok(E.questionById(rel,q.supersedes))}
 console.log("PASS: relational keys, normalization, join semantics six families and 24 verified constraint variants");
+const sql=C.courses.find(c=>c.id==="sqlquery"),sqlExpected=[29,1000,15,71,241/3,63,81,1690/19,3,9,1,12,2,20,82,12.5,100,2,24,20,500,444,84,200,150,4,29,12],sqlVariants=sql.exam.filter(q=>q.variantTier==="constraint");
+assert.equal(sqlVariants.length,sqlExpected.length);assert.equal(sql.legacyExam.length,sqlExpected.length);
+for(let i=0;i<sqlVariants.length;i++){const q=sqlVariants[i];assert.ok(Math.abs(q.correct-sqlExpected[i])<1e-9,q.id);assert.ok(q.tutor.steps.length>=3);assert.ok(E.questionById(sql,q.supersedes))}
+console.log("PASS: seven SQL aggregation, index cost and join/paging families; 28 verified constraints");
