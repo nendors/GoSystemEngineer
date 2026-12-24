@@ -1,4 +1,4 @@
-(function(root,factory){const v=factory(typeof module==="object"&&module.exports?require("./calendar.js"):root.GSECalendar,typeof module==="object"&&module.exports?require("./knowledge.js"):root.GSEKnowledge,typeof module==="object"&&module.exports?require("./campus.js"):root.GSECampus,typeof module==="object"&&module.exports?require("./attributes.js"):root.GSEAttributes);if(typeof module==="object"&&module.exports)module.exports=v;else root.GSEEngine=v})(globalThis,function(Calendar,Knowledge,Campus,Attributes){
+(function(root,factory){const v=factory(typeof module==="object"&&module.exports?require("./calendar.js"):root.GSECalendar,typeof module==="object"&&module.exports?require("./knowledge.js"):root.GSEKnowledge,typeof module==="object"&&module.exports?require("./campus.js"):root.GSECampus,typeof module==="object"&&module.exports?require("./attributes.js"):root.GSEAttributes,typeof module==="object"&&module.exports?require("./career.js"):root.GSECareer);if(typeof module==="object"&&module.exports)module.exports=v;else root.GSEEngine=v})(globalThis,function(Calendar,Knowledge,Campus,Attributes,Career){
 "use strict";
 const VERSION=3;
 const clamp=(v,min,max)=>Math.min(max,Math.max(min,v));
@@ -138,6 +138,7 @@ if(v.version!==VERSION)v.version=VERSION;
 Knowledge.init(v);Campus.init(v);Attributes.init(v);if(!v.caseResults)v.caseResults={};if(!Array.isArray(v.termReports))v.termReports=[];if(v.graduation===undefined)v.graduation=null;for(const c of content.courses)if(v.courseStates[c.id].learned)Knowledge.read(v,c,{legacyOnly:true});
 // Older scores alone do not prove mastery of each individual question.
 if(v.eventTask){const e=content.events.find(x=>x.id===v.event),t=v.eventTask;if(!e?.challenge||t.id!==e.id||t.choice!==e.challenge.reward||!Number.isInteger(t.index)||t.index<0||t.index>=e.challenge.steps.length||!Array.isArray(t.verified)||!Array.isArray(t.orders))return null}
+if(v.career!==undefined){if(!Career||!Career.restore(v.career))return null;v.career=Career.restore(v.career);v.careerActive=!!v.careerActive}else if(v.careerActive)return null;
 Campus.titleState(v,Knowledge.ability(v,content).level);return v}catch(_){return null}}
 function titles(s,content){const r=Campus.titleState(s,Knowledge.ability(s,content).level);if(r.gained.length)log(s,"解锁称号："+r.gained.join("、")+"。");return r}
 function equipTitle(s,content,id){const r=Campus.equipTitle(s,id,Knowledge.ability(s,content).level);log(s,"佩戴称号："+r.name+"。");return r}

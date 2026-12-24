@@ -25,4 +25,63 @@ assert.equal(K.time(a,clock(208)).currentUnlocked,false);assert.equal(K.observe(
 assert.deepEqual(K.restore(JSON.stringify(a)),a);assert.equal(K.restore({...a,cash:-20}),null);assert.throws(()=>K.create({...g,terms:g.terms.slice(0,7)}));
 const variants=new Set(),first=new Set();for(let i=0;i<100;i++){const x=K.create(g,{now:clock(209),seed:"career-"+i});variants.add(x.company.id);first.add(x.projects[0].template);assert.ok(x.cash>0);assert.equal(x.projects[0].startedWeek,1);assert.equal(K.validate(x),true)}
 assert.equal(variants.size,3);assert.equal(first.size,3);
-console.log("PASS: actual 208-week graduation, immutable evidence inheritance, 3 seeded company types/3 first projects, single-server starting architecture, UTC+8 day unlock + rollback, validated state restore. Career decisions not yet implemented.");
+console.log("PASS: actual 208-week graduation, immutable evidence inheritance, 3 seeded company types/3 first projects, single-server starting architecture, UTC+8 day unlock + rollback, validated state restore. Career opening verified.");
+// Play all 260 career weeks with actual task choices; wrong attempts, real
+// costs, all evidence gates, offers, role, month accounting and maturity.
+const seeds=["career-full-1","career-full-2","career-full-3","career-full-4","career-full-5","career-full-6"];
+const reports=[];
+const workDay=w=>clock(208+w);
+function solve(x,now,{alternate=false,wrong=false}={}){
+ const t=x.task;assert.ok(t&&t.steps.length===3);
+ for(let i=0;i<3;i++){
+  let st=x.task.steps[i];assert.equal(x.task.index,i);assert.ok(st.options.some(o=>o.ok));assert.ok(st.options.some(o=>!o.ok));
+  if(wrong&&i===0){const w=st.options.find(o=>!o.ok),cash=x.cash,cap=x.capacity;
+   assert.equal(K.answer(x,w.id,now).ok,false);assert.equal(x.cash,cash);assert.equal(x.capacity,cap);assert.equal(K.next(x,now).done,false);assert.equal(x.task.index,i);assert.equal(x.task.feedback,null)}
+  let opts=st.options.filter(o=>o.ok&&o.cost<=x.cash&&o.effort<=x.capacity&&o.effort*10<=x.energy);
+  if(!opts.length&&x.cash<2500&&x.company.loan<16000&&!x.weekly.bridged){K.bridge(x,now);opts=st.options.filter(o=>o.ok&&o.cost<=x.cash&&o.effort<=x.capacity&&o.effort*10<=x.energy)}
+  if(!opts.length&&(x.energy<50||x.capacity<2)&&!x.weekly.recoveries){K.recover(x,now);opts=st.options.filter(o=>o.ok&&o.cost<=x.cash&&o.effort<=x.capacity&&o.effort*10<=x.energy)}
+  assert.ok(opts.length,t.id+" no affordable options "+JSON.stringify({week:x.calendar.week,cash:x.cash,energy:x.energy,capacity:x.capacity,st}));
+  opts.sort((a,b)=>a.cost-b.cost);
+  const o=alternate?opts.at(-1):opts[0],before=x.cash;const result=K.answer(x,o.id,now);assert.equal(result.ok,true,t.id+" "+result.text);assert.equal(x.cash,before-o.cost);
+  assert.throws(()=>K.answer(x,o.id,now));assert.deepEqual(K.restore(JSON.stringify(x)),x);const done=K.next(x,now);assert.equal(done.done,i===2);
+ }
+ assert.ok(x.weekly.completed);assert.equal(x.task,null);assert.throws(()=>K.startTask(x,"service",undefined,now));
+}
+for(const seed of seeds){
+ let x=K.create(g,{now:workDay(1),firstDay:s.calendar.startDay+208,seed});
+ for(let w=1;w<=260;w++){
+  const now=workDay(w);assert.equal(x.calendar.week,w);assert.equal(x.finished,false);assert.throws(()=>K.closeWeek(x,now));
+  K.prepareWeek(x,now);let costs=x.projects.filter(p=>["discovery","design","delivery","acceptance"].includes(p.stage)).length;
+  const offer=x.offers[0];if(offer&&costs<1&&x.cash>offer.startCost+16000&&w<220&&w%12===5)K.acceptOffer(x,offer.id,now);
+  if(w===50&&x.cash>25000&&x.reputation>=4)K.hire(x,now);
+  let tasks=K.availableTasks(x,now);let pick=tasks[0];
+  // In low cash conditions choose a validated service order rather than skip work;
+  // operational/contract tasks otherwise take precedence over routine maintenance.
+  if(x.cash<3500||pick.priority<=2&&w%3===0)pick=tasks.at(-1);
+  else if(w%2===1&&tasks.some(x=>x.kind==="people")&&pick.priority<=3)pick=tasks.find(x=>x.kind==="people");
+  K.startTask(x,pick.kind,pick.projectId,now);solve(x,now,{alternate:w%5===0,wrong:w%7===0});
+  if(w%9===0&&x.capacity>=3&&x.energy>=30){const primary=x.weekly.taskId;K.startOptional(x,now);solve(x,now,{alternate:false});assert.equal(x.weekly.taskId,primary);assert.ok(x.weekly.optional?.receipt.income>0);assert.throws(()=>K.startOptional(x,now))}
+  K.closeWeek(x,now);assert.equal(x.weekClosed,true);assert.equal(x.history.length,w);assert.equal(x.history.at(-1).choices.length,3);assert.throws(()=>K.closeWeek(x,now));
+  assert.ok(Number.isFinite(x.cash)&&x.cash>=0);assert.deepEqual(K.restore(JSON.stringify(x)),x);
+  if(w<260){assert.throws(()=>K.advanceWeek(x,now));K.advanceWeek(x,workDay(w+1));assert.equal(x.weekClosed,false)}
+ }
+ assert.equal(x.finished,true);assert.equal(x.months.length,60);assert.equal(x.history.length,260);assert.equal(new Set(x.history.map(h=>h.week)).size,260);
+ assert.equal(x.projects[0].architecture.app,"monolith");assert.equal(x.projects[0].depositPaid+x.projects[0].finalPaid,x.projects[0].contract);
+ assert.ok(x.projects.some(p=>p.stage==="stable"&&p.stableWeek-p.startedWeek+1>=p.life));assert.ok(x.projects.every(p=>p.acceptedWeek===null||p.milestones.some(m=>m.task==="acceptance")));
+ assert.ok(x.projects.every(p=>p.year<=2014+Math.floor((p.startedWeek-1)/52)));assert.ok(x.projects.flatMap(p=>p.debt).every(d=>d.created<=104?d.due> d.created&&d.due%52===1||d.due===105:d.due<=Math.ceil(d.created/52)*52));
+ assert.ok(x.history.some(h=>h.mistakes>0));assert.ok(x.history.some(h=>h.optional));assert.ok(x.peopleHistory.some(h=>h.resolved));assert.ok(x.projects.some(p=>p.reviewed.length>0));assert.equal(K.time(x,workDay(260)).year,2018);
+ reports.push({seed,projects:x.projects.length,accepted:x.projects.filter(p=>p.acceptedWeek!==null).length,stable:x.projects.filter(p=>p.stage==="stable").length,months:x.months.length,cash:x.cash,arrears:x.company.arrears,role:x.role,distinct:new Set(x.history.map(h=>h.task)).size,people:x.peopleHistory.filter(p=>p.resolved).length,optional:x.history.filter(h=>h.optional).length});
+}
+console.log("PASS: actual decision engine 260 weeks x 6 seeds, 60 monthly settlements per run, persistent retries and payments, project lifecycle and era constraints.");
+console.log(JSON.stringify(reports,null,2));
+
+// Hard acceptance and cash-short recovery have their own targeted checks.
+let blocked=K.create(g,{now:workDay(1),firstDay:s.calendar.startDay+208,seed:"hard-gate"});
+for(let w=1;w<=3;w++){const now=workDay(w);const pick=K.availableTasks(blocked,now)[0];K.startTask(blocked,pick.kind,pick.projectId,now);solve(blocked,now);K.closeWeek(blocked,now);K.advanceWeek(blocked,workDay(w+1))}
+const checkNow=workDay(4),p0=blocked.projects[0],before=blocked.cash;K.startTask(blocked,"project",p0.id,checkNow);
+for(let i=0;i<2;i++){const o=blocked.task.steps[i].options.find(o=>o.ok);K.answer(blocked,o.id,checkNow);K.next(blocked,checkNow)}
+p0.quality.correct=99;assert.equal(K.hardPass(p0),false);assert.equal(K.answer(blocked,"verify",checkNow).ok,false);assert.equal(K.next(blocked,checkNow).reroute,true);assert.equal(p0.stage,"delivery");assert.equal(p0.finalPaid,0);assert.ok(blocked.cash<before);assert.equal(blocked.weekly.completed,false);assert.throws(()=>K.closeWeek(blocked,checkNow));
+K.startTask(blocked,"project",p0.id,checkNow);solve(blocked,checkNow);K.closeWeek(blocked,checkNow);assert.equal(p0.stage,"acceptance");
+let broke=K.create(g,{now:workDay(1),firstDay:s.calendar.startDay+208,seed:"cash-recover"});broke.cash=0;
+K.prepareWeek(broke,workDay(1));K.bridge(broke,workDay(1));assert.equal(broke.cash,4000);assert.equal(broke.company.loan,4000);assert.throws(()=>K.bridge(broke,workDay(1)));K.startTask(broke,"service",undefined,workDay(1));solve(broke,workDay(1));assert.ok(broke.cash>4000);assert.throws(()=>K.startTask(broke,"service",undefined,workDay(1)));
+console.log("PASS: independent hard gate rejects bad data and no tail payment, rework persists, limited cash bridge and single weekly payment.");

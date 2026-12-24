@@ -122,3 +122,14 @@ button, [role="button"], summary, a, label, input, select, textarea {
 
 .feedback-controls{display:flex;align-items:stretch;gap:6px;flex-wrap:wrap}
 .feedback-controls button{flex:1 1 100px;min-height:38px;font-size:12px}
+
+/* Career preview shares the campus full-height shell and accessible scrolling. */
+.career-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin:7px 0;font-size:12px}
+.career-metrics>*{background:#223e33;border:1px solid #496659;border-radius:7px;padding:6px 8px;min-width:0;overflow-wrap:anywhere}
+.career-project .career-metrics{grid-column:1/-1}
+.career-task-card b{overflow-wrap:anywhere}
+.career-controls{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.career-controls button{font-size:11px;padding:5px 8px;min-height:32px}
+.career-week .mobile-checklist span{white-space:nowrap}
+@media(min-width:681px){.career-metrics{font-size:14px;gap:8px}.career-controls button{font-size:13px;min-height:38px}}
+.career-tech{display:flex;flex-wrap:wrap;gap:4px;font-size:11px;align-items:center;margin-top:6px}.career-tech span{padding:3px 6px;border:1px solid #496659;border-radius:5px;color:#dae9d4}
