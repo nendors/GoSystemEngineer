@@ -103,3 +103,7 @@ for(const [id,expected] of Object.entries(semester4Part2)){
  for(const f of new Set(v.map(q=>q.family))){const a=c.exam.filter(q=>q.family===f);assert.equal(a.filter(q=>q.variantTier==="foundation").length,4);assert.equal(a.filter(q=>q.variantTier==="constraint").length,4)}
 }
 console.log("PASS: TCP/IP/network diagnosis 15 families, 60 independent constraints; all four semesters of first two university years complete");
+const rel=C.courses.find(c=>c.id==="relmodel"),relExpected=[195,80,210,256,58,294,42,29,3840,5744,212,80,12,1,25,5,18,147,640,10,124,42,380,28],relVariants=rel.exam.filter(q=>q.variantTier==="constraint");
+assert.equal(relVariants.length,relExpected.length);assert.equal(rel.legacyExam.length,relExpected.length);
+for(let i=0;i<relVariants.length;i++){const q=relVariants[i];assert.equal(q.correct,relExpected[i],q.id);assert.ok(q.tutor.steps.length>=3);assert.ok(E.questionById(rel,q.supersedes))}
+console.log("PASS: relational keys, normalization, join semantics six families and 24 verified constraint variants");
