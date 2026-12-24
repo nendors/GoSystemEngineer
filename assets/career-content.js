@@ -15,7 +15,12 @@ const businessRules={
  reconciliation:"输入批次可追溯、缺多异三类对账、同键差异人工复核、版本与权限一致",
  telemetry:"模拟设备稳定ID、重复事件去重、离线状态显式、陈旧记录不覆盖新版本",
  storage:"虚构视频对象完整、授权回放、保留期与存储量、缺失或错误对象可报告",
- status:"模拟交接事件版本单调、重复去重、状态新鲜度可见、有异常先人工核对"
+ status:"模拟交接事件版本单调、重复去重、状态新鲜度可见、有异常先人工核对",
+ "event-consistency":"合成120条已提交业务记录与唯一投影一一对应，重放重复事件不得产生二次效果或遗漏",
+ "remote-reporting":"48次模拟提交含5次重复、39次有效提交与4个版本冲突等待人工确认",
+ "release-rollout":"独立试点10000请求错误≤10、P95≤300ms、回退≤5分钟、迁移兼容",
+ "retention-archive":"120个合成对象中30个到期、5个冻结不得删，准确删除25个、保留95个，零越权、可恢复",
+ "knowledge-assist":"100个合成知识库问题（80可答、20不可答），有证据回答≥72、无证据回答≤4、未知拒答≥19，引用及人工确认，不自动裁决"
 };
 const rule=kind=>kind==="assistive"?"合成样本评估、召回率至少90%、假阳性率不超过5%、人工独立复核且不自动裁决":businessRules[kind]||"业务键、授权、状态与版本一致";
 const q=(p,key)=>p.quality[key];
@@ -58,6 +63,27 @@ function delivery(s,p){if(p.deliveryTarget>1)return deliveryIteration(s,p);retur
  check("回归与证据","修复后应如何确认？","验证正常、重复、取消、异常、越权及结果一致","只跑一次正常路径","所有关键不变量均有通过的证据。")
  ],"delivery")}
 const recovered=(p,careful=false)=>({recovery:100,rpoHours:p.rpo<=4?(careful?2:3):(careful?8:12),rtoMinutes:p.rto<=60?(careful?40:52):(careful?65:95)});
+// The later project types require a second, domain-specific executable metric
+// gate, in addition to generic correctness, security, capacity and recovery.
+const DOMAIN={
+ "event-consistency":{title:"事务发件箱与幂等重放",evidence:"合成业务提交120条，8个事件因确认超时发生重放；业务状态与最终投影均必须为120条。",lesson:"将提交记录与待发布事件写入同一事务，消费者以稳定事件ID幂等处理，独立对账定位遗漏；不假定消息只投递一次。",observe:"核对事务提交点、唯一事件ID、重复重放及最终业务状态",a:"同一事务保存发件箱，轮询发布；消费者按稳定ID去重并对账",b:"事务内记录事件，独立重放演练并按序列核对漏失",bad:"数据库提交后直接发消息，失败时跳过，再生新ID重试",verify:"提交120、唯一投影120、无重复业务效果、无遗漏，重放可复现",proof:{committed:120,unique:120,duplicateApplied:0,loss:0,replayed:true,replayedCount:8}},
+ "remote-reporting":{title:"离线同步与版本冲突",evidence:"模拟48次资料提交含5次重复；其余43次中4次与服务器版本冲突，不能盲目覆盖。",lesson:"客户端离线状态不是最终事实；稳定请求键防重，版本比较识别冲突，人工处理不可合并的内容。",observe:"按请求键和旧版本号独立分类、核对冲突数量",a:"服务器校验幂等键与版本，39次有效提交，4次冲突待人工",b:"暂存离线批次，对比基准版本后原子发布39条并单列4条冲突",bad:"让最后一次网络请求覆盖之前所有版本",verify:"5次重复不额外写入、39提交、4冲突均有人工入口",proof:{submissions:48,duplicates:5,committed:39,conflicts:4,manual:true}},
+ "release-rollout":{title:"错误预算与金丝雀回退",evidence:"隔离试点10000个合成请求，契约成功率至少99.9%、P95≤300ms、可回退≤5分钟；旧数据格式需兼容。",lesson:"错误预算10次；尾延迟与恢复是独立目标，金丝雀不是上线即成功，需观察指标和保留兼容版本。",observe:"按实际业务成功率、延迟分位数和回退时间定义通过条件",a:"A：8错误、P95 280ms、回退4分钟、向后兼容",b:"B：4错误、P95 240ms、回退3分钟、向后兼容",bad:"C：2错误但P95 380ms且不可回退",verify:"独立测量满足错误、尾延迟、回退、兼容四项，才扩大流量",proof:{requests:10000,errors:8,p95:280,rollback:4,compatible:true},proofB:{requests:10000,errors:4,p95:240,rollback:3,compatible:true}},
+ "retention-archive":{title:"保留规则、冻结与恢复",evidence:"120个虚构资料对象，30个到期，其中5个有审批冻结，必须保留。独立恢复样本和非授权读取都须校验。",lesson:"不可用到期时间直接覆盖合法保留义务；先算可删除集合，分权审批、最小权限及独立恢复验证。",observe:"核对对象清单、保留期限、冻结交集与授权拒绝",a:"显式排除5个冻结对象，审计删除25个，保留95个并复测恢复",b:"经审批分批删除25个，签署保留95个与恢复/越权测试",bad:"全部删除已过期的30个对象，不核查冻结",verify:"删除25、保留95，冻结未删、零越权且独立恢复通过",proof:{objects:120,expired:30,heldExpired:5,deleted:25,retained:95,unauthorized:0,restore:true}},
+ "knowledge-assist":{title:"合成知识助手证据与拒答评估",evidence:"100个独立合成问题：80可答、20不可答。要求有依据回答至少72、无依据回答至多4、未知拒答至少19；人工确认，不自动作任何决定。",lesson:"检索到文档不等于引用正确；以合成标注集分开计算可答证据覆盖与未知拒答，记录引用与人工复核，严禁用于真实考生判断。",observe:"只使用合成资料及独立标注，核对引用与拒答的定义",a:"A：75有依据、3无依据、2可答拒答；20未知拒答，人工核查",b:"B：72有依据、1无依据、7可答拒答；19未知拒答，人工核查",bad:"C：80回答均生成但无引用验证，自动决定业务结果",verify:"已核对真实引用、未知拒答和人工边界；不使用真实个人数据",proof:{supported:75,unsupported:3,abstained:2,refusedUnknown:20,unsupportedUnknown:0,citations:true,human:true,synthetic:true,autoDecision:false},proofB:{supported:72,unsupported:1,abstained:7,refusedUnknown:19,unsupportedUnknown:1,citations:true,human:true,synthetic:true,autoDecision:false}}
+};
+function domainSummary(p){const d=p.quality.domainProof;if(!d)return DOMAIN[p.kind]?"专项结果待验证":"";switch(p.kind){
+ case "event-consistency":return "已提交 "+d.committed+" · 唯一投影 "+d.unique+" · 重复效果 "+d.duplicateApplied+" · 丢失 "+d.loss;
+ case "remote-reporting":return "提交 "+d.submissions+" · 重复 "+d.duplicates+" · 已确认 "+d.committed+" · 冲突 "+d.conflicts;
+ case "release-rollout":return "错误 "+d.errors+"/"+d.requests+" · P95 "+d.p95+"ms · 回退 "+d.rollback+"min";
+ case "retention-archive":return "删除 "+d.deleted+" · 保留 "+d.retained+" · 冻结到期 "+d.heldExpired+" · 越权 "+d.unauthorized;
+ case "knowledge-assist":return "有依据 "+d.supported+"/80 · 无依据 "+(d.unsupported+d.unsupportedUnknown)+" · 未知拒答 "+d.refusedUnknown+"/20";
+ default:return "";
+ }}
+function domainDelivery(p){const d=DOMAIN[p.kind];return task("delivery-domain-"+p.kind,d.title,p.name+"。"+d.evidence,d.lesson,[
+ step("核对证据","先确认样本及硬约束。",[opt("observe",d.observe,true,"独立事实和验收口径不能省略。"),wrong("guess","按宣传指标推断已满足合同","没有独立证据不能签署。")]),
+ step("方案与实际测量","选择满足全部约束的实测方案。",[opt("implement",d.a,true,"实际测量满足约束。",{correct:100,security:100,domainProof:{type:p.kind,...d.proof}},350,2),opt("careful",d.b,true,"不同投入方案同样经过独立复测。",{correct:100,security:100,domainProof:{type:p.kind,...(d.proofB||d.proof)}},650,2),wrong("shortcut",d.bad,"至少一项领域硬约束不满足。")]),
+ check("领域验收","怎样留下可核查的实施证据？",d.verify,"口头描述通过，省略失败条件","完整记录独立测量与不满足项。")],"delivery")}
 function deliveryIteration(s,p){
  const index=p.deliveryProgress||0,n=p.deliveryTarget,large=n>2,sequence=large?["schema","access","transaction","performance","integration"]:["schema","integration"],part=sequence[Math.min(index,sequence.length-1)];
  const samples=p.load*12,duplicates=2+(s.calendar.week%5),valid=samples-duplicates;
@@ -68,6 +94,7 @@ function deliveryIteration(s,p){
   performance:{title:"峰值负载和故障演练",brief:"合同峰值 "+p.load+" 请求/s，设计验证容量 "+p.quality.capacity+" 请求/s。需要真实结果与恢复演练。",prompt:"选择可信的容量验证负载及恢复路径。",observe:"按报名/查询/生成比例构造虚构负载，记录成功率、P95及队列",fix:"在隔离环境按合同峰值压测并验证已配置备份恢复",alt:"先做逐级加压，限制过载，另做独立故障恢复演练",bad:"只请求空接口并跳过恢复",verify:"业务路径的安全吞吐达到峰值且恢复数据正确",effect:recovered(p),lesson:"空接口吞吐不构成业务容量，恢复要有真实演练。"},
   integration:{title:"跨模块集成与完整回归",brief:"当前阶段已获 "+index+"/"+n+" 项实施证据；本期目标："+rule(p.kind)+"。保留合同容量和授权底线。",prompt:"如何通过完整跨模块结果核对而非按钮是否可点？",observe:"用确认名单版本构造正常、异常、取消、权限及重试情景",fix:"执行完整流程，逐键核对结果与授权拒绝并修正缺口",alt:"隔离试点并用独立可信清单对照，全量异常回归后签实施检查",bad:"按页面按钮数量判断验收",verify:"所有硬性规则、权限和制品一致性实际通过",effect:{correct:100,security:100},lesson:"端到端验收需要跨模块真实业务状态，不是页面数量。"}
  };
+ if(part==="integration"&&DOMAIN[p.kind])return domainDelivery(p);
  if(part==="integration"&&p.kind==="assistive")return task("delivery-ai-evaluation","合成片段模型评估与人工边界",p.name+" · 2018年模拟分类器试点。独立验证集200个合成待复核事件、800个合成非事件。合同要求召回≥90%、非事件误报率≤5%、人工复核、不使用真实个人身份或自动裁决。","召回率=TP/(TP+FN)，假阳性率=FP/(FP+TN)。高精确率不代表高召回；合成数据不能直接证明真实场景有效。人工必须拥有独立证据与最终判断权。",[
  step("证据与边界","哪一种评估方法能支持本期试点？",[opt("observe","独立留出合成验证集，分别核对事件与非事件，记混淆矩阵；所有提示由人工复核",true,"独立验证与明确人工边界是试点硬约束。"),wrong("guess","只看训练集总体准确率，自动给出违规名单","没有独立验证且越过辅助复核的业务边界。")]),
  step("阈值与成本权衡","两种阈值在合成验证集上的实际混淆矩阵给出如下。选择符合所有契约者。",[opt("loose","A: TP186/FN14、FP40/TN760；人工复核与权限隔离",true,"召回93%，假阳性率5%，两条硬约束同时满足。",{correct:100,security:100,review:{tp:186,fn:14,fp:40,tn:760,human:true,synthetic:true,autoDiscipline:false}},350,2),opt("balanced","B: TP180/FN20、FP20/TN780；人工复核与额外校准",true,"召回90%，假阳性率2.5%，复核压力较低但校准投入更高。",{correct:100,security:100,review:{tp:180,fn:20,fp:20,tn:780,human:true,synthetic:true,autoDiscipline:false}},650,2),wrong("shortcut","C: TP150/FN50、FP5/TN795，并直接据提示裁决","召回75%低于90%，并且不允许自动裁决，即使误报率低也不合格。")]),
@@ -79,7 +106,7 @@ function deliveryIteration(s,p){
   check("复测并留证","哪个结果能推进本期实施里程碑？",z.verify,"只填写完成状态，不提供核验证据","必须依据实际模拟结果留证。")
  ],"delivery")
 }
-function acceptance(s,p){return task("acceptance","上线演练与业务验收",p.name+"。已记录正确性 "+q(p,"correct")+"%、授权 "+q(p,"security")+"%、恢复 "+q(p,"recovery")+"%，安全容量 "+q(p,"capacity")+"，峰值 "+p.load+"。恢复目标 RPO≤"+p.rpo+"小时、RTO≤"+p.rto+"分钟，需核验实际演练。"+(p.kind==="assistive"?" 另须核验合成混淆矩阵、召回≥90%、非事件误报率≤5%、真实人工复核边界。":""),"项目不是答题通过就上线：业务正确性、安全、恢复和容量分别是硬门槛。",[
+function acceptance(s,p){return task("acceptance","上线演练与业务验收",p.name+"。已记录正确性 "+q(p,"correct")+"%、授权 "+q(p,"security")+"%、恢复 "+q(p,"recovery")+"%，安全容量 "+q(p,"capacity")+"，峰值 "+p.load+"。恢复目标 RPO≤"+p.rpo+"小时、RTO≤"+p.rto+"分钟，需核验实际演练。"+(p.kind==="assistive"?" 另须核验合成混淆矩阵、召回≥90%、非事件误报率≤5%、真实人工复核边界。":DOMAIN[p.kind]?" 另须核验领域专项："+rule(p.kind)+"。 实测："+domainSummary(p)+"。":""),"项目不是答题通过就上线：业务正确性、安全、恢复和容量分别是硬门槛。",[
  step("核对观测","哪一份记录能判断业务是否可交付？",[
  opt("all","核对逐键结果、授权拒绝、恢复演练和真实峰值负载",true,"四类证据必须同时通过。"),wrong("uptime","仅确认服务器在线","在线可能仍存在错误或不可恢复。")]),
  step("处理上线风险","选择受控上线方式。",[
@@ -196,5 +223,5 @@ function service(s,def){const cost=s.cash<1000?0:80+(s.people.length-3)*10;retur
  wrong("fake",def.bad,"此做法违反真实性或业务硬约束。")]),
  check("交付与实际到账","何种结果才可以结算服务费？",def.verify,"口头宣布已做完，直接记入现金","只有验收后才计实际收入。")
  ],"service:"+def.attr+":"+def.reward)}
-return {discovery,design,delivery,acceptance,debt,capacity,routine,service,operations,business,people,peopleTask,bidProof,businessRules};
+return {discovery,design,delivery,acceptance,debt,capacity,routine,service,operations,business,people,peopleTask,bidProof,businessRules,DOMAIN,domainSummary};
 });
