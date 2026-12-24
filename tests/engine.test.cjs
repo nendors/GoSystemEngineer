@@ -1,6 +1,6 @@
 const assert=require("node:assert/strict");
 const Full=require("../assets/content.js");
-const C={...Full,courses:Full.courses.slice(0,6).map(c=>({...c,exam:c.exam.slice(0,10),examSize:10})),weeks:Full.weeks.slice(0,6),terms:[{id:1,courses:Full.courses.slice(0,6).map(c=>c.id)}],cases:{}};
+const C={...Full,courses:Full.courses.slice(0,6).map(c=>({...c,exam:c.exam.slice(0,10),topics:c.topics.filter(t=>!t.deep),examSize:10})),weeks:Full.weeks.slice(0,6),terms:[{id:1,courses:Full.courses.slice(0,6).map(c=>c.id)}],cases:{}};
 const E=require("../assets/engine.js");
 function clear(s){if(!s.event)return;const e=C.events.find(e=>e.id===s.event);if(e.challenge){const ch=e.choices.find(c=>c.id===e.challenge.reward);if(s.cash+(ch.cash||0)<0||s.energy+(ch.energy||0)<0){E.chooseEvent(s,C,"skip");return}E.chooseEvent(s,C,ch.id);for(const step of e.challenge.steps){assert.equal(E.eventAnswer(s,C,step.correct).correct,true);E.eventNext(s,C)}}else {const ch=e.choices.find(c=>s.cash+(c.cash||0)>=0&&s.energy+(c.energy||0)>=0);E.chooseEvent(s,C,ch.id)}}
 function restIf(s,min){while(s.energy<min){if(s.actions===0){E.act(s,C,"remedial");clear(s)}else{E.act(s,C,"rest");clear(s)}}}
@@ -11,7 +11,7 @@ assert.equal(E.answerPractice(s,C,t.correct).correct,true);E.advancePractice(s,C
 const start=Date.parse("2026-12-23T16:00:00Z"),DAY=86400000;
 let s=E.create(C,"fixed-test","tester",start);
 assert.equal(s.cash,1200);assert.equal(s.actions,6);
-assert.throws(()=>E.startExam(s,C,"hardware"));
+assert.throws(()=>E.startExam(s,C,"binary"));
 assert.throws(()=>E.startPractice(s,C,"hardware"));
 assert.throws(()=>E.finish(s,C));
 assert.throws(()=>E.learn(s,C,C.courses[1].id));

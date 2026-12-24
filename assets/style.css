@@ -112,3 +112,13 @@
 }
 
 .option.picked{border-color:var(--gold);background:#415c39;color:#fff5d6}.numeric-entry{display:grid;gap:8px;padding:12px 0;color:var(--muted)}.numeric-entry input{padding:12px;border-radius:8px;border:1px solid var(--border);background:#16332b;color:var(--ink);font-size:16px;width:100%;max-width:360px}
+
+/* Touch targets are taps, not double-tap zoom gestures. Native pinch zoom
+   and scrolling remain available; never disable user scaling on the viewport. */
+button, [role="button"], summary, a, label, input, select, textarea {
+  touch-action: manipulation;
+}
+.hero, #screen, #mobileNav { touch-action: manipulation; }
+
+.feedback-controls{display:flex;align-items:stretch;gap:6px;flex-wrap:wrap}
+.feedback-controls button{flex:1 1 100px;min-height:38px;font-size:12px}

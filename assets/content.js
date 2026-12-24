@@ -1,5 +1,5 @@
 /* Original educational scenarios. Options use stable IDs so permutations never change correctness. */
-(function(root,factory){const v=factory(typeof module==="object"&&module.exports?require("./event-content.js"):root.GSEEventContent,typeof module==="object"&&module.exports?require("./university-content.js"):root.GSEUniversityContent,typeof module==="object"&&module.exports?require("./question-bank.js"):root.GSEQuestionBank,typeof module==="object"&&module.exports?require("./university-events.js"):root.GSEUniversityEvents,typeof module==="object"&&module.exports?require("./doubled-content.js"):root.GSEDoubledContent);if(typeof module==="object"&&module.exports)module.exports=v;else root.GSEContent=v})(globalThis,function(EventContent,University,QuestionBank,UniversityEvents,Doubled){
+(function(root,factory){const v=factory(typeof module==="object"&&module.exports?require("./event-content.js"):root.GSEEventContent,typeof module==="object"&&module.exports?require("./university-content.js"):root.GSEUniversityContent,typeof module==="object"&&module.exports?require("./question-bank.js"):root.GSEQuestionBank,typeof module==="object"&&module.exports?require("./university-events.js"):root.GSEUniversityEvents,typeof module==="object"&&module.exports?require("./doubled-content.js"):root.GSEDoubledContent,typeof module==="object"&&module.exports?require("./deep-content.js"):root.GSEDeepContent);if(typeof module==="object"&&module.exports)module.exports=v;else root.GSEContent=v})(globalThis,function(EventContent,University,QuestionBank,UniversityEvents,Doubled,Deep){
 "use strict";
 const q=(id,prompt,options,correct,explanation)=>({id,prompt,options:options.map(([id,text])=>({id,text})),correct,explanation});
 const step=(id,title,evidence,options,correct,feedback)=>({id,title,evidence,options:options.map(([id,text])=>({id,text})),correct,feedback});
@@ -191,6 +191,17 @@ for(const c of courses){
  for(const [i,r] of b.cases.entries()){const id=c.id+"-optional-case-"+(i+1);extraCases[id]={id,course:c.id,title:r[0],prompt:r[1],options:[{id:"a",text:r[2]},{id:"b",text:r[3]},{id:"c",text:r[4]}],correct:"a",explanation:r[5]}}
  c.extraPractice={title:b.title,scenario:b.scenario,steps:b.steps.map((r,i)=>{const topic=c.topics[(i+1)%c.topics.length],id=c.id+"-special-"+(i+1);topic.steps.push(id);return {id,title:r[0],evidence:r[1],options:[{id:"a",text:r[2]},{id:"b",text:r[3]},{id:"c",text:r[4]}],correct:"a",topic:topic.id,feedback:{a:r[5],b:"该处理没有满足证据或约束。"+r[5],c:"应先依据证据和验收要求判断。"+r[5]}}})};
 }
+// Deep chapters explicitly bind lesson pages, new questions and mastery to one stable topic.
+for(const u of Deep){
+ const c=courses.find(c=>c.id===u.course);
+ if(!c||c.topics.some(t=>t.id===u.id)||u.requires.some(id=>!c.topics.some(t=>t.id===id)))throw Error("Invalid deep topic "+u.id);
+ c.topics.push({id:u.id,title:u.title,requires:u.requires,course:c.id,questions:u.exam.map(q=>q.id),steps:[],deep:true});
+ c.lesson.push(...u.lesson);c.exam.push(...u.exam);c.examSize=Math.max(c.examSize,c.topics.length);
+}
+// Legacy lesson sections are mapped to existing knowledge points, not a fixed chapter count.
+// Deep pages carry an explicit topic from their definition.
+const legacyLessonTopics={hardware:["hw.roles","hw.capacity","hw.compat","hw.roles"],binary:["data.bits","data.convert","data.size","data.identity"],coding:["code.values","code.branch","code.loop","code.test"],logic:["logic.truth","logic.combine","logic.validation","logic.validation"],arrays:["array.index","array.loop","array.boundary","array.boundary"],functions:["fn.io","fn.design","fn.test","fn.test"]};
+for(const c of courses)for(const [i,l] of c.lesson.entries())if(!l.topic)l.topic=legacyLessonTopics[c.id]?.[i]||c.topics[Math.min(i,c.topics.filter(t=>!t.deep).length-1)].id;
 const events=[
 {id:"books",maxWeek:2,title:"二手教材摊",desc:"学长在宿舍楼下整理二手教材。买书可以省下复习所需的精力，也可以把钱留给后续实验。",choices:[{id:"buy",person:"roommate",trust:2,text:"买一套二手教材",cash:-80,energy:15,relationship:1,log:"买到了合适的二手书，恢复一些复习精力。"}, {id:"borrow",person:"roommate",trust:3,text:"和室友商量借阅",cash:0,energy:5,relationship:2,log:"室友愿意分享教材。"}]},
 {id:"club",minWeek:2,title:"社团招新",desc:"计算机协会招募新生；认识同学或专注自己的课程都合理。",choices:[{id:"join",person:"senior",trust:4,text:"加入交流小组",relationship:4,cash:-30,energy:5,log:"认识了几位同专业同学。"}, {id:"decline",person:"senior",trust:1,text:"先把作息安排好",energy:12,log:"留出时间休息，准备下一门课程。"}]},
