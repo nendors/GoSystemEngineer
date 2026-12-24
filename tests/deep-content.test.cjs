@@ -15,7 +15,9 @@ for(const c of C.courses){
  }
  assert.ok(c.examSize>=c.topics.length);
 }
-assert.ok(ids.size>=3020);assert.ok(D.length>=97);
+assert.ok(ids.size>=3320);assert.ok(D.length>=109);
+assert.equal(new Set(D.map(u=>u.course)).size,37);
+assert.ok(C.courses.every(c=>D.some(u=>u.course===c.id)));
 for(const u of D){assert.ok(u.lesson.length>=3);assert.ok(u.exam.length>=10);assert.ok(u.lesson.every(l=>l.topic===u.id));}
 function value(id){return C.courses.flatMap(c=>c.exam).find(q=>q.id===id).correct}
 assert.equal(value("hardware.hierarchy-amat-1"),10);
@@ -113,7 +115,19 @@ const checked={
  "reliability.resilience-budget-1":550,"reliability.resilience-amplification-1":300,
  "virtual.isolation-memory-1":8,"virtual.isolation-vcpu-1":1.5,
  "virtual.deployment-hostcost-1":1350,"virtual.deployment-migration-1":20,"virtual.deployment-steps-1":45,
- "virtual.redundancy-nplus-1":4,"virtual.redundancy-remaining-1":400
+ "virtual.redundancy-nplus-1":4,"virtual.redundancy-remaining-1":400,
+ "thesisreq.problem-improve-1":75,"thesisreq.problem-errors-1":6,
+ "thesisreq.workflow-occupancy-1":228,"thesisreq.workflow-conflicts-1":4,
+ "thesisreq.planning-critical-1":10,"thesisreq.planning-buffer-1":12,"thesisreq.planning-scope-1":6,
+ "thesisdesign.context-contract-1":25,"thesisdesign.context-transfer-1":3200,
+ "thesisdesign.schema-records-1":275,"thesisdesign.schema-seats-1":235,"thesisdesign.schema-overlap-1":30,
+ "thesisdesign.quality-margin-1":33.3,"thesisdesign.quality-costper-1":5,
+ "thesistest.traceability-reqcoverage-1":92.5,"thesistest.traceability-unpassed-1":12,
+ "thesistest.consistency-reconcile-1":8,"thesistest.consistency-capacity-1":23,"thesistest.consistency-versions-1":113,
+ "thesistest.release-recovery-1":60,"thesistest.release-slo-1":97.5,
+ "defense.evidence-sampling-1":450,"defense.evidence-latency-1":30,
+ "defense.handover-tasks-1":7,"defense.handover-effort-1":165,
+ "defense.portfolio-evidence-1":15,"defense.portfolio-learning-1":7
 };
 for(const [id,ans] of Object.entries(checked))assert.equal(value(id),ans,id);
 for(const u of D)for(const q of u.exam.filter(q=>q.kind==="multi")){
