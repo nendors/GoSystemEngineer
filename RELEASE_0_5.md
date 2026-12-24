@@ -1,6 +1,6 @@
 # GoSystemEngineer 0.5 发布验收
 
-> **0.5.1 修订（2026-12-24 17:10 用户设定）**：取消错题固定计时，必须逐步确认实际讲解。0.5.1 正在完成发布校验；下方0.5发布验收记录为历史。后续版本不得恢复60秒或每步20秒限制。
+> **0.5.1 正式版已上线（2026-12-24 17:17 北京时间）**：[开始游戏](https://nendors.github.io/GoSystemEngineer/?v=0.5.1)。发布提交 `f5709582a261ff59de0f2c183d4249dec77fd0b9`， [Actions 51553518856](https://github.com/nendors/GoSystemEngineer/actions/runs/51553518856) build/deploy success；线上 manifest、40/40 文件及 index SHA-256 `cebce48c8de7409cb48bea99bb6426f5abb8c3e98c308b2d7fb5a2d393346db3` 一致。错题取消固定计时，实际依次确认三步，正确题原3秒设置不变，原档和错题记录保留。22项门禁、真实手机分步及重载、0.5计时档迁移和0.4.3同源迁移/云修订/原档备份下载全部通过。下方0.5发布及60秒测试为历史，不再作为现行规则。
 > 2026-12-24 14:34 用户定义版本为 **0.5**。**0.5 正式版（2026-12-24 17:05 北京时间）** 已上线：[开始游戏](https://nendors.github.io/GoSystemEngineer/?v=0.5)。实际部署提交 `5ebbf3405b4118327dc78f4c7d45e0c75926b6a9`，[Actions 51551470542](https://github.com/nendors/GoSystemEngineer/actions/runs/51551470542) build/deploy 均成功；线上 manifest 与发布提交一致，40/40 文件和根 index SHA-256 实测一致。仅文档后续提交不触发重新部署，以线上 manifest 为准。
 
 ## 现行优先规则
@@ -42,3 +42,7 @@
 - 22项核心自动化门禁、四视口、真实60秒分步错题教学及正确3秒推进、旧档同源迁移、隔离 PostgreSQL 双端PIN/CAS/撤销/匿名拒绝和实际职业全档669226字节JSONB (<1MiB) 均通过。未写入生产用户档。
 - 根 index SHA-256: `a82ebfda6df113347b4a270405ec20b707338d8db94018c2c6a760243bf7d181`。后续仅文档同步不会改变真实部署 SHA。
 - 额外行动点透支、独立客户深度及2019年以后职业扩展为下一轮候选，不能当作正式已实现。
+
+
+## 2026-12-24 17:17 · 0.5.1 正式修订发布
+**0.5.1 正式版已上线（2026-12-24 17:17 北京时间）**：[开始游戏](https://nendors.github.io/GoSystemEngineer/?v=0.5.1)。发布提交 `f5709582a261ff59de0f2c183d4249dec77fd0b9`， [Actions 51553518856](https://github.com/nendors/GoSystemEngineer/actions/runs/51553518856) build/deploy success；线上 manifest、40/40 文件及 index SHA-256 `cebce48c8de7409cb48bea99bb6426f5abb8c3e98c308b2d7fb5a2d393346db3` 一致。错题取消固定计时，实际依次确认三步，正确题原3秒设置不变，原档和错题记录保留。22项门禁、真实手机分步及重载、0.5计时档迁移和0.4.3同源迁移/云修订/原档备份下载全部通过。下方0.5发布及60秒测试为历史，不再作为现行规则。
