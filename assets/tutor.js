@@ -14,7 +14,10 @@ function teaching(c,q,answer){
  else{detailed.push("正确结论："+expected.map(label).join("；")+"。");detailed.push(...steps);if(q.kind==="multi"){detailed.push("逐项回看：必须同时包含 "+expected.length+" 项已满足题意的条件；没有依据的额外项不能选。");}else detailed.push("错误结论「"+label(answer)+"」应当放回题干约束检验，而不是仅依据关键词记答案。");}
  // Individually authored worked steps take precedence on advanced variants.
  const authored=q.tutor||{},list=x=>Array.isArray(x)?x.filter(v=>typeof v==="string"&&v.trim()):[];
- return {topic:topic?.title||c.name,read:[...read,...list(authored.read)],mistake:[...mistake,...list(authored.misconceptions)],principleTitle:related?.title||topic?.title||c.name,principle:list(authored.principle).length?list(authored.principle):ranked.length?ranked:steps,solution:list(authored.steps).length?[...list(authored.steps),...detailed]:detailed,answer:expected.map(label).join("；")}
+ const authoredSteps=list(authored.steps);
+ // Authored explanation already joins these steps. Do not read the same board twice.
+ const solution=authoredSteps.length?(q.kind==="number"?[...authoredSteps,detailed.at(-1)]:[detailed[0],...authoredSteps,detailed.at(-1)]):detailed;
+ return {topic:topic?.title||c.name,read:[...read,...list(authored.read)],mistake:[...mistake,...list(authored.misconceptions)],principleTitle:related?.title||topic?.title||c.name,principle:list(authored.principle).length?list(authored.principle):ranked.length?ranked:steps,solution,answer:expected.map(label).join("；")}
 }
 return{teaching};
 });
