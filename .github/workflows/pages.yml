@@ -3,6 +3,7 @@ name: Validate game and deploy GitHub Pages
 on:
   push:
     branches: [main, develop]
+    paths-ignore: ['**.md']
   workflow_dispatch:
 
 permissions:
