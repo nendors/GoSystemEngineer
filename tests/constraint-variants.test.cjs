@@ -166,3 +166,29 @@ for(const [id,expected] of Object.entries(semester7Part2)){
  for(const f of new Set(v.map(q=>q.family))){const a=c.exam.filter(q=>q.family===f);assert.equal(a.filter(q=>q.variantTier==="foundation").length,4);assert.equal(a.filter(q=>q.variantTier==="constraint").length,4)}
 }
 console.log("PASS: reliability and virtual deployment 14 families, 56 verified constraints; semester 7 complete");
+const semester8Part1={
+ thesisreq:[72.5,300,300/7,25,200/3,3.2,36,15,345,190,69,368,7,1,52,700/180,17,22,4,20,15,11,5,12,11,11,9,4500/56],
+ thesisdesign:[60,70,16,12,2484,1212,884,5760,703,215,40,70,92,874,162,589,200,49,210,62,28.6,11.1,0,-20,5,4.8,4,50]
+};
+for(const [id,expected] of Object.entries(semester8Part1)){
+ const c=C.courses.find(c=>c.id===id),v=c.exam.filter(q=>q.variantTier==="constraint");
+ assert.equal(v.length,expected.length);assert.equal(c.legacyExam.length,expected.length);
+ for(let i=0;i<v.length;i++){const q=v[i];assert.ok(Math.abs(q.correct-expected[i])<1e-9,q.id);assert.ok(q.tutor.steps.length>=3);assert.ok(E.questionById(c,q.supersedes))}
+ for(const f of new Set(v.map(q=>q.family))){const a=c.exam.filter(q=>q.family===f);assert.equal(a.filter(q=>q.variantTier==="foundation").length,4);assert.equal(a.filter(q=>q.variantTier==="constraint").length,4)}
+}
+console.log("PASS: capstone problem, workflow, planning, contract, schema and quality design fourteen families");
+const semester8Part2={
+ thesistest:[9700/102,80,4,100,55,3,7600/83,18,2,19,9,19,5,14,30,1,59,278,92,15,85,45,30,40,12,98,118600/1200,4],
+ defense:[3000,420,900,2000,15,20,10/7,36,13,9,8,9,160,240,370,195,21,9,8,1000/54,11,13,1300/30,4]
+};
+for(const [id,expected] of Object.entries(semester8Part2)){
+ const c=C.courses.find(c=>c.id===id),v=c.exam.filter(q=>q.variantTier==="constraint");
+ assert.equal(v.length,expected.length);assert.equal(c.legacyExam.length,expected.length);
+ for(let i=0;i<v.length;i++){const q=v[i];assert.ok(Math.abs(q.correct-expected[i])<1e-9,q.id);assert.ok(q.tutor.steps.length>=3);assert.ok(E.questionById(c,q.supersedes));assert.ok(!c.exam.some(x=>x.id===q.supersedes))}
+ for(const f of new Set(v.map(q=>q.family))){const a=c.exam.filter(q=>q.family===f);assert.equal(a.filter(q=>q.variantTier==="foundation").length,4);assert.equal(a.filter(q=>q.variantTier==="constraint").length,4)}
+}
+const allFamilies=new Map();let archiveCount=0;
+for(const course of C.courses){archiveCount+=course.legacyExam?.length||0;for(const q of course.exam)if(q.family){if(!allFamilies.has(q.family))allFamilies.set(q.family,[]);allFamilies.get(q.family).push(q)}}
+assert.equal(allFamilies.size,261);assert.equal(archiveCount,1044);
+for(const [family,qs] of allFamilies){assert.equal(qs.length,8,family);assert.equal(qs.filter(q=>q.variantTier==="foundation").length,4,family);assert.equal(qs.filter(q=>q.variantTier==="constraint").length,4,family);assert.equal(new Set(qs.map(q=>q.prompt)).size,8,family);assert.ok(qs.filter(q=>q.variantTier==="constraint").every(q=>q.id.endsWith("-v2")&&q.tutor.steps.length>=3),family)}
+console.log("PASS: all eight semesters, all 261 numeric families with four foundation + four actual constraints; 1044 historical IDs retained, 3420 active questions");
