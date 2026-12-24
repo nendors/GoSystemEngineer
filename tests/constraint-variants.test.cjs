@@ -13,3 +13,15 @@ assert.equal(cv.length,cExpected.length);assert.equal(coding.legacyExam.length,2
 for(let i=0;i<cv.length;i++){const q=cv[i];assert.ok(Math.abs(q.correct-cExpected[i])<1e-9,q.id);assert.ok(q.tutor.steps.length>=3);assert.ok(E.questionById(coding,q.supersedes));}
 for(const f of new Set(cv.map(q=>q.family))){const variants=coding.exam.filter(q=>q.family===f);assert.equal(variants.filter(q=>q.variantTier==="foundation").length,4);assert.equal(variants.filter(q=>q.variantTier==="constraint").length,4)}
 console.log("PASS: six C families, 24 independently verified operator/loop/constraint variants");
+const logic=C.courses.find(c=>c.id==="logic"),lv=logic.exam.filter(q=>q.variantTier==="constraint"),lExpected=[64,128,768,1022,32,240,192,31,64,7,35,91,16,8,1,16,3,54,5,60,29,166,712,222,31,3,2,512];
+assert.equal(lv.length,lExpected.length);assert.equal(logic.legacyExam.length,28);
+for(let i=0;i<lv.length;i++){const q=lv[i];assert.equal(q.correct,lExpected[i],q.id);assert.ok(q.tutor.steps.length>=3);assert.ok(E.questionById(logic,q.supersedes))}
+console.log("PASS: seven Boolean/bitmask/coverage families; 28 independently verified constraint variants");
+const arrays=C.courses.find(c=>c.id==="arrays"),av=arrays.exam.filter(q=>q.variantTier==="constraint"),aExpected=[8268,9031,12180,28,44,168,104,191,16,72,2,440,21,8,11,14,6,17,0,8,100,992,741,1024,7,3,8,0,4,8,6,8];
+assert.equal(av.length,aExpected.length);assert.equal(arrays.legacyExam.length,32);
+for(let i=0;i<av.length;i++){const q=av[i];assert.equal(q.correct,aExpected[i],q.id);assert.ok(q.tutor.steps.length>=3);assert.ok(E.questionById(arrays,q.supersedes))}
+console.log("PASS: eight array families, 32 independently verified bounds/stride/atomic batch constraint variants");
+const functions=C.courses.find(c=>c.id==="functions"),fv=functions.exam.filter(q=>q.variantTier==="constraint"),fExpected=[104,56,1071,121,13,7,7,30,5,10,120,10,8,40,207,35,90/140*100,85.5,118/150*100,92,18,5,10,8];
+assert.equal(fv.length,fExpected.length);assert.equal(functions.legacyExam.length,24);
+for(let i=0;i<fv.length;i++){const q=fv[i];assert.ok(Math.abs(q.correct-fExpected[i])<1e-9,q.id);assert.ok(q.tutor.steps.length>=3);assert.ok(E.questionById(functions,q.supersedes))}
+console.log("PASS: six function/contract/coverage families, 24 independently verified advanced variants");
