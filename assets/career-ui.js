@@ -42,15 +42,16 @@ function create({button,setScreen,$,top}){let tab="week",page=0,sub="default",ev
   if(!t.currentUnlocked){setScreen("2014 · 等待开工",card(s,t)+'<p class="muted">大学每天最多一年；职业阶段每个现实日最多完成一个游戏月。测试版可使用上方日期控件。</p>'+btn("返回大学档案","campus"));return}
   if(s.weekClosed){setScreen("第 "+t.week+" 周 · 已结算",card(s,t)+'<div class="title-current"><strong>✓ 本周已结算</strong><small>'+safe(s.weekly?.result?.summary||"已保存验收记录")+'</small></div>'+btn("进入下一周","advance",undefined,t.available<1,"primary")+'<p class="muted">结算后可进入本月下一周；完成当月后等待北京时间零点，不能重复领奖。</p>');return}
   if(s.weekly?.completed){setScreen("第 "+t.week+" 周 · 验收成功",card(s,t)+'<div class="mobile-result"><h3 class="pass">✓ '+safe(s.weekly.result.title)+'</h3><p>'+safe(s.weekly.result.summary)+'</p><p>本周错误操作 '+s.weekly.mistakes+' 次；'+(s.weekly.optional?"额外服务已验收，到账 "+money(s.weekly.optional.receipt.income):"剩余行动可自主安排")+'</p></div><div class="mobile-action-grid">'+btn("提前结束本周","advance",undefined,false,"primary")+(s.weekly.optionalDone?"":btn("加做服务订单","optional",undefined,s.capacity<3||s.energy<30))+(!s.weekly.optionalDone?borrowButton(s):"")+btn("下周作息："+K.WORK_MODES[s.weekly.nextMode||"normal"].label,"work-setup")+'</div>');return}
-  const allTasks=K.availableTasks(s,now),tasks=allTasks.filter(x=>x.kind!=="service"&&x.kind!=="people"&&x.kind!=="market"),pageSize=innerWidth<=430?1:2;
+  const allTasks=K.availableTasks(s,now),tasks=allTasks.filter(x=>x.kind!=="service"&&x.kind!=="people"&&x.kind!=="market"),pageSize=innerWidth<=430||s.marketSignal&&s.offers.length?1:2;
   const pages=Math.max(1,Math.ceil(tasks.length/pageSize));const pag=pager("项目周任务",pages);
   const opts=tasks.slice(page*pageSize,page*pageSize+pageSize).map(x=>'<article class="title-card career-task-card"><div><b>'+safe(x.label)+'</b><small>'+safe(x.priority>=4?"优先处理":x.kind==="service"?"验收后模拟服务到账":"证据 · 选方案 · 复测")+'</small></div>'+btn("选择","start",x.kind+"|"+(x.projectId||""),false,"primary")+'</article>').join("");
   const marketFlag=s.marketSignal?'<div class="strategy-strip"><span>⚠ '+safe(s.marketSignal.title)+' · 第'+s.marketSignal.expires+'周</span>'+btn("预警详情","market-view")+'</div>':"";
   const offer=s.offers[0];const offerFlag=offer?'<div class="strategy-strip"><span>新合同：'+safe(s.offers.length+"个候选合同")+" · "+safe(offer.name)+'</span>'+btn("比较合同","contract",offer.id)+'</div>':"";
+  const notices=marketFlag&&offerFlag?'<div class="strategy-strip strategy-paired">'+btn("⚠ 预警 · 第"+s.marketSignal.expires+"周","market-view")+btn("合同机会 · "+s.offers.length+"个","contract",offer.id)+'</div>':marketFlag+offerFlag;
   const quick=btn("服务订单（验收到账）","start","service|",false,"primary")+(allTasks.some(x=>x.kind==="people")?btn("团队沟通事项","start","people|"):"");
   const bridge=s.cash<2500&&s.company.loan<16000&&!s.weekly.bridged?btn("有限周转","bridge"):"";
   const recover=(s.energy<50||s.capacity<2)&&!s.weekly.recoveries?btn("应急休整","recover"):"";
-  setScreen("第 "+t.week+" 周 · 经营决策",card(s,t)+marketFlag+offerFlag+pag+'<div class="title-grid">'+(opts||'<p class="muted">无待处理项目任务</p>')+'</div><div class="mobile-action-grid">'+quick+bridge+recover+borrowButton(s)+'</div>'+'<p class="muted">完成一项实际任务和验收后才能结周。优先处理合同阶段、到期债务及容量告警。</p>')
+  setScreen("第 "+t.week+" 周 · 经营决策",card(s,t)+notices+pag+'<div class="title-grid">'+(opts||'<p class="muted">无待处理项目任务</p>')+'</div><div class="mobile-action-grid">'+quick+bridge+recover+borrowButton(s)+'</div>'+'<p class="muted">完成一项实际任务和验收后才能结周。优先处理合同阶段、到期债务及容量告警。</p>')
  }
  function task(s){
   const t=s.task,st=t.steps[t.index],feedback=t.feedback;
