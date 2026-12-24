@@ -12,8 +12,9 @@ const assert=require("node:assert/strict"),path=require("node:path"),{pathToFile
   async function click(a,id){await action(a,id).click()}
   async function event(){if((await state()).event){await fit("event");await p.locator('button[data-action="event"]:not([disabled])').first().click()}}
   async function enough(min){let t=await state();while(t.energy<min||t.actions<1){await tab("week");if(t.actions<1)await click("act","remedial");else await click("act","rest");await event();t=await state()}}
-  await fit("week landing");await p.screenshot({path:"/tmp/gse-mobile-home-"+size.width+".png"});
+  await fit("week landing");await click("act","job");await fit("random job");assert.ok((await state()).lastActivity);await click("act","social");await fit("random social");await p.screenshot({path:"/tmp/gse-mobile-home-"+size.width+".png"});
   for(const tabId of ["courses","people","knowledge","logs","week"]){await tab(tabId);await fit(tabId)}
+  await tab("knowledge");assert.equal(await p.locator(".attribute").count(),6);await click("titles-open");await fit("title list");await click("title-page",1);await fit("title page2");await click("growth-back");await click("knowledge-open");await fit("knowledge atlas");await click("growth-back");await tab("week");
   for(const [i,c] of C.courses.entries()){
    await event();await enough(10);await tab("week");await click("open-current");await fit("course "+i);await click("lesson",c.id);
    for(let j=0;j<c.lesson.length;j++){await fit("lesson "+c.id+" "+j);if(j<c.lesson.length-1)await click("lesson-page",1)}
@@ -31,7 +32,7 @@ const assert=require("node:assert/strict"),path=require("node:path"),{pathToFile
     await click("practice-answer",step.correct);await fit("practice feedback "+step.id);await click("practice-next");
    }
    await fit("practice result "+c.id);await click("result-close");await event();
-   await tab("courses");await click("review",c.id);assert.deepEqual((await state()).active.questionIds,[c.exam[0].id]);await click("exam-answer",c.exam[0].correct);await click("exam-next");await click("result-close");assert.ok(await action("review",c.id).isDisabled());
+   await tab("week");await click("advance-week");assert.equal((await state()).weekClosed,true);assert.ok(await action("advance-week").isDisabled());await fit("early close");await tab("courses");await click("review",c.id);assert.deepEqual((await state()).active.questionIds,[c.exam[0].id]);await click("exam-answer",c.exam[0].correct);await click("exam-next");await click("result-close");assert.ok(await action("review",c.id).isDisabled());
    await tab("week");await p.locator("#testDay").click();await click("advance-week");await fit("next week");
   }
   assert.equal((await state()).calendar.week,7);assert.ok(await action("advance-week").isDisabled());assert.deepEqual(errors,[]);console.log(JSON.stringify({size,overflows}));await ctx.close();
