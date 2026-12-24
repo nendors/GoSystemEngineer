@@ -1,0 +1,9 @@
+const assert=require("node:assert/strict"),path=require("node:path"),{pathToFileURL}=require("node:url"),{chromium}=require("playwright");
+(async()=>{const b=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE||undefined,args:["--no-sandbox"]});try{for(const viewport of [{width:375,height:667},{width:390,height:844},{width:768,height:1024},{width:1280,height:800}]){
+ const p=await b.newPage({viewport}),errors=[];p.on("pageerror",e=>errors.push(e.message));await p.goto(pathToFileURL(path.resolve(__dirname,"../build/index.html")).href);await p.locator("#careerDemoBtn").click();
+ await p.evaluate(()=>{const s=JSON.parse(localStorage.getItem("gse-career-demo-v1"));s.career.capacity=1;s.career.energy=80;localStorage.setItem("gse-career-demo-v1",JSON.stringify(s))});await p.reload();
+ const screen=p.locator("#screen"),act=(a)=>p.locator('button[data-action="career-'+a+'"]'),state=()=>p.evaluate(()=>JSON.parse(localStorage.getItem("gse-career-demo-v1")).career);
+ async function fit(label){const d=await screen.evaluate(e=>({ch:e.clientHeight,sh:e.scrollHeight,cw:e.clientWidth,sw:e.scrollWidth}));assert.ok(d.sh<=d.ch+2&&d.sw<=d.cw+2,JSON.stringify({viewport,label,d}))}
+ assert.match(await act("borrow").innerText(),/精力−10.*下周−1.*风险\+5%/);await fit("week");await act("borrow").click();assert.equal((await state()).capacity,2);assert.equal((await state()).energy,70);assert.equal((await state()).weekly.capacityBorrowed,1);
+ await act("borrow").click();assert.equal((await state()).capacity,3);assert.equal((await state()).energy,60);assert.equal(await act("borrow").count(),0);await p.reload();assert.equal((await state()).weekly.capacityBorrowed,2);assert.deepEqual(errors,[]);console.log("PASS",viewport,"explicit borrowing cost, bounded clicks, reload, compact layout");await p.close();
+}}finally{await b.close()}})().catch(e=>{console.error(e);process.exit(1)});
