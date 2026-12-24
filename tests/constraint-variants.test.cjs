@@ -111,3 +111,14 @@ const sql=C.courses.find(c=>c.id==="sqlquery"),sqlExpected=[29,1000,15,71,241/3,
 assert.equal(sqlVariants.length,sqlExpected.length);assert.equal(sql.legacyExam.length,sqlExpected.length);
 for(let i=0;i<sqlVariants.length;i++){const q=sqlVariants[i];assert.ok(Math.abs(q.correct-sqlExpected[i])<1e-9,q.id);assert.ok(q.tutor.steps.length>=3);assert.ok(E.questionById(sql,q.supersedes))}
 console.log("PASS: seven SQL aggregation, index cost and join/paging families; 28 verified constraints");
+const semester5Part2={
+ transaction:[26,86,30,6,1152,1120,16,960,44,160,41,60,38,102,54,6,135,200,180,60,48,30,28,1],
+ httpweb:[1620,1380,100,40,3200/780,2500/350,3,24,20,35,40,26,500,760,360,0,58,80,240,115,182,4200,790,3,240,330,450,400/7]
+};
+for(const [id,expected] of Object.entries(semester5Part2)){
+ const c=C.courses.find(c=>c.id===id),v=c.exam.filter(q=>q.variantTier==="constraint");
+ assert.equal(v.length,expected.length);assert.equal(c.legacyExam.length,expected.length);
+ for(let i=0;i<v.length;i++){const q=v[i];assert.ok(Math.abs(q.correct-expected[i])<1e-9,q.id);assert.ok(q.tutor.steps.length>=3);assert.ok(E.questionById(c,q.supersedes));assert.ok(!c.exam.some(x=>x.id===q.supersedes))}
+ for(const f of new Set(v.map(q=>q.family))){const a=c.exam.filter(q=>q.family===f);assert.equal(a.filter(q=>q.variantTier==="foundation").length,4);assert.equal(a.filter(q=>q.variantTier==="constraint").length,4)}
+}
+console.log("PASS: transaction and HTTP 13 families with 52 independent constraints; semester 5 complete");
