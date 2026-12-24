@@ -16,7 +16,7 @@ assert.throws(()=>E.finish(s,C));
 assert.throws(()=>E.learn(s,C,C.courses[1].id));
 assert.throws(()=>E.advanceWeek(s,C,start));
 for(const [i,c] of C.courses.entries()){timeIf(s);restIf(s,10);E.learn(s,C,c.id);clear(s);assert.ok(s.courseStates[c.id].learned);
-assert.equal(doExam(s,c,true),75);assert.equal(doPractice(s,c,true),80);assert.equal(E.progress(s.courseStates[c.id],C.semester).total,77);assert.ok(E.progress(s.courseStates[c.id],C.semester).passed);if(i===0)assert.throws(()=>E.advanceWeek(s,C,start));E.advanceWeek(s,C,start+(i+1)*DAY);assert.equal(s.actions,6)}
+assert.equal(doExam(s,c,true),90);assert.equal(doPractice(s,c,true),80);assert.equal(E.progress(s.courseStates[c.id],C.semester).total,86);assert.ok(E.progress(s.courseStates[c.id],C.semester).passed);if(i===0)assert.throws(()=>E.advanceWeek(s,C,start));E.advanceWeek(s,C,start+(i+1)*DAY);assert.equal(s.actions,6)}
 assert.equal(s.calendar.week,4);assert.equal(s.finished,false);assert.throws(()=>E.advanceWeek(s,C,start+20*DAY),/尚未制作/);assert.throws(()=>E.finish(s,C));
 assert.deepEqual(E.restore(JSON.stringify(s),C),s);assert.equal(E.restore("nonsense",C),null);assert.equal(E.restore('{"version":999}',C),null);
 let a=E.create(C,"randomseed"),b=E.create(C,"randomseed");E.learn(a,C,"hardware");E.learn(b,C,"hardware");E.startExam(a,C,"hardware");E.startExam(b,C,"hardware");assert.deepEqual(a.active.orders,b.active.orders);
@@ -29,11 +29,25 @@ assert.equal(E.timeStatus(s,complete,start+30*DAY).available,27);
 for(let i=4;i<26;i++)E.advanceWeek(s,complete,start+30*DAY);
 assert.equal(s.calendar.week,26);assert.equal(E.timeStatus(s,complete,start).rollback,true);
 assert.ok(E.finish(s,complete,start).courses.every(c=>c.passed));assert.ok(s.finished);
-const legacy={...s,version:1};delete legacy.calendar;delete legacy.weekHistory;delete legacy.weekActionBudget;delete legacy.legacyResumed;
-const old=E.restore(legacy,C,start);assert.equal(old.version,2);assert.equal(old.calendar.week,1);assert.equal(old.finished,true);assert.deepEqual(old.courseStates,s.courseStates);assert.equal(old.cash,s.cash);assert.equal(legacy.version,1);
+const legacy={...s,version:1};delete legacy.calendar;delete legacy.weekHistory;delete legacy.weekActionBudget;delete legacy.legacyResumed;delete legacy.knowledge;delete legacy.people;delete legacy.campusEvents;delete legacy.weekStartUsed;delete legacy.recoveryMode;
+const old=E.restore(legacy,C,start);assert.equal(old.version,3);assert.equal(old.calendar.week,1);assert.equal(old.finished,true);assert.deepEqual(old.courseStates,s.courseStates);assert.equal(old.cash,s.cash);assert.equal(legacy.version,1);
 E.resumeLegacy(old);assert.equal(old.finished,false);assert.ok(old.legacyCompleted);assert.ok(old.legacyResumed);assert.deepEqual(old.courseStates,s.courseStates);
 const Cal=require("../assets/calendar.js");const z=Cal.create(start-1);assert.equal(Cal.status(z,start-1).available,0);assert.equal(Cal.status(z,start).available,1);Cal.observe(z,start+5*DAY);assert.equal(Cal.status(z,start-1).available,6);assert.ok(Cal.status(z,start-1).rollback);assert.equal(Cal.status({...z,week:53,maxDay:z.startDay+52},start).year,2011);
 assert.equal(E.restore({...old,calendar:{...old.calendar,week:99}},C,start),null);
 console.log("PASS: UTC+8 midnight, offline backlog, rollback, week/term boundary, blocked unbuilt content, legacy migration and finish preservation.");
 
 const extended={...C,courses:[...C.courses,{id:"new-course"}]};const migrated=E.restore(old,extended,start);assert.deepEqual(migrated.courseStates.hardware,old.courseStates.hardware);assert.equal(migrated.courseStates["new-course"].learned,false);assert.equal(old.courseStates["new-course"],undefined);
+
+// Knowledge evidence, spaced review, social consequences and remediation boundaries.
+const room=E.create(C,"fixed-social","name",start),room2=E.create(C,"fixed-social","name",start);
+assert.deepEqual(room.people,room2.people);E.act(room,C,"social");assert.equal(room.people.roommate.trust,2);
+const h=C.courses[0];E.learn(room,C,h.id);assert.equal(E.knowledgeStatus(room,h.topics[0]).label,"已阅读·待验证");assert.equal(E.reviewQueue(room,h).length,0);
+E.startExam(room,C,h.id);for(let i=0;i<h.exam.length;i++){const q=h.exam[i];E.answerExam(room,C,i===0?q.options.find(o=>o.id!==q.correct).id:q.correct);E.advanceExam(room,C)}E.dismissResult(room,C);if(room.event){const ev=C.events.find(e=>e.id===room.event);const ch=ev.choices.find(c=>c.person&&room.energy+(c.energy||0)>=0&&room.cash+(c.cash||0)>=0)||ev.choices.at(-1);const oldTrust=ch.person?room.people[ch.person].trust:null;E.chooseEvent(room,C,ch.id);assert.ok(room.campusEvents.length===1);if(ch.person)assert.ok(room.people[ch.person].trust>=oldTrust)}
+assert.ok(E.reviewQueue(room,h).some(q=>q.id==="h1"));const grade=room.courseStates.hardware.theory;E.startReview(room,C,h.id);
+for(const id of room.active.questionIds){E.answerExam(room,C,h.exam.find(q=>q.id===id).correct);E.advanceExam(room,C)}
+assert.equal(room.active.kind,"review");assert.equal(room.courseStates.hardware.theory,grade);E.dismissResult(room,C);clear(room);assert.ok(!E.reviewQueue(room,h).some(q=>q.id==="h1"));
+restIf(room,12);timeIf(room);assert.equal(doPractice(room,h),100);assert.equal(E.knowledgeStatus(room,h.topics.find(t=>t.id==="hw.compat")).label,"能够应用");
+assert.deepEqual(E.restore(JSON.stringify(room),C),room);
+const r=E.create(C,"remedy-test","name",start);r.actions=0;E.act(r,C,"remedial");assert.throws(()=>E.act(r,C,"job"));assert.throws(()=>E.act(r,C,"social"));assert.equal(r.recoveryMode,true);
+for(const c of C.courses){assert.equal(c.exam.length,10);for(const q of c.exam)assert.ok(c.topics.some(t=>t.id===q.topic&&t.questions.includes(q.id)));for(const st of c.practice.steps)assert.ok(c.topics.some(t=>t.id===st.topic&&t.steps.includes(st.id)));for(const t of c.topics)assert.ok(t.requires.every(id=>c.topics.some(x=>x.id===id)))}
+console.log("PASS: deterministic people, trust and event effects, topic links, evidence-based mastery, review without changing grades, recovery-only actions.");

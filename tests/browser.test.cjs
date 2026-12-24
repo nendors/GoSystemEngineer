@@ -27,7 +27,7 @@ try {
       assert.ok(await p.locator(".feedback").isVisible());
       await click("exam-next");
    }
-   assert.equal((await state()).active.score,75);await click("result-close");await event();await restoreEnergy(12);await click("practice",c.id);
+   assert.equal((await state()).active.score,90);await click("result-close");await event();await restoreEnergy(12);await click("practice",c.id);
    for(const [i,t] of c.practice.steps.entries()){
       if(i===0){const wrong=t.options.find(o=>o.id!==t.correct);await click("practice-answer",wrong.id);
         assert.match(await p.locator(".feedback").innerText(),/未达目标/);
@@ -36,6 +36,8 @@ try {
       await click("practice-answer",t.correct);await click("practice-next");
    }
    assert.equal((await state()).active.score,80);await click("result-close");await event();
+ assert.ok(await p.getByText("知识图鉴",{exact:true}).isVisible());assert.ok(await p.getByText("校园关系",{exact:true}).isVisible());
+ if(week===0){const before=(await state()).courseStates[c.id].theory;await click("review",c.id);const qid=(await state()).active.questionIds[0];await click("exam-answer",c.exam.find(q=>q.id===qid).correct);await click("exam-next");await click("result-close");assert.equal((await state()).courseStates[c.id].theory,before);}
  if(week===0)assert.ok(await p.locator('button[data-action="advance-week"]').isDisabled());
  await p.clock.fastForward(86400000);await p.reload();await click("advance-week");assert.equal((await state()).calendar.week,week+2);
  }

@@ -50,16 +50,65 @@ step("c-p2","修复条件","需要改动 if 语句，及格规则不变。",[["a
 step("c-p3","回归测试","修复后测试输入 59、60、61。还需要什么？",[["a","一次正常输入即可，不测边界"],["b","重新运行边界样本，并测试全不及格、全及格"],["c","删掉测试，让老师看源代码"]],"b",{"a":"仍可能漏掉特殊输入。","b":"边界得到 2、全不及格得到 0、全及格得到 3，验收通过。","c":"源代码并不能代替运行验证。"})
 ]}}
 ];
-const events=[
-{id:"books",title:"二手教材摊",desc:"学长在宿舍楼下整理二手教材。买书可以省下复习所需的精力，也可以把钱留给后续实验。",choices:[{id:"buy",text:"买一套二手教材",cash:-80,energy:15,relationship:1,log:"买到了合适的二手书，恢复一些复习精力。"}, {id:"borrow",text:"和室友商量借阅",cash:0,energy:5,relationship:2,log:"室友愿意分享教材。"}]},
-{id:"club",title:"社团招新",desc:"计算机协会招募新生；认识同学或专注自己的课程都合理。",choices:[{id:"join",text:"加入交流小组",relationship:4,cash:-30,energy:5,log:"认识了几位同专业同学。"}, {id:"decline",text:"先把作息安排好",energy:12,log:"留出时间休息，准备下一门课程。"}]},
-{id:"canteen",title:"食堂周末临时帮忙",desc:"管理员问是否愿意帮忙登记库存，体验收入与精力的取舍。",choices:[{id:"job",text:"接受帮忙",cash:120,energy:-10,relationship:1,log:"赚到生活费，但有些累。"}, {id:"rest",text:"婉拒，回宿舍休息",energy:15,log:"今天把状态调整好了。"}]}
+// Stable knowledge IDs and explicit links: prerequisites are curricular, not hidden score gates.
+const topicSets=[
+ [["hw.roles","组件分工与数据路径",[],["h1","h3","h5","h6"],[]],["hw.capacity","容量与性能",["hw.roles"],["h2","h7","h8"],["h-p3"]],["hw.compat","兼容性与验收",["hw.roles","hw.capacity"],["h4","h9","h10"],["h-p1","h-p2"]]],
+ [["data.bits","位、字节与整数范围",[],["b2","b5","b6"],[]],["data.convert","进制转换",["data.bits"],["b1","b7","b8"],[]],["data.size","数据量与传输率",["data.bits"],["b3","b9"],["b-p2"]],["data.identity","标识符与完整性",[],["b4","b10"],["b-p1","b-p3"]]],
+ [["code.values","变量与整数运算",[],["c1","c2","c5","c6"],[]],["code.branch","条件与边界",["code.values"],["c3","c7"],["c-p1","c-p2"]],["code.loop","循环累加",["code.values"],["c4","c8"],[]],["code.test","复现与回归验证",["code.branch"],["c9","c10"],["c-p3"]]]
 ];
+const extra=[
+ [
+ q("h5","编辑器打开一份存在硬盘上的文本，未保存的修改通常首先位于哪里？",[["a","RAM"],["b","显示器"],["c","电源"],["d","网线"]],"a","程序运行中的普通工作数据位于内存；保存时才写回持久存储。"),
+ q("h6","输入设备的例子是哪一个？",[["a","显示器"],["b","键盘"],["c","硬盘"],["d","电源"]],"b","键盘把用户输入送往计算机；显示器输出信息。"),
+ q("h7","内存总容量 4 GiB，工作集仅约 1 GiB 且无分页，换成 8 GiB 能否保证 CPU 密集计算提速一倍？",[["a","一定翻倍"],["b","一定变慢"],["c","不能保证，先测 CPU 和等待情况"],["d","内存与 CPU 完全无关系"]],"c","容量并非 CPU 指令吞吐量；原内存充足时，加容量不必然提高计算速度。"),
+ q("h8","一条 512 MiB 内存和一条 1536 MiB 内存，按容量相加是多少 GiB？",[["a","1"],["b","1.5"],["c","2"],["d","4"]],"c","512+1536=2048 MiB，除以1024 得2 GiB。这里只考容量，真实兼容性须另查。"),
+ q("h9","实验主板共两个插槽，各最多 2 GiB，总计最多 4 GiB。下列哪种单条容量不符合限制？",[["a","512 MiB"],["b","1 GiB"],["c","2 GiB"],["d","4 GiB"]],"d","单条上限为2 GiB，4 GiB 超限，即使未超过总上限。"),
+ q("h10","维修后 BIOS 显示符合目标的内存容量，但没有记录测试。哪项最合理？",[["a","记录配置、自检结果并检查系统识别"],["b","直接保证所有程序速度翻倍"],["c","只保存报价"],["d","删除测试记录"]],"a","验收应该保存实际证据；自检容量正确不代表所有程序性能翻倍。")
+ ],
+ [
+ q("b5","24 bit 等于多少 byte？",[["a","2"],["b","3"],["c","24"],["d","192"]],"b","每个字节8位，24 ÷ 8 = 3。"),
+ q("b6","4 位无符号整数一共能表示多少个不同值？",[["a","4"],["b","8"],["c","15"],["d","16"]],"d","共有2⁴=16个值，从0到15。"),
+ q("b7","二进制 1100₂ 对应十进制多少？",[["a","6"],["b","10"],["c","12"],["d","14"]],"c","8+4+0+0=12。"),
+ q("b8","十六进制 0x1A 的十进制值是多少？（A=10）",[["a","11"],["b","16"],["c","26"],["d","110"]],"c","1×16+10=26。"),
+ q("b9","800 条每条 40 B 的模拟记录需要多少裸数据容量？",[["a","3200 B"],["b","32000 B"],["c","320000 B"],["d","840 B"]],"b","800×40=32000 B。不计文件头和索引。"),
+ q("b10","A 表编号 X03 与 B 表编号 X03 属于不同人，怎样核验合并后的身份？",[["a","仅按 X03 去重"],["b","仅按姓名"],["c","分别检查来源与原始编号是否均保留"],["d","改写为整数"]],"c","两条记录的来源不同，应验证组合标识，不能把相同文本号码当作同一人。")
+ ],
+ [
+ q("c5","C 代码 int n=5; n=n*2; n=n-3; 最终 n 是多少？",[["a","2"],["b","7"],["c","10"],["d","13"]],"b","先得到10，再减3。"),
+ q("c6","C 中 int a=9/4; 的结果是多少？（正整数）",[["a","2"],["b","2.25"],["c","3"],["d","4"]],"a","正整数除法截去小数部分，结果2。"),
+ q("c7","规定年龄恰好18也符合条件。哪一个 C 表达式正确？",[["a","age > 18"],["b","age == 18"],["c","age >= 18"],["d","age < 18"]],"c","大于等于包含边界18，并且允许更大的值。"),
+ q("c8","int s=0; for(int i=2;i<=4;i++) s+=i; 执行后 s 是多少？",[["a","6"],["b","7"],["c","9"],["d","10"]],"c","循环依次累加2、3、4，共9。"),
+ q("c9","程序本应统计60及以上成绩，目前输入60时输出0。最先做什么？",[["a","直接修改测试数据"],["b","记录可复现输入与期望输出，再查判断条件"],["c","重装电脑"],["d","删除错误提示"]],"b","最小可复现样例与预期有助于定位边界问题。"),
+ q("c10","修复及格判断后，测试哪些数据能覆盖关键边界？",[["a","只测90"],["b","只测0"],["c","59、60、61，另测全及格和全不及格"],["d","只检查是否能编译"]],"c","边界前、中、后和集合极端情况能发现常见遗漏。")
+ ]
+];
+for(const [i,c] of courses.entries()){
+ c.exam.push(...extra[i]);
+ c.topics=topicSets[i].map(([id,title,requires,questions,steps])=>({id,title,requires,questions,steps,course:c.id}));
+ for(const t of c.topics){for(const id of t.questions)c.exam.find(q=>q.id===id).topic=t.id;for(const id of t.steps)c.practice.steps.find(p=>p.id===id).topic=t.id}
+}
+const events=[
+{id:"books",maxWeek:2,title:"二手教材摊",desc:"学长在宿舍楼下整理二手教材。买书可以省下复习所需的精力，也可以把钱留给后续实验。",choices:[{id:"buy",person:"roommate",trust:2,text:"买一套二手教材",cash:-80,energy:15,relationship:1,log:"买到了合适的二手书，恢复一些复习精力。"}, {id:"borrow",person:"roommate",trust:3,text:"和室友商量借阅",cash:0,energy:5,relationship:2,log:"室友愿意分享教材。"}]},
+{id:"club",minWeek:2,title:"社团招新",desc:"计算机协会招募新生；认识同学或专注自己的课程都合理。",choices:[{id:"join",person:"senior",trust:4,text:"加入交流小组",relationship:4,cash:-30,energy:5,log:"认识了几位同专业同学。"}, {id:"decline",person:"senior",trust:1,text:"先把作息安排好",energy:12,log:"留出时间休息，准备下一门课程。"}]},
+{id:"canteen",minWeek:2,title:"食堂周末临时帮忙",desc:"管理员问是否愿意帮忙登记库存，体验收入与精力的取舍。",choices:[{id:"job",text:"接受帮忙",cash:120,energy:-10,relationship:1,log:"赚到生活费，但有些累。"}, {id:"rest",text:"婉拒，回宿舍休息",energy:15,log:"今天把状态调整好了。"}]}
+ ,
+{id:"lab-check",title:"实验室值日：内存少了一半",desc:"实验指导老师请你协助排查一台虚构教学机。目标4 GiB，BIOS只显示2 GiB；不能在通电时动硬件。",maxWeek:1,learned:"hardware",choices:[
+ {id:"inspect",text:"按手册断电检查内存安装并复测",person:"mentor",trust:4,energy:-8,relationship:2,log:"复测显示4 GiB；导师记住了你的规范排查。"},
+ {id:"ask",text:"向实验指导老师请教并共同记录",person:"mentor",trust:2,energy:-3,relationship:1,log:"导师演示了安全检查并让你记录证据。"},
+ {id:"skip",text:"先完成自己的作业，暂不接任务",energy:0,log:"本次机会让给了其他同学。"}]},
+{id:"shared-notes",title:"室友邀请你一起整理复习笔记",desc:"室友记得你们之前的交流，想用自己的笔记换你的数据表示复习方法。",minWeek:2,trust:{id:"roommate",min:2},choices:[
+ {id:"share",text:"共同整理笔记",person:"roommate",trust:3,energy:-6,relationship:2,log:"双方核对笔记，室友更信任你。"},
+ {id:"later",text:"先休息，约下次再讨论",person:"roommate",trust:0,energy:6,log:"室友理解你现在需要休息。"}]},
+{id:"club-project",title:"协会小项目邀请",desc:"学长正在准备一个虚构社团成绩统计工具。边界测试尚未通过，邀请你来看看。",minWeek:3,learned:"coding",trust:{id:"senior",min:3},choices:[
+ {id:"test",text:"先提供59、60、61边界测试，核对需求",person:"senior",trust:4,energy:-8,relationship:3,log:"学长认可你的测试方法，记下未来合作意向。"},
+ {id:"defer",text:"谢绝，先确保自己的课程完成",person:"senior",trust:0,log:"你留出了时间准备期末学习。"}]}
+];
+const eras=[{year:2010,title:"2010 · 校园机房",description:"以当时常见的台式机、磁盘、内存和本地 C 编译实验为背景。先理解单机原理，不提前使用未来的云原生或生成式 AI。"}];
 // Explicit coverage: absence means unfinished content, not a free week.
 const weeks=[
  {week:1,title:"新生报到 · 认识计算机",required:["hardware"]},
  {week:2,title:"机房初体验 · 数据表示",required:[courses[1].id]},
  {week:3,title:"我的第一个程序",required:[courses[2].id]}
 ];
-return{courses,events,weeks,semester:{year:2010,label:"大一上学期",id:"2010-1",actions:6,pass:60,practicalPass:60}};
+return{courses,events,weeks,eras,semester:{year:2010,label:"大一上学期",id:"2010-1",actions:6,pass:60,practicalPass:60}};
 });
