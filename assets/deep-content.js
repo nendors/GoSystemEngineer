@@ -5,6 +5,96 @@
 // remains inspectable and every variant has an explicit calculation and stable ID.
 const challenge=(prompt,correct,steps,misconceptions=[])=>({prompt,correct,explanation:steps.join("；"),tutor:{steps,misconceptions}});
 const advanced={
+ "process.states-util":[
+ (total,busy)=>challenge(`单核CPU窗口${total}ms，忙${busy}ms，其中忙时间的20%为上下文切换开销。实际业务执行占整个窗口百分之多少？`,80*busy/total,[`业务忙时间为${busy*.8}ms`,`窗口总时长${total}ms不变`,`有效利用率=${80*busy/total}%`],["CPU忙不一定全是有效业务处理。"]),
+ (total,busy)=>challenge(`单核窗口${total}ms，忙${busy}ms。优化将忙时间减去200ms，任务规模相同且观察窗口不变。新CPU空闲比例百分之多少？`,100*(total-busy+200)/total,[`新忙时间=${busy-200}ms`,`新空闲时间=${total-busy+200}ms`,`占比=${100*(total-busy+200)/total}%`],["空闲率是忙率补集，不能把旧忙时间作分母。"]),
+ (total,busy)=>challenge(`两核同时测${total}ms：核0忙${busy}ms，核1只忙${total/2}ms。整体CPU忙时间占两个核可用时间的百分之多少？`,100*(busy+total/2)/(2*total),[`可用总核时间=${2*total}核·ms`,`忙核时间=${busy+total/2}`,`整体=${100*(busy+total/2)/(2*total)}%`],["多核系统用总核时间归一，不能简单用单核窗口作分母。"]),
+ (total,busy)=>challenge(`单核窗口${total}ms忙${busy}ms。另有同一负载连续测500ms，其中100ms忙。两个窗口合并的CPU忙率百分之多少？`,100*(busy+100)/(total+500),[`总忙时间=${busy+100}ms`,`总窗口=${total+500}ms`,`合并=${100*(busy+100)/(total+500)}%`],["窗口长短不同不能无权平均。"])
+ ],
+ "process.states-overhead":[
+ (n,s)=>challenge(`原发生${n}次上下文切换，每次${s}µs；新调度策略切换次数减少20%，每次成本不变。节省时间多少µs？（本题次数可整除5）`,n*s/5,[`少切换${n/5}次`,`单次${s}µs`,`节省=${n*s/5}µs`],["减少开销时间不等于任务本身的CPU时间同比减少。"]),
+ (n,s)=>challenge(`调度模型切换${n}次，单次${s}µs；其中3次额外发生页表重建，各增加20µs。切换总耗时多少µs？`,n*s+60,[`常规切换=${n*s}µs`,"额外事件3×20=60µs",`总=${n*s+60}µs`],["额外事件应在原固定开销之上增加。"]),
+ (n,s)=>challenge(`切换${n}次各${s}µs，应用有效执行1ms，二者串行无重叠。切换时间占总阶段百分之多少？`,100*n*s/(1000+n*s),[`1ms=1000µs`,`切换总时间=${n*s}µs`,`比例=${100*n*s/(1000+n*s)}%`],["单位需统一，总阶段包含业务和切换。"]),
+ (n,s)=>challenge(`阶段要求切换总开销≤300µs，每次${s}µs；原${n}次，需要至少减少多少次切换（满足填0）？`,Math.max(0,n-Math.floor(300/s)),[`预算最多floor(300/${s})=${Math.floor(300/s)}次`,`原${n}次`,`至少减少${Math.max(0,n-Math.floor(300/s))}次`],["不能先四舍五入导致越过时间预算。"])
+ ],
+ "process.scheduling-fcfs":[
+ (a,b,c)=>challenge(`A,B,C同刻到达，FCFS按A,B,C，服务时间${a},${b},${c}ms；每相邻任务切换耗时1ms，首次开始无开销。C的开始时间？`,a+b+2,[`A完成t=${a}`,"A→B切换1ms",`B工作${b}ms再切换1ms，C开始=${a+b+2}`],["切换开销影响实际等待时间。"]),
+ (a,b,c)=>challenge(`A,B,C均t=0到达，服务需求${a},${b},${c}ms。改用非抢占SJF（相同长度按A,B,C），无切换开销。A等待多少ms？`,[b,c].filter(x=>x<a).reduce((x,y)=>x+y,0),["先按服务时间从短至长选任务",`比A更短的需求合计${[b,c].filter(x=>x<a).reduce((x,y)=>x+y,0)}ms`,"相同长度A优先，故等待只包含更短任务"],["SJF顺序不是输入顺序。"]),
+ (a,b,c)=>challenge(`A于t=0到达、耗时${a}ms；B和C同时于t=1ms到达，B先排队，耗时分别${b},${c}。FCFS不抢占，无切换开销。C从到达到开始等多久？`,a+b-1,[`A在t=${a}完成，B先运行`,`C开始t=${a+b}`,`减去C到达时刻1，等待${a+b-1}ms`],["等待时间从到达时刻而非0计。"]),
+ (a,b,c)=>challenge(`A,B,C同刻到达，FCFS按A,B,C，服务时间${a},${b},${c}ms，无切换开销。三任务平均周转时间多少ms？`,(3*a+2*b+c)/3,[`完成时刻分别${a}、${a+b}、${a+b+c}`,"均在0到达，完成时刻就是周转时间",`平均=${(3*a+2*b+c)/3}ms`],["平均等待与平均周转要区分。"])
+ ],
+ "process.scheduling-turn":[
+ (start,end,cpu)=>challenge(`任务在t=${start}ms到达、t=${end}ms完成，CPU服务${cpu}ms；另有题设明确的3ms I/O阻塞且不重叠。仅就绪队列等待时间多少ms？`,end-start-cpu-3,[`周转=${end-start}ms`,`CPU与I/O共${cpu+3}ms`,`就绪等待=${end-start-cpu-3}ms`],["阻塞状态时间不是就绪队列等待。"]),
+ (start,end,cpu)=>challenge(`任务到达t=${start}ms，完成t=${end}ms，服务需求${cpu}ms。新优化仅缩短排队等待的一半，其他时间不变、无I/O。新完成时刻是多少ms？`,start+cpu+(end-start-cpu)/2,[`原等待=${end-start-cpu}ms`,`新等待=${(end-start-cpu)/2}ms`,`到达+服务+等待=${start+cpu+(end-start-cpu)/2}ms`],["减少一半等待不等于缩短一半周转。"]),
+ (start,end,cpu)=>challenge(`任务到达${start}ms、完成${end}ms，CPU服务${cpu}ms，无I/O。首次得到CPU的时刻是5ms，之后还有抢占。响应时间（从到达到首次运行）多少ms？`,5-start,[`到达时刻${start}ms`,"首次运行发生于5ms",`响应时间=5−${start}=${5-start}ms`],["后续被抢占影响总等待与周转，不影响首次响应时间。"]),
+ (start,end,cpu)=>challenge(`任务到达${start}ms、完成${end}ms、CPU服务${cpu}ms，无I/O。周转时间与服务时间的比值（带权周转时间），是多少？`,(end-start)/cpu,[`周转=${end-start}ms`,`服务=${cpu}ms`,`两者相除=${(end-start)/cpu}`],["带权周转是无量纲比值。"])
+ ],
+ "process.scheduling-rr":[
+ (a,b,q)=>{return challenge(`两任务A、B均t=0到达，A在前，需求${a},${b}ms，时间片${q}ms。A首次占用CPU后，如果尚未完成，B接着运行；CPU切换无开销。B首次响应延迟多少ms？`,Math.min(a,q),[`A首片最多${q}ms`,`实际运行min(${a},${q})=${Math.min(a,q)}ms`,`B紧接首次运行，响应延迟${Math.min(a,q)}ms`],["响应延迟不包含B后续等待。"])},
+ (a,b,q)=>{let z=[["A",a],["B",b]],t=0,f={},trace=[];while(z.length){let [id,left]=z.shift(),d=Math.min(q,left);t+=d;trace.push(id+":"+d);left-=d;if(left)z.push([id,left]);else f[id]=t}return challenge(`RR中A、B同时到达、A优先，需求${a},${b}ms，片长${q}ms。无开销。B完成时刻多少ms？`,f.B,[`逐段执行${trace.join("、")}`,`B最后一次执行结束=${f.B}ms`,"已完成任务不再入队"],["必须模拟每个任务剩余量，末片可短于时间片。"])},
+ (a,b,q)=>{let z=[["A",a],["B",b]],t=0,f={},trace=[];while(z.length){let [id,left]=z.shift(),d=Math.min(q,left);t+=d;trace.push(id+":"+d);left-=d;if(left)z.push([id,left]);else f[id]=t}return challenge(`RR中A、B同时到达、A先，需求${a},${b}ms，片长${q}ms，无开销。A累计就绪等待多少ms？`,f.A-a,[`执行顺序与片长：${trace.join("、")}`,`A周转=${f.A}ms，CPU实际${a}ms`,`等待=${f.A-a}ms`],["等待包括多个被抢占后重新入队的时间段。"])},
+ (a,b,q)=>{let z=[["A",a],["B",b]],t=0,last=null,switches=0,trace=[];while(z.length){let [id,left]=z.shift();if(last&&last!==id){t++;switches++}const d=Math.min(q,left);t+=d;trace.push(id+":"+d);last=id;left-=d;if(left)z.push([id,left])}return challenge(`两个RR任务A、B同时到达、A先，需求${a},${b}ms，片长${q}ms。仅由一个任务切换到另一任务需1ms（首次与同任务继续不收费）。全部完成时刻多少ms？`,t,[`执行片依次${trace.join("、")}`,`有效CPU服务合计${a+b}ms，任务间切换${switches}次`,`总至t=${t}ms`],["时间片耗尽不一定发生任务间切换。"])}
+ ],
+ "process.sync-lost":[
+ (start,rounds)=>challenge(`计数器初始${start}，两线程各自每轮执行一次加1，共${rounds}轮。每次操作改为真正原子递增。最终值？`,start+2*rounds,[`每轮有2个独立加1`,"原子读改写保证两次均生效",`最终=${start}+2×${rounds}=${start+2*rounds}`],["仅普通读写变量不能保证读改写整体原子性。"]),
+ (start,rounds)=>challenge(`初值${start}，每轮两线程各+1，共${rounds}轮。其中前3轮发生丢失更新（每轮只增加1），后续所有轮原子正确。最终值？`,start+2*rounds-3,["正常总增量2×轮数",`三轮各少1，丢失3次`,`最终=${start+2*rounds-3}`],["错误轮次和正常轮次分别计算。"]),
+ (start,rounds)=>challenge(`初值${start}，每轮两线程都先读同一旧值，一个线程写回旧值+2，随后另一个线程写回旧值+1，重复${rounds}轮。最终值？`,start+rounds,["最后写回覆盖前一个线程的+2","每轮最终实际仅增加1",`结果=${start+rounds}`],["最后写入顺序影响竞态结果，不能将所有加法直接相加。"]),
+ (start,rounds)=>challenge(`初值${start}，两线程每轮各+1，共${rounds}轮，每轮发生一次丢失更新。与正确原子结果相比，最终值少多少？`,rounds,[`正确结果=${start+2*rounds}`,`竞态结果=${start+rounds}`,`差为${rounds}`],["最终相差值是丢失次数，不是整个最终值。"])
+ ],
+ "process.sync-locktime":[
+ (n,hold,over)=>challenge(`${n}任务各持锁${hold}ms；原管理${over}ms，改用批处理后每5项共享一次管理开销（尾批也收一次），持锁工作仍逐项且串行。总时间？`,n*hold+Math.ceil(n/5)*over,[`持锁工作${n*hold}ms`,`批数=${Math.ceil(n/5)}，管理开销${Math.ceil(n/5)*over}ms`,`总=${n*hold+Math.ceil(n/5)*over}ms`],["批处理减少的是管理开销，不能减少必须执行的临界区工作。"]),
+ (n,hold,over)=>challenge(`${n}项任务，原每项持锁${hold}ms+管理${over}ms。将持锁工作中恰4ms的独立部分移到锁外，可完全并行执行且已完成（本题hold≥4）。只问串行临界通道的最短时间？`,n*(hold-4+over),[`每任务临界通道少4ms`,`单项串行${hold-4+over}ms`,`合计=${n*(hold-4+over)}ms`],["题目只统计串行关键路径，不能推断全部端到端时间。"]),
+ (n,hold,over)=>challenge(`${n}项独立任务可平均分给两个互不共享数据的互斥锁。每锁内严格串行，每任务${hold}ms+管理${over}ms，两锁可并行工作且均同时开始。最快全部完成多少ms？`,Math.ceil(n/2)*(hold+over),[`两个锁各处理${Math.floor(n/2)}或${Math.ceil(n/2)}项`,`单项串行${hold+over}ms`,`较慢一侧完成时刻=${Math.ceil(n/2)*(hold+over)}ms`],["只有数据确实可独立分片，锁分离才保证正确性。"]),
+ (n,hold,over)=>challenge(`单互斥锁每任务持锁${hold}ms+管理${over}ms。窗口50ms，当前仍有${n}项待处理，无新增且从空闲开始。窗口内最多完整处理多少项？`,Math.min(n,Math.floor(50/(hold+over))),[`单项需${hold+over}ms`,`50ms可处理floor(50/${hold+over})=${Math.floor(50/(hold+over))}项`,`不超过实际任务数量，结果${Math.min(n,Math.floor(50/(hold+over)))}`],["最后不足一项时间不能计为已完成。"])
+ ],
+ "memory.paging-offset":[
+ (p,v)=>challenge(`虚拟地址${v}，页大小${p}B。读取从该地址开始连续20字节，首字节偏移${v%p}。跨越多少个不同虚页？`,Math.floor((v+19)/p)-Math.floor(v/p)+1,[`起始页号${Math.floor(v/p)}`,`最后字节地址${v+19}，页号${Math.floor((v+19)/p)}`,`页数差+1=${Math.floor((v+19)/p)-Math.floor(v/p)+1}`],["读取20字节的最后地址是首地址+19。"]),
+ (p,v)=>challenge(`虚拟地址${v}，原页大小${p}B改为2倍，虚拟地址不变。新虚页号是多少？`,Math.floor(v/(2*p)),[`新页大小=${2*p}B`,`虚页号为整数除法floor(${v}/${2*p})`,`页号=${Math.floor(v/(2*p))}`],["页大小变化会改变页号及页内偏移的分界。"]),
+ (p,v)=>challenge(`虚拟地址${v}，页大小${p}B。不跨页最多能从此地址连续读多少字节（含首字节）？`,p-v%p,[`页内偏移=${v%p}`,`页内可读到偏移${p-1}`,`有效长度=${p-v%p}`],["从页内偏移0开始可读整一页。"]),
+ (p,v)=>challenge(`虚拟地址${v}，页大小${p}B。求该地址所属页起始虚拟地址。`,Math.floor(v/p)*p,[`虚页号=${Math.floor(v/p)}`,`页起始地址偏移为0`,`页号×页大小=${Math.floor(v/p)*p}`],["页起始地址不是页号本身。"])
+ ],
+ "memory.paging-physical":[
+ (p,frame,off)=>challenge(`页大小${p}B，当前物理页帧号${frame}，页内偏移${off}。页面被迁移至物理页帧${frame+2}且内容不变。新物理地址多少？`,(frame+2)*p+off,[`新的页帧号${frame+2}`,"同一逻辑字节的页内偏移不变",`物理地址=${(frame+2)*p+off}`],["虚拟地址不一定随物理页迁移改变。"]),
+ (p,frame,off)=>challenge(`页大小${p}B，物理页帧${frame}、偏移${off}。在同一页帧内，从该位置至页末最后一个字节相差多少地址单位？`,p-1-off,[`最后一个偏移${p-1}`,`当前位置${off}`,`地址差=${p-1-off}B`],["地址差不包含两端同时计数。"]),
+ (p,frame,off)=>challenge(`页大小${p}B，某逻辑页映射到物理帧${frame}，下一个逻辑页映射到不连续的物理帧${frame+3}。当前访问位于本页偏移${off}；向后移动${p-off}字节恰到下一逻辑页首。新物理地址？`,(frame+3)*p,[`移动${p-off}B后逻辑偏移变为0`,`下一逻辑页经映射到帧${frame+3}`,`新物理地址=${(frame+3)*p}`],["跨虚页的物理地址可能不连续，必须重新查页表。"]),
+ (p,frame,off)=>challenge(`给定物理地址${frame*p+off}，页大小${p}B。独立反推出物理页帧号是多少？`,frame,[`物理地址由frame×页大小+偏移组成`,`页内偏移${off}小于页大小${p}`,`整数除法得到帧号${frame}`],["不能由物理帧号唯一反推出虚页号。"])
+ ],
+ "memory.paging-fragment":[
+ (p,n)=>challenge(`页大小${p}B，长度${n}B对象与另一个100B对象分别独立整页分配。总内部碎片多少B？`,Math.ceil(n/p)*p-n+p-100,[`第一对象碎片=${Math.ceil(n/p)*p-n}B`,`第二对象一页，碎片${p-100}B`,`合计=${Math.ceil(n/p)*p-n+p-100}B`],["分别独立分配不能共用尾部空间。"]),
+ (p,n)=>challenge(`长度${n}B对象在${p}B页上恰需${Math.ceil(n/p)}页。若再增加1B对象数据，且仍独立按整页分配，需额外分配多少整页？`,Math.ceil((n+1)/p)-Math.ceil(n/p),[`旧页数=${Math.ceil(n/p)}`,`新页数=${Math.ceil((n+1)/p)}`,`页数差=${Math.ceil((n+1)/p)-Math.ceil(n/p)}`],["原长度恰好页边界时即使多1B也新增一页。"]),
+ (p,n)=>challenge(`页大小${p}B，有两个相同长度${n}B对象。原分别整页分配，改成一个连续打包对象后一起整页分配。省多少字节的整页容量？`,p*(2*Math.ceil(n/p)-Math.ceil(2*n/p)),[`独立页数=${2*Math.ceil(n/p)}`,`打包页数=${Math.ceil(2*n/p)}`,`页数差×${p}B=${p*(2*Math.ceil(n/p)-Math.ceil(2*n/p))}B`],["对象共用尾页的前提是确实允许打包且权限/生命周期相容。"]),
+ (p,n)=>challenge(`对象${n}B，页大小由${p}B减半，仍独立整页分配。新内部碎片多少B？`,Math.ceil(2*n/p)*p/2-n,[`新页大小${p/2}B`,`需要ceil(${n}/${p/2})=${Math.ceil(2*n/p)}页`,`容量减对象长=${Math.ceil(2*n/p)*p/2-n}B`],["小页可降低碎片但也可能增加页表和TLB压力。"])
+ ],
+ "memory.replacement-fifo":[
+ (cap,...seq)=>{let q=[],evict=0,trace=[];for(const x of seq){if(!q.includes(x)){if(q.length===cap){evict++;q.shift()}q.push(x)}trace.push(q.join("/"))}return challenge(`初始${cap}个空页帧，FIFO序列[${seq.join("、")}], 只计算因页帧已满造成的置换次数（初次装入空帧不计）。`,evict,[`每次引用后FIFO队列：${trace.join(" → ")}`,"空帧装入只产生缺页，不产生淘汰",`实际满帧淘汰${evict}次`],["缺页和置换并非完全等价。"])},
+ (cap,...seq)=>{let q=[seq[0]],miss=0,trace=[];for(const x of seq){if(!q.includes(x)){miss++;if(q.length===cap)q.shift();q.push(x)}trace.push(q.join("/"))}return challenge(`FIFO容量${cap}，初始已驻留第一个引用页${seq[0]}（最早装入，其余帧空）。序列[${seq.join("、")}], 缺页多少次？`,miss,[`初始已有${seq[0]}，首次命中`,`逐次FIFO状态${trace.join(" → ")}`,`缺页${miss}次`],["冷启动空帧与已有驻留页初态不同。"])},
+ (cap,...seq)=>{let q=[],miss=0,trace=[];for(const x of seq){if(!q.includes(x)){miss++;if(q.length===cap-1)q.shift();q.push(x)}trace.push(q.join("/"))}return challenge(`初始FIFO页帧容量由${cap}减少至${cap-1}（其余均空）。序列[${seq.join("、")}], 新缺页次数？`,miss,[`容量固定为${cap-1}`,`各次引用后按先入顺序${trace.join(" → ")}`,`缺页合计${miss}`],["FIFO命中不变队列顺序，需要按新容量重新模拟。"])},
+ (cap,...seq)=>{let q=[],hits=0,trace=[];for(const x of seq){if(q.includes(x)){hits++;trace.push(x+"命中")}else{if(q.length===cap)q.shift();q.push(x);trace.push(x+"缺页")}}return challenge(`空FIFO容量${cap}，序列[${seq.join("、")}], 每次命中耗时2单位、缺页耗时10单位（独立总耗时）。总时间单位多少？`,2*hits+10*(seq.length-hits),[`逐次结果${trace.join("、")}`,`命中${hits}、缺页${seq.length-hits}`,`总时间=${2*hits+10*(seq.length-hits)}`],["缺页耗时是总成本，本题不再额外加命中开销。"])}
+ ],
+ "memory.replacement-lru":[
+ (cap,...seq)=>{let q=[seq[0]],m=0,trace=[];for(const x of seq){let i=q.indexOf(x);if(i<0){m++;if(q.length===cap)q.shift()}else q.splice(i,1);q.push(x);trace.push(q.join("/"))}return challenge(`LRU容量${cap}，起初已有页${seq[0]}（其余空）。引用[${seq.join("、")}], 缺页次数？`,m,[`首项已有驻留，命中后更新LRU位置`,`每次引用后从最久到最新${trace.join(" → ")}`,`累计缺页${m}`],["命中仍要更新最近使用顺序。"])},
+ (cap,...seq)=>{let q=[],m=0,trace=[];for(const x of seq){let i=q.indexOf(x);if(i<0){m++;if(q.length===cap+1)q.shift()}else q.splice(i,1);q.push(x);trace.push(q.join("/"))}return challenge(`LRU原容量${cap}，新增1帧，新容量${cap+1}且初始空。序列[${seq.join("、")}], 新缺页次数？`,m,[`新容量=${cap+1}`,`各次LRU顺序${trace.join(" → ")}`,`缺页次数${m}`],["LRU增加页帧的效果通过真实引用轨迹计算。"])},
+ (cap,...seq)=>{let q=[],hits=0,trace=[];for(const x of seq){let i=q.indexOf(x);if(i<0){if(q.length===cap)q.shift();trace.push(x+"缺页")}else{hits++;q.splice(i,1);trace.push(x+"命中")}q.push(x)}return challenge(`空LRU容量${cap}，序列[${seq.join("、")}], 问命中率百分之多少？`,hits*100/seq.length,[`逐次结果${trace.join("、")}`,`命中${hits}，总引用${seq.length}`,`命中率=${hits*100/seq.length}%`],["初次引用页也计入分母。"])},
+ (cap,...seq)=>{let q=[],evict=0,trace=[];for(const x of seq){let i=q.indexOf(x);if(i<0){if(q.length===cap){q.shift();evict++}}else q.splice(i,1);q.push(x);trace.push(q.join("/"))}return challenge(`空LRU容量${cap}，序列[${seq.join("、")}], 若每次淘汰页都必须额外写回8KB（题设全部淘汰页已修改），仅写回总量多少KB？`,evict*8,[`逐次LRU顺序${trace.join(" → ")}`,`只有满帧缺页才实际淘汰，共${evict}次`,`写回=${evict*8}KB`],["命中或首次装入空帧不产生写回。"])}
+ ],
+ "memory.replacement-rate":[
+ (n,m)=>challenge(`原${n}次引用有${m}次缺页。下一阶段优化后，同样${n}次引用中缺页数减少一半，问新的缺页率百分比？`,50*m/n,[`缺页由${m}次减至${m/2}次`,`引用总数不变${n}`,`新率=${50*m/n}%`],["缺页数相对减半与下降若干百分点不同。"]),
+ (n,m)=>challenge(`已有${n}次引用、${m}次缺页，追加200次实际引用其中5次缺页。合并缺页率百分比？`,100*(m+5)/(n+200),[`新累计缺页=${m+5}`,`新累计引用=${n+200}`,`缺页率=${100*(m+5)/(n+200)}%`],["合并按总计数，不直接平均两阶段百分比。"]),
+ (n,m)=>challenge(`有${n}次引用，其中${m}次缺页。验收上限缺页率2%，保持引用数不变，需至少减少多少次缺页？`,Math.max(0,m-Math.floor(.02*n)),[`允许缺页至多floor(2%×${n})=${Math.floor(.02*n)}`,`实测${m}`,`至少减少${Math.max(0,m-Math.floor(.02*n))}次`],["结果应由实际复测确认，而非修改统计口径。"]),
+ (n,m)=>challenge(`${n}次引用中${m}次缺页。命中每次耗时2单位、缺页每次总耗时100单位。平均每次引用耗时多少单位？`,((n-m)*2+m*100)/n,[`命中${n-m}次×2`,`缺页${m}次×100`,`加权平均=${((n-m)*2+m*100)/n}`],["缺页总成本已包含全部耗时，不应重复加2。"])
+ ],
+ "memory.diagnosis-average":[
+ (t,p,f)=>challenge(`常规访问${t}ns，缺页率${p}%，额外缺页代价${f}ns。优化将缺页率相对减半但常规及缺页代价不变。新平均访存时间？`,t+p*f/200,[`新缺页率${p/2}%`,`期望额外成本=${p*f/200}ns`,`总=${t+p*f/200}ns`],["缺页率减半并不使总体均时减半。"]),
+ (t,p,f)=>challenge(`常规${t}ns、每次缺页额外${f}ns。新目标均时≤${t+10}ns。其他条件不变，可容许缺页率最高为百分之多少？`,1000/f,[`均时预算中留给缺页的成本为10ns`,`概率×${f}≤10`,`上限=10/${f}×100%=${1000/f}%`],["先扣固定常规访问成本。"]),
+ (t,p,f)=>challenge(`常规${t}ns，缺页率${p}%，额外代价${f}ns。新硬件常规访问减少10ns，缺页代价增加一倍。新平均时间多少ns？`,t-10+2*p*f/100,[`新常规${t-10}ns`,`新额外${2*f}ns，概率仍${p}%`,`总=${t-10+2*p*f/100}ns`],["优化可能使某一层更快但整体更慢。"]),
+ (t,p,f)=>challenge(`常规访问${t}ns，缺页率${p}%，缺页额外${f}ns。若缺页系统额外代价减少200ns但常规访问增加5ns，实际均时净减少多少ns（负表示变慢）？`,2*p-5,[`缺页期望节省=200×${p}%=${2*p}ns`,"常规每次额外增加5ns",`净节省=${2*p-5}ns`],["需按真实缺页概率给收益加权。"])
+ ],
+ "memory.diagnosis-shared":[
+ (a,b,s)=>challenge(`两个进程驻留页分别${a}、${b}MiB，其中共享同一${s}MiB物理页。第三进程驻留40MiB且完全独立。三进程物理去重总量？`,a+b-s+40,[`前两进程去重=${a+b-s}MiB`,"第三进程无重叠，增加40MiB",`总量=${a+b-s+40}MiB`],["物理内存去重应按真实共享关系。"]),
+ (a,b,s)=>challenge(`两个进程驻留${a}和${b}MiB，共享${s}MiB页。当B退出且其他进程均不引用B私有页，系统仍保留A及共享给A的页。本题从这两进程物理总占用中释放多少MiB？`,b-s,[`退出前两者去重=${a+b-s}MiB`,`A仍保留全部${a}MiB`,`释放=${b-s}MiB`],["共享页仍被A引用，不因B退出全部释放。"]),
+ (a,b,s)=>challenge(`A、B驻留页分别${a}和${b}MiB，共享${s}MiB。采用写时复制，B对其中一半共享页写入并真实产生独立副本，其余无变化。新物理去重占用？`,a+b-s/2,[`原去重=${a+b-s}MiB`,`写时复制新增${s/2}MiB`,`新总=${a+b-s/2}MiB`],["写时复制避免的是未修改时的复制；真实写入可能新增内存。"]),
+ (a,b,s)=>challenge(`两个进程驻留${a}与${b}MiB，共享${s}MiB。机器可用于它们的物理预算1600MiB，扣除去重后的实际用量还剩多少（MiB，允许负数）？`,1600-(a+b-s),[`去重物理占用=${a+b-s}MiB`,"独立预算1600MiB",`剩余=1600−${a+b-s}=${1600-(a+b-s)}MiB`],["不能直接把RSS总和当物理独占内存。"])
+ ],
  "sorting.properties-ties":[
  (a,b,c)=>challenge(`三键组大小${a}、${b}、${c}。后续有两条新记录加入第一键组，其他不变。要验证整个排序的稳定性，同键记录配对总数新增多少？`,2*a+1,[`原本第一组有${a}项，每个新记录与原${a}项各组成一对`,"两条新记录之间也形成1对",`新增配对=2×${a}+1=${2*a+1}`],["新记录之间的对也需要纳入。"]),
  (a,b,c)=>challenge(`三组不同键记录数${a}、${b}、${c}。由于比较器缺陷，把后两组错误地认为相等。相较正确比较器，额外同键配对数多少？`,b*c,[`原后两组内部配对数量分别保持不变`,`错误地合并后新增所有B和C跨组配对`,`新增=${b}×${c}=${b*c}`],["比较器等价关系错误会改变稳定性检查的范围。"]),
