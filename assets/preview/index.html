@@ -1,0 +1,396 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#102925"><title>GoSystemEngineer · 架构师之路</title><style>:root{color-scheme:dark;--bg:#102421;--panel:#1a332e;--border:#39564e;--ink:#eee9d7;--muted:#a4bab0;--gold:#e5b96f;--accent:#8cd3a8;--error:#f9b5a2;--shade:#15302b;font-size:16px}*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 20% 0,#2c4336 0,transparent 42%),var(--bg);color:var(--ink);font-family:"Microsoft YaHei","PingFang SC",system-ui,sans-serif;min-height:100vh}button,input{font:inherit}button{cursor:pointer;border:0;border-radius:9px;padding:11px 15px;font-weight:650;line-height:1.3}button:disabled{cursor:not-allowed;opacity:.43}button:focus-visible,input:focus-visible{outline:3px solid #e8c384;outline-offset:3px}button:hover:not(:disabled){filter:brightness(1.1)}.primary{background:var(--gold);color:#241e17}.subtle{color:#e9e7d4;background:#273f37;border:1px solid var(--border)}.hero{max-width:1440px;margin:auto;padding:25px 36px 18px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border);gap:12px}.brand small,.eyebrow{font-size:11px;letter-spacing:.15em;color:var(--gold);font-weight:750}.brand h1{margin:4px 0;font-size:clamp(25px,4vw,38px);font-weight:800;letter-spacing:.05em}.brand h1 span{color:var(--gold);font-size:.55em;font-weight:500}.hero-right{display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:end}.pill{background:#253e35;border:1px solid var(--border);font-size:.77rem;border-radius:100px;padding:6px 10px;white-space:nowrap;color:var(--accent)}.layout{max-width:1440px;margin:auto;display:grid;grid-template-columns:300px minmax(0,1fr);gap:20px;padding:22px 36px}.sidebar{display:flex;flex-direction:column;gap:15px}.panel{background:linear-gradient(155deg,#203b33,var(--panel));border:1px solid var(--border);border-radius:15px;padding:18px;box-shadow:0 12px 32px #09171355}.campus{padding:0;overflow:hidden}.campus-illustration{width:100%;background:#65493b}.campus-illustration svg{width:100%;display:block;max-height:190px}.campus-info{padding:14px}.campus h2{font-size:1.4rem;margin:4px 0}.campus-info small{color:var(--gold);font-size:.76rem}.campus p{margin:5px 0 7px;font-size:.9rem}.muted{color:var(--muted);line-height:1.6;font-size:.9rem}.stats h2,.events h2{font-size:1rem;margin:0 0 13px}.stat{display:flex;justify-content:space-between;align-items:center;margin:11px 0;color:var(--muted);font-size:.85rem;gap:10px}.stat strong{color:var(--ink);font-size:1rem}.meter{background:#0d2420;height:8px;border-radius:99px;overflow:hidden;margin-bottom:9px}.meter span{height:100%;display:block;border-radius:99px;background:linear-gradient(90deg,#4c9372,var(--accent))}.events ul{margin:0;padding-left:18px;font-size:.84rem;line-height:1.65;color:var(--muted)}.events li{margin:6px 0}.stage{min-height:650px;padding:24px}.stage-top{display:flex;justify-content:space-between;align-items:start;gap:12px;margin-bottom:8px}.stage h2{font-size:clamp(20px,3vw,28px);margin:6px 0 12px}.stage h3{margin:16px 0 8px}.stage p{line-height:1.75;margin:8px 0 13px}.semester-strip{display:flex;gap:5px;margin:12px 0 22px}.semester-strip span{flex:1;min-height:34px;border:1px solid var(--border);border-radius:6px;display:grid;place-items:center;font-size:.78rem;color:var(--muted);text-align:center;padding:4px}.semester-strip .active{background:var(--gold);color:#2d2418;font-weight:700;border-color:var(--gold)}.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;margin:16px 0}.card{padding:15px;border:1px solid #4b675c;border-radius:12px;background:#29443a;min-width:0;display:flex;flex-direction:column;gap:7px}.card .icon{font-size:2.3rem;border:1px solid #698a72;background:#365649;color:#e6c183;border-radius:12px;width:58px;height:58px;display:grid;place-items:center;font-weight:800}.card h3{font-size:1.13rem;margin:3px 0}.card p{font-size:.86rem;color:#c0d3c4;flex:1}.card small{color:var(--muted)}.card .score{font-size:.83rem;min-height:35px;line-height:1.4;color:var(--accent)}.actions{display:grid;gap:7px}.actionbar,.row{display:flex;flex-wrap:wrap;gap:9px;align-items:center}.divider{border-top:1px solid var(--border);margin:24px 0 16px}.progress{display:flex;justify-content:space-between;gap:10px;align-items:center}.progress span{color:var(--muted);font-size:.9rem}.learning-block{padding:14px 16px;background:#15302b;border-radius:9px;border:1px solid var(--border);margin:12px 0}.learning-block h3{color:var(--gold);font-size:1rem;margin:0 0 7px}.learning-block p{margin:0}.diagram{margin:12px 0;background:#29493f;border:1px dashed #68907b;border-radius:8px;padding:11px;font-family:system-ui;color:var(--accent);text-align:center;white-space:pre-wrap}.option-list{display:grid;gap:10px;margin:18px 0}.option{position:relative;padding:16px 16px;text-align:left;background:#254137;color:var(--ink);border:1px solid var(--border);font-weight:550;min-height:50px}.option strong{display:inline-block;background:#344e42;color:var(--gold);font-size:1rem;padding:3px 8px;border-radius:5px;margin-right:12px}.option.correct{border-color:var(--accent);background:#2b5444}.option.wrong{border-color:#d6816d;background:#573d35}.feedback{background:#13352a;border:1px solid #50966d;color:#c4efcd;border-radius:10px;padding:14px;margin:14px 0;line-height:1.65}.feedback.bad,.status{color:var(--error);background:#442e29;border:1px solid #956356}.status{padding:11px;border-radius:8px}.scenario{border-left:4px solid var(--gold);background:#203d33;padding:16px;border-radius:5px}.score-display{font-size:clamp(45px,7vw,76px);font-weight:800;color:var(--gold);margin:8px 0}.pass{color:var(--accent)}.notpass{color:var(--error)}.report-table{width:100%;border-collapse:collapse;margin:16px 0;font-size:.9rem}.report-table th,.report-table td{padding:10px;border-bottom:1px solid var(--border);text-align:left}.report-table td{color:var(--muted)}footer{color:var(--muted);text-align:center;font-size:.78rem;padding:0 15px 22px}dialog{background:#203b33;color:var(--ink);border:1px solid var(--border);border-radius:15px;padding:25px;width:min(460px,93vw)}dialog::backdrop{background:#071b18ba}dialog label{display:block;margin:12px 0;color:var(--muted)}dialog input{display:block;margin-top:5px;border-radius:7px;padding:12px;width:100%;color:var(--ink);background:#112e27;border:1px solid var(--border)}@media(max-width:1020px){.layout{grid-template-columns:250px minmax(0,1fr);padding:20px}.hero{padding:19px 20px}.cards{grid-template-columns:1fr}.card{display:grid;grid-template-columns:64px minmax(0,1fr);align-items:start}.card .actions,.card .score{grid-column:1/-1}.card p{margin:0}.stage{padding:18px}}@media(max-width:680px){.layout{grid-template-columns:minmax(0,1fr);padding:10px}.hero{padding:14px 12px}.hero .pill{display:none}.hero-right{min-width:100px}.sidebar{display:grid;grid-template-columns:1fr 1fr;gap:8px}.campus{grid-column:1/-1;display:flex}.campus-illustration{max-width:42%;align-self:stretch;display:grid;place-items:center}.campus-info{min-width:0;padding:9px}.stats,.events{padding:11px;min-width:0}.stats h2,.events h2{font-size:.85rem}.stat{font-size:.74rem;margin:6px 0;gap:2px}.stat strong{font-size:.83rem}.events li{font-size:.75rem;line-height:1.35;margin:4px 0}.events li:nth-child(n+4){display:none}.stage{min-height:550px;padding:13px}.semester-strip span{font-size:.65rem;padding:3px;min-height:30px}.hero .brand small{font-size:9px}.hero button{padding:8px}.card{grid-template-columns:50px minmax(0,1fr)}.card .icon{width:45px;height:45px;font-size:1.5rem}.actions{grid-template-columns:repeat(3,1fr)}.actions button{padding:9px 6px;font-size:.8rem}.stage-top{gap:5px}.stage-top .pill{font-size:.65rem}.option{padding:13px 10px;word-break:break-word}}
+
+#cloudDialog{max-width:min(620px,calc(100vw - 24px));width:100%;max-height:90vh;overflow:auto}#cloudDialog .row{flex-wrap:wrap}#cloudDialog h2{margin:0}#cloudDialog [hidden]{display:none!important}#cloudDialog input[type=file]{max-width:100%}#cloudStatus{min-height:2.5em;line-height:1.5} .hero-right{flex-wrap:wrap;justify-content:flex-end}
+
+.week-card{border:1px solid #92af9f;border-radius:12px;background:#e5efe5;color:#24463a;padding:15px;margin:12px 0 18px}.week-card h3{margin:10px 0 6px}.week-card p{margin:8px 0}.week-card .progress{color:#365e4a;flex-wrap:wrap;gap:8px}.week-card button{max-width:100%;white-space:normal}
+
+.era-note{font-size:.88rem;line-height:1.5;color:var(--muted,#586d61);padding:10px 12px;border-left:3px solid #829b85;background:#f0f1dd}
+.campus-details{border-top:1px solid #d0dbd0;margin-top:18px;padding-top:14px}
+.people-grid,.knowledge-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr));gap:10px}
+.person,.knowledge{background:#edf2e9;color:#26463c;border:1px solid #ccdacf;border-radius:10px;padding:11px;min-width:0}
+.person{display:flex;align-items:center;gap:10px}.person-avatar{flex:none;width:36px;height:36px;border-radius:50%;background:#314f44;color:#fff;display:grid;place-items:center;font-weight:bold}
+.person small,.person div span,.knowledge small{display:block;margin-top:5px;font-size:.8rem;line-height:1.4;color:#4a6658}.knowledge b{display:block;line-height:1.4}
+.level{display:inline-block;font-size:.8rem;font-weight:bold;border-radius:5px;padding:3px 6px;margin-top:6px;background:#d7e1d6;color:#29463c}.level-1{background:#d9e9ed}.level-2{background:#dfe9bd}.level-3{background:#acdcb8}
+
+.preview-tools{max-width:1180px;margin:12px auto;padding:14px 18px;border:1px solid #e4b86a;background:#fff4d7;color:#493b22;border-radius:13px;display:grid;gap:8px}.preview-tools small{color:#6c532a}.preview-tools .row{flex-wrap:wrap}@media(max-width:680px){.preview-tools{margin:10px 12px}}
+</style></head>
+<body><script>window.GSE_PREVIEW=true;</script><header class="hero"><div class="brand"><small>GO SYSTEM ENGINEER / CAMPUS</small><h1>架构师之路<span> · 2010</span></h1></div><div class="hero-right"><span class="pill">测试版 0.2-preview</span><button id="new" class="subtle">新的一局</button></div></header>
+<div class="layout"><aside class="sidebar"><article class="panel campus"><div class="campus-illustration" aria-hidden="true"><svg viewBox="0 0 340 195" xmlns="http://www.w3.org/2000/svg">
+<defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#f9ce91"/><stop offset="1" stop-color="#d4e5bc"/></linearGradient><linearGradient id="wall" x2="0" y2="1"><stop stop-color="#805c43"/><stop offset="1" stop-color="#4a342c"/></linearGradient></defs><rect width="340" height="195" fill="url(#wall)"/>
+<rect x="16" y="13" width="151" height="119" rx="2" fill="#4c392c"/><rect x="23" y="20" width="137" height="105" fill="url(#sky)"/><circle cx="136" cy="39" r="15" fill="#fff2c4"/><path d="M24 110L65 73 100 105 127 74 160 97V125H24z" fill="#73917c"/><rect x="67" y="63" width="22" height="62" fill="#bd8261"/><path d="M64 64l14-14 14 14z" fill="#6e6658"/><rect x="76" y="77" width="6" height="12" fill="#e7c68b"/><path d="M91 21v105M23 70h137" stroke="#554333" stroke-width="5"/>
+<rect x="195" y="18" width="133" height="16" rx="4" fill="#c49b72"/><rect x="195" y="36" width="133" height="32" rx="4" fill="#8c9c90"/><rect x="204" y="40" width="41" height="11" rx="3" fill="#d7cbb0"/><rect x="195" y="116" width="133" height="17" rx="4" fill="#c49b72"/><rect x="195" y="135" width="133" height="30" rx="4" fill="#879a9b"/><rect x="204" y="139" width="41" height="11" rx="3" fill="#d7cbb0"/><path d="M197 18v175m131-175v175M311 70v122m-18-122v122M293 89h18m-18 18h18m-18 18h18m-18 18h18m-18 18h18" stroke="#d0bc9b" stroke-width="4"/>
+<rect x="7" y="153" width="192" height="14" fill="#a16b43"/><rect x="20" y="166" width="9" height="29" fill="#674830"/><rect x="175" y="166" width="9" height="29" fill="#674830"/>
+<rect x="53" y="89" width="81" height="54" rx="8" fill="#d6c7af"/><rect x="61" y="97" width="65" height="37" rx="3" fill="#132729"/><path d="M67 104h37m-37 6h17m-17 6h30m-25 6h16" stroke="#89d292" stroke-width="2" stroke-linecap="round"/><rect x="84" y="143" width="18" height="7" fill="#baa991"/><path d="M48 149h90l7 5H40z" fill="#c9bba9"/><rect x="148" y="106" width="37" height="45" rx="3" fill="#cfc3a9"/><rect x="154" y="111" width="24" height="5" fill="#877d70"/><circle cx="167" cy="138" r="3.4" fill="#6ea183"/><rect x="17" y="134" width="30" height="7" fill="#c5a65e"/><rect x="12" y="141" width="32" height="7" fill="#557e77"/><path d="M0 187h340" stroke="#372e26" stroke-width="10"/>
+</svg></div><div class="campus-info"><small>2010 / 广州 · 校园生活</small><h2 id="player"></h2><p id="term"></p><p class="muted">宿舍、实验室与图书馆，是你的第一间工作室。</p></div></article>
+<div class="panel stats" aria-label="资源"><h2>本周资源</h2><div id="stats"></div></div><div class="panel events"><h2>事件日志</h2><ul id="log"></ul></div></aside>
+<main class="main"><section class="panel stage"><div class="stage-top"><div><small class="eyebrow">行动与决策</small><h2 id="stageTitle">本学期学习计划</h2></div><span class="pill" id="saveStatus">本地存档</span></div><p id="status" class="status" role="status" aria-live="polite" hidden></p><div id="screen" aria-live="polite"></div></section></main></div>
+<footer>单人 · 浏览器本地存档 · 真实年代、虚构校园 · 测试版 · 不与正式存档互通</footer>
+<dialog id="newDialog"><form id="newForm"><h2>开始新的一局</h2><p>输入同一个种子可复现课程选项顺序和校园事件。</p><label>姓名<input id="nameInput" type="text" maxlength="24" placeholder="新同学"></label><label>随机种子<input id="seedInput" type="text" maxlength="32" placeholder="自定义或自动生成"></label><p class="muted">开始新局会覆盖当前本地存档。</p><div class="row"><button type="button" id="cancelNew" class="subtle">取消</button><button type="submit" class="primary">确认开始</button></div></form></dialog>
+
+<script>
+/* Original educational scenarios. Options use stable IDs so permutations never change correctness. */
+(function(root,factory){const v=factory();if(typeof module==="object"&&module.exports)module.exports=v;else root.GSEContent=v})(globalThis,function(){
+"use strict";
+const q=(id,prompt,options,correct,explanation)=>({id,prompt,options:options.map(([id,text])=>({id,text})),correct,explanation});
+const step=(id,title,evidence,options,correct,feedback)=>({id,title,evidence,options:options.map(([id,text])=>({id,text})),correct,feedback});
+const courses=[
+{id:"hardware",icon:"◈",name:"计算机组成原理",tag:"硬件 · 大一",desc:"从一台电脑认识组件、内存和存储的边界。",lesson:[
+{title:"一台电脑里的六个角色",body:"CPU 执行指令；主存（RAM）为正在运行的程序与数据提供工作空间；硬盘存储程序和文件；主板连接各组件；电源供电；外设负责输入输出。内存是易失的，关机丢失内存中的普通数据，而磁盘可持久保存文件。"},
+{title:"容量不是速度",body:"内存容量决定能同时容纳多少数据，并不等于每秒处理多少指令。1 KiB = 1024 B，1 MiB = 1024 KiB，1 GiB = 1024 MiB。内存不足可能触发磁盘分页；增加内存能减少此类等待，但不能让所有任务同比提速。"},
+{title:"兼容性先于数量",body:"主板与插槽必须支持内存类型、单条容量及总容量。不同内存代际即使看起来相似，也不可假定能互换。购买前对照主板手册，安装后通过自检和系统读数确认。不要盲目加电或强行插入。"},
+{title:"数据经过哪里？",diagram:"磁盘（持久） → 内存（工作区） ↔ CPU（执行） → 输出设备",body:"程序加载后由 CPU 从内存获取指令并计算，结果可先存在内存，保存时写回磁盘。遇到性能问题，先测哪一环节等待最久，再考虑升级。"}],
+exam:[
+q("h1","以下哪个组件主要负责执行机器指令？",[["a","硬盘"],["b","CPU"],["c","电源"],["d","显示器"]],"b","处理器执行指令。硬盘负责存储，其他组件承担供电或输出。"),
+q("h2","2 GiB 等于多少 MiB？",[["a","2000 MiB"],["b","1024 MiB"],["c","2048 MiB"],["d","4096 MiB"]],"c","1 GiB = 1024 MiB，所以 2 × 1024 = 2048 MiB。"),
+q("h3","突然断电且没有保存，普通内存中的未保存文本通常会怎样？",[["a","自动写到磁盘"],["b","自行转入 CPU"],["c","仍然永久保留"],["d","丢失"]],"d","RAM 易失，断电后普通内存中的数据通常丢失。"),
+q("h4","要给指定主板升级内存，第一步应该做什么？",[["a","根据外观买最大容量"],["b","检查主板手册支持的内存规格与容量"],["c","仅比较内存价格"],["d","换显示器"]],"b","先确认兼容性，随后按预算及工作负载选配。")],
+practice:{title:"宿舍电脑装机",scenario:"模拟实验设备：主板仅支持 DDR3，两个插槽，每个最多 2 GiB，总计最多 4 GiB。目标是低于 350 元升级到 4 GiB；现在内存为空，配置仅用于虚构实验。",steps:[
+step("h-p1","挑选硬件","实验室给出四份报价，请先检查规格。",[["a","2 × 2 GiB DDR2：180 元"],["b","1 × 4 GiB DDR3：220 元"],["c","2 × 2 GiB DDR3：300 元"],["d","2 × 2 GiB DDR4：260 元"]],"c",{"a":"内存类型不兼容。","b":"单条容量超出主板限制。","c":"两个兼容插槽各 2 GiB，共 4 GiB，预算内。","d":"该主板不支持 DDR4。"}),
+step("h-p2","模拟开机自检","硬件配置确认。模拟开机后 BIOS 显示 2048 MiB，你需要确认 4 GiB 的识别情况。",[["a","忽略容量，直接算验收通过"],["b","先关机断电，按手册检查第二条内存是否正确安装"],["c","直接购买第三条内存"]],"b",{"a":"目标是 4 GiB，当前未达到。","b":"先按安全流程检查安装。重新测试后 BIOS 显示 4096 MiB。","c":"没有第三个插槽，先排查现有配置。"}),
+step("h-p3","验收","复测 BIOS 显示 4096 MiB，实验系统采用 64 位且内存可用。",[["a","记录配置与测试结果，完成验收"],["b","只记录价格，略过测试"],["c","宣布所有程序速度提高两倍"]],"a",{"a":"规格、容量和测试证据齐全，验收通过。","b":"无法证明配置符合目标。","c":"容量不能直接推导所有程序速度。"})
+]}},
+{id:"binary",icon:"01",name:"数据表示与进制",tag:"数学 · 大一",desc:"从二进制、位、字节到数据容量与编码。",lesson:[
+{title:"位与字节",body:"计算机以二进制位（bit）表示信息。8 个 bit 构成 1 byte（B）。无符号 n 位整数可以表示从 0 到 2ⁿ−1 的范围，例如 8 位表示 0 到 255。"},
+{title:"二进制转换",body:"每个二进制位的权重从右向左是 1、2、4、8……例如 1011₂ = 8 + 0 + 2 + 1 = 11₁₀。十六进制每个数字对应 4 个二进制位，常用 0x 前缀。"},
+{title:"存储量怎么计算",body:"假设一份记录占 32 B，1000 份记录的数据量是 32000 B（不含索引、记录头等开销）。传输速率常用 Mb/s，容量常用 MB，1 byte = 8 bit，所以理想 8 Mb/s 相当于 1 MB/s（十进制单位，不计协议开销）。"},
+{title:"一个编号为什么不一定是整数",diagram:"原始文本「0017」 ≠ 文本「17」 ；转为整数后两者皆为 17",body:"编号是标识符，不一定参与计算。含有前导零、有字母、或者来自不同来源时，保持原始文本及其来源；数字相同不等于同一个业务对象。"}],
+exam:[
+q("b1","二进制 1011 等于十进制多少？",[["a","9"],["b","10"],["c","11"],["d","13"]],"c","8 + 0 + 2 + 1 = 11。"),
+q("b2","8 位无符号整数的最大值是多少？",[["a","127"],["b","128"],["c","256"],["d","255"]],"d","最大值为 2⁸−1 = 255。"),
+q("b3","16 Mb/s 理想数据传输速度等于多少 MB/s？（按十进制、不计开销）",[["a","2"],["b","8"],["c","16"],["d","128"]],"a","bit 转 byte 除以 8，16 ÷ 8 = 2 MB/s。"),
+q("b4","如报名编号需区分 0017 与 17，应该怎么保存？",[["a","整数"],["b","原始文本并保持来源"],["c","浮点数"],["d","删除前导零"]],"b","编号身份的语义由业务定义，保留原始文本和来源避免误合并。")],
+practice:{title:"社团成员登记",scenario:"学生社团导出两份匿名模拟名单 A:0017、B:17。两条记录属于不同成员。每条数据固定 64 B，不含文件头或额外开销。",steps:[
+step("b-p1","保存规则","原始号有前导零，分表可能出现同号。要求区分来源。",[["a","按整数存储并按号码合并"],["b","只按姓名"],["c","保留来源与原始文本编号"]],"c",{"a":"两个号码会同为整数 17。","b":"同名不能确定身份。","c":"组合来源与文本标识保留身份。"}),
+step("b-p2","估算数据量","测算 500 条固定 64 B 记录的裸数据量。",[["a","32000 B"],["b","4000 B"],["c","320000 B"]],"a",{"a":"500 × 64 = 32000 B。","b":"计算时错误除以 8。","c":"多乘了 10。"}),
+step("b-p3","检验结果","导入结果实际包含 A:0017、B:17 两个唯一来源编号。",[["a","仅看任务显示成功，不查条数"],["b","核对来源编号和原清单，确认每条保留"],["c","如果姓名相同就删一条"]],"b",{"a":"任务成功并不保证业务完整。","b":"两条身份独立，并与输入逐条一致。","c":"同名不是重复成员的证明。"})
+]}},
+{id:"coding",icon:"{ }",name:"程序设计入门",tag:"编程 · 大一",desc:"变量、条件、循环与调试，构建第一段可靠代码。",lesson:[
+{title:"用变量记录状态",body:"变量用于保存当前值，赋值语句更新变量。假设 int x = 2; x = x + 3; 执行后 x 是 5。整数除法与实数除法不同，在 C 语言中两个正整数 7 / 2 的结果是 3。"},
+{title:"条件与边界",body:"if 条件为真才执行指定分支。在 C 中 >= 表示大于或等于，== 比较相等，= 是赋值。若规则为考试 60 分及以上及格，就应该判断 score >= 60，并测试 59、60、61。"},
+{title:"循环与累加",diagram:"sum = 0 → i = 1 → sum += i → i++ → 条件继续?",body:"for (int i = 1; i <= 3; i++) sum += i; 若 sum 初始为 0，循环结束是 6。循环初始值、继续条件与更新方向共同决定次数。"},
+{title:"调试先复现",body:"把问题变成最小输入和预期结果，然后查看每一步变量变化。修复之后用相同输入复测、增加边界样本，而不是只跑一次正常样例。"}],
+exam:[
+q("c1","int x=2; x=x+3; 执行后 x 是多少？",[["a","2"],["b","5"],["c","3"],["d","6"]],"b","先存 2，再把 x+3 的值 5 赋给 x。"),
+q("c2","C 中两个正整数 7 / 2 的结果是多少？",[["a","3"],["b","3.5"],["c","4"],["d","0"]],"a","两个整数做除法，结果舍去小数部分。"),
+q("c3","规则是 60 分及以上及格，应使用哪个条件？",[["a","score > 60"],["b","score == 60"],["c","score >= 60"],["d","score < 60"]],"c","60 分必须包含在通过范围内，使用 >=。"),
+q("c4","sum 从 0 开始，依次累加 1、2、3 后值是多少？",[["a","3"],["b","9"],["c","0"],["d","6"]],"d","0+1+2+3=6。")],
+practice:{title:"程序社团的小测统计器",scenario:"任务：统计三名同学的成绩中有多少人达到 60 分及以上。输入为 59、60、61，预期为 2 人。",steps:[
+step("c-p1","重现错误","已有 C 代码 if (score > 60) passed++; 实际输出 1 人。",[["a","先修改总人数为2"],["b","检查 60 分边界判断"],["c","认为测试样本错误"]],"b",{"a":"硬编码不能推广到其他输入。","b":"60 分因 > 被排除，发现边界问题。","c":"需求已明确包含 60 分。"}),
+step("c-p2","修复条件","需要改动 if 语句，及格规则不变。",[["a","if (score >= 60) passed++;"],["b","if (score == 60) passed++;"],["c","if (score < 60) passed++;"]],"a",{"a":"包含所有大于等于 60 的分数。","b":"只有恰好 60 分会计数。","c":"这是统计不及格。"}),
+step("c-p3","回归测试","修复后测试输入 59、60、61。还需要什么？",[["a","一次正常输入即可，不测边界"],["b","重新运行边界样本，并测试全不及格、全及格"],["c","删掉测试，让老师看源代码"]],"b",{"a":"仍可能漏掉特殊输入。","b":"边界得到 2、全不及格得到 0、全及格得到 3，验收通过。","c":"源代码并不能代替运行验证。"})
+]}}
+];
+// Stable knowledge IDs and explicit links: prerequisites are curricular, not hidden score gates.
+const topicSets=[
+ [["hw.roles","组件分工与数据路径",[],["h1","h3","h5","h6"],[]],["hw.capacity","容量与性能",["hw.roles"],["h2","h7","h8"],["h-p3"]],["hw.compat","兼容性与验收",["hw.roles","hw.capacity"],["h4","h9","h10"],["h-p1","h-p2"]]],
+ [["data.bits","位、字节与整数范围",[],["b2","b5","b6"],[]],["data.convert","进制转换",["data.bits"],["b1","b7","b8"],[]],["data.size","数据量与传输率",["data.bits"],["b3","b9"],["b-p2"]],["data.identity","标识符与完整性",[],["b4","b10"],["b-p1","b-p3"]]],
+ [["code.values","变量与整数运算",[],["c1","c2","c5","c6"],[]],["code.branch","条件与边界",["code.values"],["c3","c7"],["c-p1","c-p2"]],["code.loop","循环累加",["code.values"],["c4","c8"],[]],["code.test","复现与回归验证",["code.branch"],["c9","c10"],["c-p3"]]]
+];
+const extra=[
+ [
+ q("h5","编辑器打开一份存在硬盘上的文本，未保存的修改通常首先位于哪里？",[["a","RAM"],["b","显示器"],["c","电源"],["d","网线"]],"a","程序运行中的普通工作数据位于内存；保存时才写回持久存储。"),
+ q("h6","输入设备的例子是哪一个？",[["a","显示器"],["b","键盘"],["c","硬盘"],["d","电源"]],"b","键盘把用户输入送往计算机；显示器输出信息。"),
+ q("h7","内存总容量 4 GiB，工作集仅约 1 GiB 且无分页，换成 8 GiB 能否保证 CPU 密集计算提速一倍？",[["a","一定翻倍"],["b","一定变慢"],["c","不能保证，先测 CPU 和等待情况"],["d","内存与 CPU 完全无关系"]],"c","容量并非 CPU 指令吞吐量；原内存充足时，加容量不必然提高计算速度。"),
+ q("h8","一条 512 MiB 内存和一条 1536 MiB 内存，按容量相加是多少 GiB？",[["a","1"],["b","1.5"],["c","2"],["d","4"]],"c","512+1536=2048 MiB，除以1024 得2 GiB。这里只考容量，真实兼容性须另查。"),
+ q("h9","实验主板共两个插槽，各最多 2 GiB，总计最多 4 GiB。下列哪种单条容量不符合限制？",[["a","512 MiB"],["b","1 GiB"],["c","2 GiB"],["d","4 GiB"]],"d","单条上限为2 GiB，4 GiB 超限，即使未超过总上限。"),
+ q("h10","维修后 BIOS 显示符合目标的内存容量，但没有记录测试。哪项最合理？",[["a","记录配置、自检结果并检查系统识别"],["b","直接保证所有程序速度翻倍"],["c","只保存报价"],["d","删除测试记录"]],"a","验收应该保存实际证据；自检容量正确不代表所有程序性能翻倍。")
+ ],
+ [
+ q("b5","24 bit 等于多少 byte？",[["a","2"],["b","3"],["c","24"],["d","192"]],"b","每个字节8位，24 ÷ 8 = 3。"),
+ q("b6","4 位无符号整数一共能表示多少个不同值？",[["a","4"],["b","8"],["c","15"],["d","16"]],"d","共有2⁴=16个值，从0到15。"),
+ q("b7","二进制 1100₂ 对应十进制多少？",[["a","6"],["b","10"],["c","12"],["d","14"]],"c","8+4+0+0=12。"),
+ q("b8","十六进制 0x1A 的十进制值是多少？（A=10）",[["a","11"],["b","16"],["c","26"],["d","110"]],"c","1×16+10=26。"),
+ q("b9","800 条每条 40 B 的模拟记录需要多少裸数据容量？",[["a","3200 B"],["b","32000 B"],["c","320000 B"],["d","840 B"]],"b","800×40=32000 B。不计文件头和索引。"),
+ q("b10","A 表编号 X03 与 B 表编号 X03 属于不同人，怎样核验合并后的身份？",[["a","仅按 X03 去重"],["b","仅按姓名"],["c","分别检查来源与原始编号是否均保留"],["d","改写为整数"]],"c","两条记录的来源不同，应验证组合标识，不能把相同文本号码当作同一人。")
+ ],
+ [
+ q("c5","C 代码 int n=5; n=n*2; n=n-3; 最终 n 是多少？",[["a","2"],["b","7"],["c","10"],["d","13"]],"b","先得到10，再减3。"),
+ q("c6","C 中 int a=9/4; 的结果是多少？（正整数）",[["a","2"],["b","2.25"],["c","3"],["d","4"]],"a","正整数除法截去小数部分，结果2。"),
+ q("c7","规定年龄恰好18也符合条件。哪一个 C 表达式正确？",[["a","age > 18"],["b","age == 18"],["c","age >= 18"],["d","age < 18"]],"c","大于等于包含边界18，并且允许更大的值。"),
+ q("c8","int s=0; for(int i=2;i<=4;i++) s+=i; 执行后 s 是多少？",[["a","6"],["b","7"],["c","9"],["d","10"]],"c","循环依次累加2、3、4，共9。"),
+ q("c9","程序本应统计60及以上成绩，目前输入60时输出0。最先做什么？",[["a","直接修改测试数据"],["b","记录可复现输入与期望输出，再查判断条件"],["c","重装电脑"],["d","删除错误提示"]],"b","最小可复现样例与预期有助于定位边界问题。"),
+ q("c10","修复及格判断后，测试哪些数据能覆盖关键边界？",[["a","只测90"],["b","只测0"],["c","59、60、61，另测全及格和全不及格"],["d","只检查是否能编译"]],"c","边界前、中、后和集合极端情况能发现常见遗漏。")
+ ]
+];
+for(const [i,c] of courses.entries()){
+ c.exam.push(...extra[i]);
+ c.topics=topicSets[i].map(([id,title,requires,questions,steps])=>({id,title,requires,questions,steps,course:c.id}));
+ for(const t of c.topics){for(const id of t.questions)c.exam.find(q=>q.id===id).topic=t.id;for(const id of t.steps)c.practice.steps.find(p=>p.id===id).topic=t.id}
+}
+// Weeks 4–6: foundational logic, arrays, modular programs. Original 2010 teaching scenarios.
+const extension=[
+{id:"logic",icon:"⊕",name:"逻辑与布尔运算",tag:"数学 · 大一",desc:"用真假值、真值表和逻辑组合表达计算机规则。",lesson:[
+{title:"真值与逻辑运算",body:"布尔变量有真（1）和假（0）。AND（与）要求两输入都真，OR（或）至少一个真，NOT（非）翻转真假。C语言使用 &&、||、! 表达逻辑；位运算 &、| 与逻辑运算不同。"},
+{title:"真值表",diagram:"A B | A∧B A∨B\n0 0 |  0   0\n0 1 |  0   1\n1 0 |  0   1\n1 1 |  1   1",body:"列出两个输入的四种组合，可以验证规则不遗漏任何情况。XOR（异或）在两个输入不同的时候为真。"},
+{title:"组合与德摩根律",body:"NOT(A AND B) 等价于 NOT A OR NOT B；NOT(A OR B) 等价于 NOT A AND NOT B。用括号明确组合顺序，不凭自然语言猜。"},
+{title:"规则的测试",body:"先定义每个变量的业务含义，再列出可通过和应拒绝的组合。校园实验预约需要预约有效且实验室开放。实验室关闭时即使预约有效也必须拒绝。"}
+],exam:[
+q("l1","A=1、B=0，A AND B 的值？",[["a","0"],["b","1"],["c","2"],["d","未定义"]],"a","AND仅在都为真时输出真，故0。"),
+q("l2","A=0、B=1，A OR B 的值？",[["a","0"],["b","1"],["c","2"],["d","未定义"]],"b","OR有任一真即真，故1。"),
+q("l3","A=1，NOT A 的值？",[["a","1"],["b","2"],["c","0"],["d","-1"]],"c","NOT翻转布尔真值，1变0。"),
+q("l4","哪组输入使 A XOR B 为真？",[["a","0,0"],["b","1,1"],["c","0,1"],["d","两输入都真"]],"c","异或在输入不同时为真。"),
+q("l5","NOT(A AND B) 等价于？",[["a","NOT A AND NOT B"],["b","NOT A OR NOT B"],["c","A OR B"],["d","A AND B"]],"b","德摩根律：对与取非等价于分别取非再或。"),
+q("l6","A=0、B=0。NOT(A OR B) 的值？",[["a","0"],["b","1"],["c","2"],["d","-1"]],"b","A OR B=0，再取非得到1。"),
+q("l7","实验预约必须有效且实验室开放。令 V 与 O 分别表示两个条件，应使用？",[["a","V || O"],["b","!V && O"],["c","V && O"],["d","!V || !O"]],"c","两个条件都必须满足，使用逻辑与。"),
+q("l8","两个独立布尔变量的真值表应列出多少种输入组合？",[["a","2"],["b","3"],["c","4"],["d","8"]],"c","每变量两种，2×2=4。"),
+q("l9","C表达式 !(1 && 0) 的结果？",[["a","1"],["b","0"],["c","2"],["d","-1"]],"a","1&&0为0，!0为1。"),
+q("l10","允许访问条件是 A && B。哪些测试能覆盖所有真值组合？",[["a","只测1,1"],["b","只测0,0与1,1"],["c","只测0,1与1,0"],["d","0,0；0,1；1,0；1,1"]],"d","四种组合都应验证，尤其单条件为真的情况。")
+],practice:{title:"电子实验室预约规则",scenario:"虚构校内实验室：预约有效 V 且实验室开放 O 才允许进入。实现逻辑后必须检查四组证据。",steps:[
+step("l-p1","选择规则","需求明确，V与O都是布尔量。",[["a","V || O"],["b","V && O"],["c","!V"]],"b",{"a":"OR会放行未预约或关闭时的情况。","b":"两个条件必须同时成立，符合要求。","c":"未预约反而放行，不符合要求。"}),
+step("l-p2","定位缺陷","旧规则 V || O 导致 V=1、O=0 时输出1。正确预期是什么？",[["a","1"],["b","不需要检查"],["c","0"]],"c",{"a":"关闭时不能进入。","b":"该输入揭示了规则错误。","c":"关闭时应拒绝，预期0。"}),
+step("l-p3","验收规则","测试表显示 00→0、01→0、10→0、11→1。",[["a","四种输入均与需求一致，记录测试通过"],["b","删掉拒绝样例"],["c","只保存最后一行"]],"a",{"a":"完整真值表满足需求，可以验收。","b":"拒绝样例是必要证据。","c":"只测成功不能证明拒绝逻辑。"})
+]},topics:[
+{id:"logic.truth",title:"真值与运算",requires:[],questions:["l1","l2","l3","l4","l8"],steps:[]},
+{id:"logic.combine",title:"逻辑组合",requires:["logic.truth"],questions:["l5","l6","l7","l9"],steps:["l-p1","l-p2"]},
+{id:"logic.validation",title:"规则验证",requires:["logic.combine"],questions:["l10"],steps:["l-p3"]}
+]},
+{id:"arrays",icon:"▤",name:"数组与内存边界",tag:"编程 · 大一",desc:"将大量同类数据组织成数组，掌握索引、遍历与边界。",lesson:[
+{title:"索引与长度",body:"C 数组 int a[4] 声明4个int元素，有效索引0、1、2、3。a[4]越界；访问越界属于未定义行为，不能依赖某次运行结果。"},
+{title:"数组存储",diagram:"索引   0   1   2   3\n值    12  30  18  27",body:"数组元素在内存中连续排列。假设每个int占4 B，4个int元素总计16 B。C的int大小依实现而定，计算时应声明条件或使用sizeof。"},
+{title:"遍历与查找",body:"对长度为n的数组使用 for(int i=0;i<n;i++)，不使用 i<=n。需要统计满足某条件的元素时，计数器从0开始；求最大值可从第一个有效元素开始，但需先处理空数组。"},
+{title:"输入约束与测试",body:"明确最大容量、实际元素数量、合法索引、空输入及越界输入。不要因为一次测试正常就认定所有输入安全。用0、1、最大容量和超容量情况验证。"}
+],exam:[
+q("a1","int a[5] 的最后一个合法索引是多少？",[["a","3"],["b","4"],["c","5"],["d","6"]],"b","5个元素合法索引0到4。"),
+q("a2","int a[3]={7,8,9}; a[1] 的值？",[["a","7"],["b","8"],["c","9"],["d","1"]],"b","C数组从0索引，a[1]是第二个元素。"),
+q("a3","假设 int 占4 B，包含6个int的数组占多少字节？",[["a","6"],["b","10"],["c","24"],["d","48"]],"c","6×4=24 B。"),
+q("a4","长度 n 的数组应采用哪个循环遍历所有元素且不越界？",[["a","i=0; i<=n; i++"],["b","i=1; i<=n; i++"],["c","i=0; i<n; i++"],["d","i=0; i>n; i++"]],"c","从0到n−1，条件 i<n。"),
+q("a5","int a[3]={2,5,1}; 依次累加元素，结果是多少？",[["a","3"],["b","7"],["c","8"],["d","10"]],"c","2+5+1=8。"),
+q("a6","在 C 中读取 int a[3] 的 a[3] 会怎样？",[["a","总是得到0"],["b","总是报编译错误"],["c","总是得到末尾元素"],["d","越界，属于未定义行为"]],"d","有效索引0、1、2；不能假定越界的结果。"),
+q("a7","统计数组中所有 >=60 的成绩，计数器初始值应为？",[["a","0"],["b","1"],["c","60"],["d","数组长度"]],"a","没有处理任何元素时计数为0。"),
+q("a8","求数组最大值，实际元素数量为0，最合理处理是什么？",[["a","读取 a[0]"],["b","报告没有数据，避免读取元素"],["c","返回最后一个元素"],["d","强行改成1个元素"]],"b","空输入没有合法元素，不能读取a[0]。"),
+q("a9","数组容量8，实际只填入5个有效元素，统计时上限应该？",[["a","遍历索引0–4"],["b","遍历索引0–7"],["c","遍历索引1–8"],["d","遍历索引0–8"]],"a","实际有效数量5，应只处理0到4。"),
+q("a10","要验证最多接收8条记录的程序，应重点覆盖？",[["a","仅4条"],["b","仅8条"],["c","0、1、8、9条"],["d","仅10条"]],"c","空、单条、容量边界与超容量能覆盖关键风险。")
+],practice:{title:"机房设备清点",scenario:"虚构设备清点程序用数组保存最多4条实测编号，目前已输入3条，要求统计所有有效编号并拒绝超容量。",steps:[
+step("a-p1","确定遍历范围","容量4，实际数量 n=3。",[["a","i=0;i<n;i++"],["b","i=0;i<=4;i++"],["c","i=1;i<=n;i++"]],"a",{"a":"只遍历索引0、1、2，刚好是实际记录。","b":"索引4越界且可能读取未填记录。","c":"遗漏索引0并访问索引3的未填记录。"}),
+step("a-p2","处理输入上限","已录入4条，用户再录入1条。",[["a","写 a[4]"],["b","先检查 n<4，不满足时拒绝并提示"],["c","把 n 减1后覆盖旧记录"]],"b",{"a":"a[4]越界。","b":"拒绝超容量，保留原数据。","c":"隐式覆盖会丢失原记录。"}),
+step("a-p3","确认验收","测试0条、1条、4条正确统计；第5条被拒绝，原4条未变。",[["a","只记常规场景"],["b","加入更多容量但跳过测试"],["c","记录四种边界与拒绝证据，验收通过"]],"c",{"a":"缺少边界证据。","b":"改变需求后需重新测试。","c":"数量及容量边界都有验证。"})
+]},topics:[
+{id:"array.index",title:"索引与存储",requires:["code.values"],questions:["a1","a2","a3","a6"],steps:[]},
+{id:"array.loop",title:"数组遍历",requires:["array.index","code.loop"],questions:["a4","a5","a7","a9"],steps:["a-p1"]},
+{id:"array.boundary",title:"容量与输入边界",requires:["array.index","code.branch"],questions:["a8","a10"],steps:["a-p2","a-p3"]}
+]},
+{id:"functions",icon:"ƒ",name:"函数与模块化测试",tag:"编程 · 大一",desc:"把复杂任务分成可独立调用与测试的函数，理解参数和返回值。",lesson:[
+{title:"函数的输入输出",body:"C 中 int add(int x,int y){return x+y;} 接收两个int参数并返回整数。调用 add(2,3) 得到5。用明确的输入约束和输出说明函数的职责。"},
+{title:"值传递和局部变量",body:"普通 C int 参数按值传递，函数内修改参数副本不会直接改变调用处的变量。局部变量的作用域限于其声明所在块。若需返回计算结果，可用 return。指针相关行为在后续课程学习。"},
+{title:"拆分职责",diagram:"输入校验 → 计算函数 → 格式输出",body:"把输入、计算、输出分开可以单独测试计算逻辑。函数尽量只承担清晰的一项工作，并避免没有必要的全局可变状态。"},
+{title:"单元测试与回归",body:"单元测试检查小函数的输入和期望输出；边界/异常情况应明确处理。修改一个函数后重跑之前通过的测试，确认没有破坏原行为。"}
+],exam:[
+q("f1","int square(int x){return x*x;} 调用 square(4) 返回？",[["a","4"],["b","8"],["c","16"],["d","64"]],"c","4×4=16。"),
+q("f2","int twice(int x){return x*2;} twice(3) 的结果？",[["a","3"],["b","5"],["c","6"],["d","9"]],"c","3×2=6。"),
+q("f3","void change(int x){x=9;} int a=2; change(a); 此后 a 的值？",[["a","2"],["b","9"],["c","0"],["d","未定义"]],"a","普通int按值传递，修改参数副本不改变a。"),
+q("f4","希望计算函数向调用者提供结果，应使用？",[["a","仅修改局部变量"],["b","return 计算结果"],["c","删除输入参数"],["d","总是修改全局状态"]],"b","返回值用于向调用者传递计算结果。"),
+q("f5","将输入、计算和输出拆分的主要优势？",[["a","一定减少所有运行时间"],["b","可以独立测试计算逻辑"],["c","不需要需求"],["d","不需要验证输入"]],"b","清晰拆分有助于独立验证和维护，而非保证性能。"),
+q("f6","int pass(int s){return s>=60;} pass(59) 返回？",[["a","1"],["b","59"],["c","60"],["d","0"]],"d","59<60，关系表达式为假，返回0。"),
+q("f7","同一函数 pass(60) 返回？",[["a","0"],["b","1"],["c","60"],["d","-1"]],"b","60>=60为真，返回1。"),
+q("f8","下列哪组最适合单独检验 pass 函数？",[["a","只看程序窗口颜色"],["b","只测100"],["c","输入59、60、61，断言0、1、1"],["d","删除测试"]],"c","输入、期望和边界都明确。"),
+q("f9","修改 pass函数之后，应怎样避免原来的行为被破坏？",[["a","仅运行改动后的新例子"],["b","只检查编译成功"],["c","重新执行既有测试，并增加新场景"],["d","删掉过去的用例"]],"c","回归测试检查已验证行为是否仍然成立。"),
+q("f10","若 int total(int x,int y){return x+y;} 要求合法输入0–100，应对 101 怎么处理？",[["a","由明确的输入校验拒绝或报告错误"],["b","直接假定101合法"],["c","无条件改成100"],["d","删除输入约束"]],"a","输入校验必须遵守约定；不应静默修改没有授权的数据。")
+],practice:{title:"社团成绩统计函数",scenario:"虚构统计软件将输入校验、是否及格、汇总输出拆分。目标：仅合法0–100评分可处理，边界60及以上返回1。",steps:[
+step("f-p1","选择单一职责","函数 pass(s) 只判断已验证分数是否及格。",[["a","返回 s>=60"],["b","直接打印所有成绩"],["c","偷偷改写原始分数"]],"a",{"a":"计算函数职责清晰，结果可独立验证。","b":"输出与判断耦合。","c":"破坏输入数据的完整性。"}),
+step("f-p2","检查输入边界","输入101超过约定范围，怎样处理？",[["a","直接传给 pass"],["b","校验拒绝并提示范围0–100"],["c","悄悄截断成100"]],"b",{"a":"违反输入范围，需先处理。","b":"拒绝不合法输入并给反馈，保留原始数据。","c":"未经确认改变数据。"}),
+step("f-p3","回归验收","测试 -1、0、59、60、61、100、101，非法拒绝，合法分别得到预期。",[["a","删除非法用例"],["b","只验证60"],["c","保留全部用例及结果，验收"]],"c",{"a":"输入校验没有证据。","b":"遗漏边界与异常。","c":"输入校验和计算边界均得到验证。"})
+]},topics:[
+{id:"fn.io",title:"参数、返回与局部变量",requires:["code.values"],questions:["f1","f2","f3","f4"],steps:[]},
+{id:"fn.design",title:"函数职责与输入约束",requires:["fn.io","code.branch"],questions:["f5","f6","f7"],steps:["f-p1","f-p2"]},
+{id:"fn.test",title:"单元与回归测试",requires:["fn.design","code.test"],questions:["f8","f9","f10"],steps:["f-p3"]}
+]}
+];
+for(const c of extension){for(const t of c.topics){t.course=c.id;for(const id of t.questions)c.exam.find(q=>q.id===id).topic=t.id;for(const id of t.steps)c.practice.steps.find(p=>p.id===id).topic=t.id}courses.push(c)}
+
+const events=[
+{id:"books",maxWeek:2,title:"二手教材摊",desc:"学长在宿舍楼下整理二手教材。买书可以省下复习所需的精力，也可以把钱留给后续实验。",choices:[{id:"buy",person:"roommate",trust:2,text:"买一套二手教材",cash:-80,energy:15,relationship:1,log:"买到了合适的二手书，恢复一些复习精力。"}, {id:"borrow",person:"roommate",trust:3,text:"和室友商量借阅",cash:0,energy:5,relationship:2,log:"室友愿意分享教材。"}]},
+{id:"club",minWeek:2,title:"社团招新",desc:"计算机协会招募新生；认识同学或专注自己的课程都合理。",choices:[{id:"join",person:"senior",trust:4,text:"加入交流小组",relationship:4,cash:-30,energy:5,log:"认识了几位同专业同学。"}, {id:"decline",person:"senior",trust:1,text:"先把作息安排好",energy:12,log:"留出时间休息，准备下一门课程。"}]},
+{id:"canteen",minWeek:2,title:"食堂周末临时帮忙",desc:"管理员问是否愿意帮忙登记库存，体验收入与精力的取舍。",choices:[{id:"job",text:"接受帮忙",cash:120,energy:-10,relationship:1,log:"赚到生活费，但有些累。"}, {id:"rest",text:"婉拒，回宿舍休息",energy:15,log:"今天把状态调整好了。"}]}
+ ,
+{id:"lab-check",title:"实验室值日：内存少了一半",desc:"实验指导老师请你协助排查一台虚构教学机。目标4 GiB，BIOS只显示2 GiB；不能在通电时动硬件。",maxWeek:1,learned:"hardware",choices:[
+ {id:"inspect",text:"按手册断电检查内存安装并复测",person:"mentor",trust:4,energy:-8,relationship:2,log:"复测显示4 GiB；导师记住了你的规范排查。"},
+ {id:"ask",text:"向实验指导老师请教并共同记录",person:"mentor",trust:2,energy:-3,relationship:1,log:"导师演示了安全检查并让你记录证据。"},
+ {id:"skip",text:"先完成自己的作业，暂不接任务",energy:0,log:"本次机会让给了其他同学。"}]},
+{id:"shared-notes",title:"室友邀请你一起整理复习笔记",desc:"室友记得你们之前的交流，想用自己的笔记换你的数据表示复习方法。",minWeek:2,trust:{id:"roommate",min:2},choices:[
+ {id:"share",text:"共同整理笔记",person:"roommate",trust:3,energy:-6,relationship:2,log:"双方核对笔记，室友更信任你。"},
+ {id:"later",text:"先休息，约下次再讨论",person:"roommate",trust:0,energy:6,log:"室友理解你现在需要休息。"}]},
+{id:"club-project",title:"协会小项目邀请",desc:"学长正在准备一个虚构社团成绩统计工具。边界测试尚未通过，邀请你来看看。",minWeek:3,learned:"coding",trust:{id:"senior",min:3},choices:[
+ {id:"test",text:"先提供59、60、61边界测试，核对需求",person:"senior",trust:4,energy:-8,relationship:3,log:"学长认可你的测试方法，记下未来合作意向。"},
+ {id:"defer",text:"谢绝，先确保自己的课程完成",person:"senior",trust:0,log:"你留出了时间准备期末学习。"}]}
+ ,
+{id:"lab-rule",title:"老师邀请你核验预约规则",desc:"实验室准备改用简单预约工具，导师请你帮忙找出错误放行的组合。",minWeek:4,learned:"logic",trust:{id:"mentor",min:2},choices:[
+ {id:"table",text:"列出全部真值组合",person:"mentor",trust:4,energy:-8,relationship:2,log:"导师认可你的完整规则验证。"},
+ {id:"decline",text:"先完成本周学习",energy:3,log:"保留精力完成课程。"}]},
+{id:"inventory",title:"机房设备清点",desc:"同学们需要核对设备登记，有人担心输入超过数组容量。",minWeek:5,learned:"arrays",choices:[
+ {id:"verify",text:"核对实际数量，测试空与满容量",person:"roommate",trust:3,energy:-6,relationship:2,log:"设备清点表没有越界写入或漏记。"},
+ {id:"assist",text:"帮忙搬运并收取活动补贴",cash:60,energy:-10,log:"收到活动补贴，也消耗一些精力。"},
+ {id:"rest",text:"暂不参加",energy:5,log:"你保留了复习时间。"}]},
+{id:"regression",title:"协会代码检查",desc:"学长邀请你检查社团工具的函数拆分和旧测试。",minWeek:6,learned:"functions",trust:{id:"senior",min:3},choices:[
+ {id:"review",text:"拆分计算逻辑、提交边界和回归用例",person:"senior",trust:5,energy:-9,relationship:3,log:"学长记录了你的工程实践，后续更愿意邀请你合作。"},
+ {id:"skip",text:"先专注自己的课程",energy:5,log:"将机会留给其他同学。"}]}
+];
+const eras=[{year:2010,title:"2010 · 校园机房",description:"以当时常见的台式机、磁盘、内存和本地 C 编译实验为背景。先理解单机原理，不提前使用未来的云原生或生成式 AI。"}];
+// Explicit coverage: absence means unfinished content, not a free week.
+const weeks=[
+ {week:1,title:"新生报到 · 认识计算机",required:["hardware"]},
+ {week:2,title:"机房初体验 · 数据表示",required:[courses[1].id]},
+ {week:3,title:"我的第一个程序",required:[courses[2].id]},
+ {week:4,title:"实验预约规则 · 逻辑",required:["logic"]},
+ {week:5,title:"机房清点 · 数组与边界",required:["arrays"]},
+ {week:6,title:"社团工具 · 模块化与测试",required:["functions"]}
+];
+return{courses,events,weeks,eras,semester:{year:2010,label:"大一上学期",id:"2010-1",actions:6,pass:60,practicalPass:60}};
+});
+
+</script><script>
+(function(root,factory){const v=factory();if(typeof module==="object"&&module.exports)module.exports=v;else root.GSECalendar=v})(globalThis,function(){
+"use strict";
+const DAY=86400000, OFFSET=8*3600000, TERM=26, YEAR=52;
+const day=(now=Date.now())=>{if(!Number.isFinite(now))throw Error("无效时钟。");return Math.floor((now+OFFSET)/DAY)};
+const create=(now)=>({week:1,startDay:day(now),maxDay:day(now)});
+function valid(c){return !!c&&Number.isInteger(c.week)&&c.week>=1&&c.week<=208&&Number.isSafeInteger(c.startDay)&&Number.isSafeInteger(c.maxDay)&&c.maxDay>=c.startDay&&c.week<=c.maxDay-c.startDay+1}
+function observe(c,now){if(!valid(c))throw Error("无效游戏日历。");c.maxDay=Math.max(c.maxDay,day(now));return c}
+function status(c,now){const today=day(now),maxDay=Math.max(c.maxDay,today),unlocked=Math.min(208,Math.max(1,maxDay-c.startDay+1));const year=2010+Math.floor((c.week-1)/YEAR),term=Math.floor((c.week-1)/TERM)+1,termWeek=(c.week-1)%TERM+1;
+return {week:c.week,year,term,termWeek,unlocked,available:Math.max(0,unlocked-c.week),rollback:today<c.maxDay,realDate:new Date(today*DAY).toISOString().slice(0,10),nextUnlock:new Date((c.startDay+c.week)*DAY).toISOString().slice(0,10)}}
+return{DAY,TERM,YEAR,day,create,valid,observe,status};
+});
+
+</script><script>
+(function(root,factory){const v=factory();if(typeof module==="object"&&module.exports)module.exports=v;else root.GSEKnowledge=v})(globalThis,function(){
+"use strict";
+function init(s){if(!s.knowledge)s.knowledge={};return s.knowledge}
+function entry(s,id){const k=init(s);return k[id]??(k[id]={read:false,questions:{},practices:[]})}
+function read(s,c){for(const t of c.topics||[])entry(s,t.id).read=true}
+function answer(s,q,correct){if(!q.topic)return;const e=entry(s,q.topic),p=e.questions[q.id]||{attempts:0,wrong:0,lastWeek:0,correctWeeks:[]};p.attempts++;if(!correct)p.wrong++;p.lastCorrect=correct;p.lastWeek=s.calendar.week;if(correct&&!p.correctWeeks.includes(s.calendar.week))p.correctWeeks.push(s.calendar.week);e.questions[q.id]=p}
+function apply(s,step){if(step.topic){const e=entry(s,step.topic);if(!e.practices.includes(step.id))e.practices.push(step.id)}}
+function status(s,t){const e=s.knowledge?.[t.id];if(!e?.read)return {level:0,label:"未学习",due:0,correct:0};const a=Object.values(e.questions),correct=a.filter(p=>p.lastCorrect).length,wrong=a.filter(p=>!p.lastCorrect).length;const level=correct>=2&&!wrong?(e.practices.length?3:2):correct?1:0;return {level,label:["已阅读·待验证","理解","熟练","能够应用"][level],correct,due:(t.questions.length-a.length)+wrong+a.filter(p=>p.lastCorrect&&s.calendar.week-p.lastWeek>=2).length}}
+function review(s,c){if(!s.courseStates[c.id]?.learned||s.courseStates[c.id].theory===null)return[];return c.exam.map(q=>{const p=s.knowledge?.[q.topic]?.questions?.[q.id];const score=p?(p.lastCorrect?(s.calendar.week-p.lastWeek>=2?2:0):4):3;return {q,score,last:p?.lastWeek||0}}).filter(x=>x.score>0).sort((a,b)=>b.score-a.score||a.last-b.last||a.q.id.localeCompare(b.q.id)).slice(0,5).map(x=>x.q)}
+return {init,read,answer,apply,status,review};
+});
+
+</script><script>
+(function(root,factory){const v=factory();if(typeof module==="object"&&module.exports)module.exports=v;else root.GSECampus=v})(globalThis,function(){
+"use strict";
+const roles=[
+ {id:"roommate",role:"室友",names:["林晓宇","陈知远","周明哲"],interest:"电脑硬件与校园生活"},
+ {id:"senior",role:"协会学长",names:["许嘉诚","张思源","梁子安"],interest:"程序设计与社团项目"},
+ {id:"mentor",role:"实验指导老师",names:["何老师","吴老师","郑老师"],interest:"工程实践与验证"}
+];
+function hash(str){let h=2166136261;for(const c of String(str)){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0}
+function init(s){if(!s.people)s.people={};for(const r of roles){if(!s.people[r.id])s.people[r.id]={id:r.id,name:r.names[hash(s.seed+":"+r.id)%r.names.length],role:r.role,interest:r.interest,trust:0,interactions:0}}if(!s.campusEvents)s.campusEvents=[];if(!Number.isInteger(s.weekStartUsed))s.weekStartUsed=s.used;if(typeof s.recoveryMode!=="boolean")s.recoveryMode=false;return s}
+function bond(s,id,delta){const p=s.people[id];if(!p)return;p.trust=Math.max(-10,Math.min(30,p.trust+delta));p.interactions++}
+function eligible(s,e){return (!e.minWeek||s.calendar.week>=e.minWeek)&&(!e.maxWeek||s.calendar.week<=e.maxWeek)&&(!e.learned||s.courseStates[e.learned]?.learned)&&(!e.trust||s.people[e.trust.id]?.trust>=e.trust.min)}
+function mark(s,e,c){if(c.person)bond(s,c.person,c.trust||0);s.campusEvents.push({week:s.calendar.week,event:e.id,choice:c.id,person:c.person||null,result:c.log})}
+return {init,bond,eligible,mark};
+});
+
+</script><script>
+(function(root,factory){const v=factory(typeof module==="object"&&module.exports?require("./calendar.js"):root.GSECalendar,typeof module==="object"&&module.exports?require("./knowledge.js"):root.GSEKnowledge,typeof module==="object"&&module.exports?require("./campus.js"):root.GSECampus);if(typeof module==="object"&&module.exports)module.exports=v;else root.GSEEngine=v})(globalThis,function(Calendar,Knowledge,Campus){
+"use strict";
+const VERSION=3;
+const clamp=(v,min,max)=>Math.min(max,Math.max(min,v));
+function seedNumber(seed){let h=2166136261;for(const c of String(seed)){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0||1}
+function random(s){let x=s.rng>>>0;x^=x<<13;x^=x>>>17;x^=x<<5;s.rng=x>>>0||1;return s.rng/4294967296}
+function shuffle(s,arr){let copy=arr.slice();for(let i=copy.length-1;i>0;i--){let j=Math.floor(random(s)*(i+1));[copy[i],copy[j]]=[copy[j],copy[i]]}return copy}
+function log(s,msg){s.log.unshift(msg);s.log=s.log.slice(0,12)}
+function emptyCourse(){return {learned:false,theory:null,practical:null,theoryAttempts:0,practicalAttempts:0,mistakes:0,history:[]}}
+function create(content,seed,name,now){const s={version:VERSION,calendar:Calendar.create(now),weekHistory:[],weekActionBudget:content.semester.actions,seed:String(seed),rng:seedNumber(seed),name:String(name||"新同学").slice(0,24),cash:1200,energy:80,relationship:0,actions:content.semester.actions,totalActions:content.semester.actions,used:0,finished:false,remedial:0,active:null,event:null,seenEvents:[],courseStates:{},log:["2010 年 9 月，带着行李走进校园。"]};
+for(const c of content.courses)s.courseStates[c.id]=emptyCourse();Knowledge.init(s);Campus.init(s);return s}
+function spend(s,actions,energy,cash=0){if(s.actions<actions)throw Error("本周行动不足，可申请补修行动。");if(s.energy<energy)throw Error("精力不足，先休息。");if(s.cash<cash)throw Error("资金不足。");s.actions-=actions;s.used+=actions;s.energy=clamp(s.energy-energy,0,100);s.cash-=cash}
+function progress(c,rule){const theory=c.theory??0,practical=c.practical??0,total=Math.round(theory*.6+practical*.4);return{total,passed:c.learned&&c.theory!==null&&c.practical!==null&&theory>=rule.pass&&practical>=rule.practicalPass&&total>=rule.pass}}
+function maybeEvent(s,content){if(s.event||s.active||s.finished||s.used-s.weekStartUsed<3||s.campusEvents.some(e=>e.week===s.calendar.week))return;
+const remain=content.events.filter(e=>!s.seenEvents.includes(e.id)&&Campus.eligible(s,e));if(!remain.length)return;
+s.event=remain[Math.floor(random(s)*remain.length)].id;s.seenEvents.push(s.event)}
+function free(s){if(s.finished)throw Error("学期已结束。");if(s.active||s.event)throw Error("先完成正在进行的任务。")}
+function weekRule(s,content){return content.weeks?.find(w=>w.week===s.calendar.week)}
+function unlocked(s,content,id){return !!content.weeks?.some(w=>w.week<=s.calendar.week&&w.required.includes(id))||!!s.courseStates[id]?.learned}
+function requireUnlocked(s,content,id){if(!unlocked(s,content,id))throw Error("本课程尚未开放。")}
+function timeStatus(s,content,now){const time=Calendar.status(s.calendar,now),rule=weekRule(s,content),missing=(rule?.required||[]).filter(id=>!s.courseStates[id]||!progress(s.courseStates[id],content.semester).passed);
+return {...time,rule,missing,canAdvance:!s.finished&&!s.active&&!s.event&&!!rule&&!missing.length&&(time.termWeek===Calendar.TERM?content.courses.every(c=>progress(s.courseStates[c.id],content.semester).passed):time.available>0)}}
+function observe(s,now){Calendar.observe(s.calendar,now)}
+function getCourse(content,id){const c=content.courses.find(c=>c.id===id);if(!c)throw Error("课程不存在。");return c}
+function learn(s,content,id){free(s);requireUnlocked(s,content,id);const c=getCourse(content,id),state=s.courseStates[id];if(state.learned)return;spend(s,1,10);state.learned=true;Knowledge.read(s,c);log(s,"学习完成："+c.name+"。已获得考试资格。");maybeEvent(s,content)}
+function startExam(s,content,id){free(s);requireUnlocked(s,content,id);const c=getCourse(content,id),p=s.courseStates[id];if(!p.learned)throw Error("先完成课程学习。");spend(s,1,10);p.theoryAttempts++;s.active={type:"exam",id,index:0,correct:0,questionIds:c.exam.map(q=>q.id),orders:c.exam.map(q=>shuffle(s,q.options.map(o=>o.id))),answers:[],feedback:null};log(s,"开始考试："+c.name+"。")}
+function startReview(s,content,id){free(s);requireUnlocked(s,content,id);const c=getCourse(content,id),qs=Knowledge.review(s,c);if(!qs.length)throw Error("当前没有待复习的本课程题目。");s.active={type:"exam",mode:"review",id,index:0,correct:0,questionIds:qs.map(q=>q.id),orders:qs.map(q=>shuffle(s,q.options.map(o=>o.id))),answers:[],feedback:null};log(s,"错题与间隔复习："+c.name+"。")}
+function answerExam(s,content,optionId){const t=s.active;if(t?.type!=="exam"||t.feedback)throw Error("当前不能作答。");const c=getCourse(content,t.id),q=c.exam.find(q=>q.id===t.questionIds[t.index]);if(!q.options.some(o=>o.id===optionId))throw Error("无效选项。");const correct=optionId===q.correct;if(correct)t.correct++;Knowledge.answer(s,q,correct);t.answers.push({question:q.id,option:optionId,correct});t.feedback={correct,text:q.explanation,correctId:q.correct};return t.feedback}
+function advanceExam(s,content){const t=s.active;if(t?.type!=="exam"||!t.feedback)throw Error("请先作答。");if(t.index+1<t.questionIds.length){t.index++;t.feedback=null;return}
+const c=getCourse(content,t.id),p=s.courseStates[t.id],score=Math.round(t.correct/t.questionIds.length*100);if(t.mode==="review"){s.active={type:"result",id:t.id,kind:"review",score,highest:p.theory,answers:t.answers};log(s,c.name+"复习 "+score+" 分（不修改考试成绩）。");return}p.theory=Math.max(p.theory??0,score);p.history.push({kind:"theory",score});s.active={type:"result",id:t.id,kind:"theory",score,highest:p.theory,answers:t.answers};log(s,c.name+"理论考试 "+score+" 分。")}
+function startPractice(s,content,id){free(s);requireUnlocked(s,content,id);const c=getCourse(content,id),p=s.courseStates[id];if(!p.learned||p.theory===null||p.theory<content.semester.pass)throw Error("先通过理论考试。");spend(s,1,12);p.practicalAttempts++;s.active={type:"practice",id,index:0,mistakes:0,stepMistakes:0,successfulSteps:[],feedback:null,orders:c.practice.steps.map(t=>shuffle(s,t.options.map(o=>o.id)))};log(s,"进入实操："+c.practice.title+"。")}
+function answerPractice(s,content,optionId){const t=s.active;if(t?.type!=="practice"||t.feedback)throw Error("当前不能作答。");const c=getCourse(content,t.id),step=c.practice.steps[t.index];if(!step.options.some(o=>o.id===optionId))throw Error("无效选项。");const correct=optionId===step.correct;if(!correct){t.mistakes++;t.stepMistakes=(t.stepMistakes||0)+1;s.energy=clamp(s.energy-4,0,100);s.courseStates[t.id].mistakes++}t.feedback={correct,text:step.feedback[optionId],option:optionId};return t.feedback}
+function advancePractice(s,content){const t=s.active;if(t?.type!=="practice"||!t.feedback)throw Error("请先选择操作。");if(!t.feedback.correct){t.feedback=null;return}
+const c=getCourse(content,t.id);if(!Array.isArray(t.successfulSteps))t.successfulSteps=[];if(t.stepMistakes===0)t.successfulSteps.push(c.practice.steps[t.index].id);t.stepMistakes=0;
+if(t.index+1<c.practice.steps.length){t.index++;t.feedback=null;return}
+const score=clamp(100-t.mistakes*20,0,100),p=s.courseStates[t.id];if(score>=content.semester.practicalPass)for(const st of c.practice.steps)if(t.successfulSteps.includes(st.id))Knowledge.apply(s,st);p.practical=Math.max(p.practical??0,score);p.history.push({kind:"practical",score});s.active={type:"result",id:t.id,kind:"practical",score,highest:p.practical,mistakes:t.mistakes};log(s,c.name+"实操 "+score+" 分，错误 "+t.mistakes+" 次。")}
+function dismissResult(s,content){if(s.active?.type!=="result")throw Error("无结果可关闭。");s.active=null;maybeEvent(s,content)}
+function act(s,content,type){free(s);if(s.recoveryMode&&["job","social"].includes(type))throw Error("补修行动只能用于学习、考核和恢复。");if(type==="rest"){spend(s,1,0);s.energy=clamp(s.energy+35,0,100);log(s,"休息恢复精力 35。")}else if(type==="job"){spend(s,1,12);s.cash+=100;log(s,"兼职收入 100 元。")}else if(type==="social"){spend(s,1,6,20);s.relationship+=3;Campus.bond(s,"roommate",2);log(s,"和室友交流学习心得，人际关系 +3，室友信任 +2。")}else if(type==="meal"){spend(s,1,0,25);s.energy=clamp(s.energy+45,0,100);log(s,"好好吃饭休息，精力 +45。")}else if(type==="remedial"){if(s.actions>0)throw Error("请先用完本周行动。");if(!timeStatus(s,content).missing.length)throw Error("本周必修已完成，不需要补修。");s.recoveryMode=true;s.remedial++;s.actions+=4;s.totalActions+=4;s.weekActionBudget+=4;s.energy=clamp(s.energy+30,0,100);log(s,"申请补修行动：增加 4 次行动，记录一次补修。")}else throw Error("未知行动。");maybeEvent(s,content)}
+function chooseEvent(s,content,id){if(!s.event)throw Error("目前没有事件。");const ev=content.events.find(e=>e.id===s.event),choice=ev.choices.find(c=>c.id===id);if(!choice)throw Error("无效事件选项。");if(s.cash+(choice.cash||0)<0)throw Error("资金不足，请选择其他选项。");if(s.energy+(choice.energy||0)<0)throw Error("精力不足，请选择其他选项。");s.cash+=choice.cash||0;s.energy=clamp(s.energy+(choice.energy||0),0,100);s.relationship+=choice.relationship||0;Campus.mark(s,ev,choice);log(s,choice.log);s.event=null}
+function report(s,content){return{courses:content.courses.map(c=>({id:c.id,name:c.name,...s.courseStates[c.id],...progress(s.courseStates[c.id],content.semester)})),cash:s.cash,energy:s.energy,relationship:s.relationship,used:s.used,remedial:s.remedial,seed:s.seed,people:s.people,knowledge:s.knowledge}}
+function advanceWeek(s,content,now){free(s);observe(s,now);const t=timeStatus(s,content,now);
+if(!t.rule)throw Error("本周内容尚未制作完成，不能跳过。");
+if(t.missing.length)throw Error("请先完成本周必修学习、考试和实操。");
+if(t.termWeek===Calendar.TERM){const rep=report(s,content);if(!rep.courses.every(c=>c.passed))throw Error("仍有课程或实操未通过。");s.finished=true;s.legacyResumed=true;log(s,"学期结束，成绩已经保存。");return rep}
+if(t.available<1)throw Error("下一游戏周尚未解锁（北京时间每日零点）。");
+s.weekHistory.push({week:s.calendar.week,cash:s.cash,energy:s.energy,relationship:s.relationship});
+s.calendar.week++;s.weekStartUsed=s.used;s.recoveryMode=false;s.totalActions+=content.semester.actions;s.actions=content.semester.actions;s.weekActionBudget=content.semester.actions;s.energy=clamp(s.energy+25,0,100);log(s,"进入第 "+s.calendar.week+" 周；本周行动已刷新，精力 +25。");return timeStatus(s,content,now)}
+function finish(s,content,now){if(s.calendar.week%Calendar.TERM!==0)throw Error("还未到学期结算周。");return advanceWeek(s,content,now)}
+function resumeLegacy(s){if(!s.finished||!s.legacyCompleted||s.legacyResumed)throw Error("没有可续玩的旧版学期。");s.finished=false;s.legacyResumed=true;log(s,"旧版成绩已保留，继续新版周回合。")}
+function restore(raw,content,now){try{
+const v=typeof raw==="string"?JSON.parse(raw):JSON.parse(JSON.stringify(raw));
+if(!v||![1,2,VERSION].includes(v.version)||!Number.isFinite(v.cash)||!Number.isFinite(v.energy)||!Number.isInteger(v.actions)||v.actions<0||typeof v.rng!=="number"||!Array.isArray(v.log)||!v.courseStates||typeof v.courseStates!=="object"||Array.isArray(v.courseStates)||!Object.keys(v.courseStates).length)return null;
+if(v.version===1){v.version=VERSION;v.calendar=Calendar.create(now);v.weekHistory=[];v.weekActionBudget=v.totalActions;if(v.finished)v.legacyCompleted=true}
+// Added courses get fresh records; prior grades and histories remain intact.
+for(const c of content.courses){if(!Object.hasOwn(v.courseStates,c.id))v.courseStates[c.id]=emptyCourse();else {const p=v.courseStates[c.id];if(!p||typeof p.learned!=="boolean"||!Array.isArray(p.history)||![p.theory,p.practical].every(n=>n===null||(Number.isFinite(n)&&n>=0&&n<=100)))return null}}
+if(!Calendar.valid(v.calendar)||!Array.isArray(v.weekHistory)||!Number.isInteger(v.weekActionBudget)||v.weekActionBudget<1||v.actions>v.weekActionBudget)return null;
+if(v.version!==VERSION)v.version=VERSION;
+Knowledge.init(v);Campus.init(v);for(const c of content.courses)if(v.courseStates[c.id].learned)Knowledge.read(v,c);
+// Older scores alone do not prove mastery of each individual question.
+return v}catch(_){return null}}
+return{create,learn,startExam,startReview,answerExam,advanceExam,startPractice,answerPractice,advancePractice,dismissResult,act,chooseEvent,report,finish,restore,progress,VERSION,observe,timeStatus,advanceWeek,unlocked,resumeLegacy,knowledgeStatus:Knowledge.status,reviewQueue:Knowledge.review};
+});
+
+</script><script>
+(function(){
+"use strict";
+const content=GSEContent,E=GSEEngine,preview=globalThis.GSE_PREVIEW===true,KEY=preview?"gse-campus-preview-v1":"gse-campus-v1",CLOCK_KEY="gse-preview-clock-v1";
+let testDays=0;if(preview){try{testDays=Math.max(0,Math.min(3650,Number(localStorage.getItem(CLOCK_KEY))||0))}catch(_){}}
+const now=()=>Date.now()+testDays*86400000;let s,view=null,msg="",storageOK=true,cloudUI=null,writeBlocked=false;
+const $=id=>document.getElementById(id);
+const esc=x=>String(x??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
+const safe=x=>esc(x), money=x=>"¥"+x.toLocaleString("zh-CN"), course=id=>content.courses.find(c=>c.id===id);
+function load(){try{const raw=localStorage.getItem(KEY),restored=E.restore(raw,content,now());if(raw&&!restored){try{localStorage.setItem((preview?"gse-preview-unreadable-backup":"gse-campus-unreadable-backup"),raw);if(localStorage.getItem((preview?"gse-preview-unreadable-backup":"gse-campus-unreadable-backup"))!==raw)throw Error("备份失败");msg="旧存档无法读取，原始文件已保留在本地备份。"}catch(_){writeBlocked=true;msg="旧存档无法读取且备份失败，已暂停写入以保护旧进度。"}}return restored}catch(_){storageOK=false;return null}}
+function save(){if(writeBlocked){storageOK=false;return}try{const json=JSON.stringify(s);const changed=localStorage.getItem(KEY)!==json;localStorage.setItem(KEY,json);storageOK=true;if(changed&&cloudUI)cloudUI.changed()}catch(_){storageOK=false}}
+function seed(){return Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,7)}
+s=load()||E.create(content,seed(),"新同学",now());save();
+function button(label,action,id,disabled=false,cls="subtle"){return '<button type="button" class="'+cls+'" data-action="'+safe(action)+'"'+(id!==undefined?' data-id="'+safe(id)+'"':'')+(disabled?' disabled':'')+'>'+safe(label)+'</button>'}
+function setScreen(title,html){$("stageTitle").textContent=title;$("screen").innerHTML=html}
+function showMsg(text){msg=text||"";const el=$("status");el.hidden=!msg;el.textContent=msg}
+function renderStats(){const t=E.timeStatus(s,content,now());$("player").textContent=s.name;$("term").textContent=t.year+" 学年 · "+content.semester.label+" · 第 "+t.termWeek+"/26 周";$("stats").innerHTML='<div class="stat"><span>资金</span><strong>'+money(s.cash)+'</strong></div><div class="stat"><span>精力</span><strong>'+s.energy+'/100</strong></div><div class="meter"><span style="width:'+s.energy+'%"></span></div><div class="stat"><span>行动次数</span><strong>'+s.actions+'/'+s.weekActionBudget+'</strong></div><div class="meter"><span style="width:'+Math.min(100,100*s.actions/s.weekActionBudget)+'%"></span></div><div class="stat"><span>人际关系</span><strong>'+s.relationship+'</strong></div>';$("log").innerHTML=s.log.map(v=>'<li>'+safe(v)+'</li>').join("");$("saveStatus").textContent=storageOK?"已本地存档":"存档不可用"}
+function goTop(){if(window.innerWidth<681)$("stageTitle").scrollIntoView({block:"start",behavior:"smooth"})}
+function semesterStrip(){return '<div class="semester-strip">'+["大一上","大一下","大二上","大二下","大三上","大三下","大四上","大四下"].map((t,i)=>'<span class="'+(i===0?"active":"")+'">'+safe(t)+'</span>').join("")+'</div>'}
+function peoplePanel(){return '<section class="campus-details"><h3>校园关系</h3><div class="people-grid">'+Object.values(s.people).map(p=>'<article class="person"><span class="person-avatar">'+safe(p.name.slice(0,1))+'</span><div><b>'+safe(p.name)+'</b><small>'+safe(p.role)+' · 信任 '+p.trust+'</small><span>'+safe(p.interest)+'</span></div></article>').join("")+'</div><p class="muted">互动会改变信任，后续合作机会由人物关系和已学知识触发。</p></section>'}
+function knowledgePanel(){const topics=content.courses.flatMap(c=>E.unlocked(s,content,c.id)?c.topics.map(t=>({t,c,r:E.knowledgeStatus(s,t)})):[]);return '<section class="campus-details"><h3>知识图鉴</h3><p class="muted">完成阅读、独立答题、实操验收分别提供能力证据。答错会产生复习任务，不抹除历史成绩。</p><div class="knowledge-grid">'+topics.map(({t,c,r})=>'<article class="knowledge"><b>'+safe(t.title)+'</b><span class="level level-'+r.level+'">'+safe(r.label)+'</span><small>'+safe(c.name)+' · 待复习 '+r.due+'</small></article>').join("")+'</div></section>'}
+function home(){const t=E.timeStatus(s,content,now());const cards=content.courses.map(c=>{const p=s.courseStates[c.id],r=E.progress(p,content.semester),open=E.unlocked(s,content,c.id);return '<article class="card"><div class="icon">'+safe(c.icon)+'</div><div><small>'+safe(c.tag)+'</small><h3>'+safe(c.name)+'</h3><p>'+safe(c.desc)+'</p></div><div class="score">理论 '+(p.theory??"—")+' · 实操 '+(p.practical??"—")+'<br>'+ (r.passed?'✓ 已取得学分':p.learned?'继续完成考核':open?'尚未学习':'后续周开放')+'</div><div class="actions">'+button(p.learned?"复习":"学习","lesson",c.id,!open,"primary")+button("考试","exam",c.id,!open||!p.learned)+button("实操","practice",c.id,!open||!p.learned||p.theory===null||p.theory<content.semester.pass)+button("错题复习","review",c.id,!open||!E.reviewQueue(s,c).length)+'</div></article>'}).join("");
+const timing=t.rollback?"设备日期早于已记录日期，保留已解锁进度。":t.available?"已累计 "+t.available+" 个待推进游戏周。":"下一周 "+t.nextUnlock+"（北京时间零点）解锁。";const required=t.missing.map(id=>course(id)?.name||id).join("、");const last=s.weekHistory.at(-1);const summary=last?'<p class="muted">上周结算：资金 '+money(last.cash)+' · 精力 '+last.energy+' · 人际 '+last.relationship+'</p>':"";const weekCard='<section class="week-card"><div class="progress"><span>现实 1 天 = 游戏 1 周</span><span>北京时间 '+safe(t.realDate)+'</span></div><h3>第 '+t.termWeek+' 周 · '+safe(t.rule?.title||"内容待更新")+'</h3><p>'+safe(timing)+'</p><p>'+safe(!t.rule?"本周尚未制作，已开放的旧课程仍可复习，暂不能推进。":required?"必修待完成："+required:"本周必修已完成，可自由安排课余活动。")+'</p>'+summary+button(t.termWeek===26?"学期结算":"结束本周，进入下一周","advance-week",undefined,!t.canAdvance,"primary")+'</section>';setScreen("本周学习计划",semesterStrip()+weekCard+'<p class="era-note">'+safe(content.eras?.[0]?.title)+' · '+safe(content.eras?.[0]?.description)+'</p>'+'<p class="muted">按周开放课程，逐项学习、考试并完成实验。理论占 60%，实操占 40%；两项均至少 60 分。</p><div class="cards">'+cards+'</div><div class="divider"></div><h3>课余时间</h3><div class="actionbar">'+button("休息 · 精力 +35","act","rest",s.actions<1)+button("兼职 · ¥100","act","job",s.recoveryMode||s.actions<1||s.energy<12)+button("同学交流 · 人际 +3","act","social",s.recoveryMode||s.actions<1||s.cash<20||s.energy<6)+button("食堂补给 · 精力 +45","act","meal",s.actions<1||s.cash<25)+button("申请补修行动","act","remedial",s.actions>0||!t.missing.length)+'</div><p class="muted">每周第3次行动后可能触发符合条件的校园事件；补修行动只用于学习和恢复，不能无限兼职。种子：'+safe(s.seed)+'</p><div class="divider"></div>'+'<p class="muted">学期为 26 周，未经完成的课程不可跳过。</p>'+peoplePanel()+knowledgePanel())}
+function lesson(id){const c=course(id),p=s.courseStates[id];setScreen(c.name+' · 学习','<p>'+safe(c.desc)+'</p>'+c.lesson.map((l,i)=>'<section class="learning-block"><h3>'+(i+1)+'. '+safe(l.title)+'</h3>'+(l.diagram?'<div class="diagram">'+safe(l.diagram)+'</div>':'')+'<p>'+safe(l.body)+'</p></section>').join("")+'<div class="row">'+button("返回课表","back")+(!p.learned?button("完成学习 · 1 次行动 / 10 精力","learn",id,s.actions<1||s.energy<10,"primary"):button("开始课程考试","exam",id,s.actions<1||s.energy<10,"primary"))+'</div>')}
+function exam(){const t=s.active,c=course(t.id),q=c.exam.find(q=>q.id===t.questionIds[t.index]),order=t.orders[t.index];let options=order.map((id,i)=>{const o=q.options.find(o=>o.id===id),picked=t.answers.at(-1)?.option;let cl=t.feedback?(id===q.correct?"correct":id===picked?"wrong":""):"";return '<button data-action="exam-answer" data-id="'+safe(id)+'" class="option '+cl+'" '+(t.feedback?"disabled":"")+'><strong>'+String.fromCharCode(65+i)+'</strong>'+safe(o.text)+'</button>'}).join("");
+let f=t.feedback?'<div role="status" class="feedback '+(!t.feedback.correct?"bad":"")+'"><b>'+(t.feedback.correct?"正确 ✓":"暂未答对")+'</b><br>'+safe(t.feedback.text)+'</div>'+button(t.index+1===t.questionIds.length?"查看考试成绩":"下一题","exam-next",undefined,false,"primary"):"";
+setScreen(c.name+(t.mode==="review"?" · 个性复习":" · 理论考试"),'<div class="progress"><span>第 '+(t.index+1)+' / '+t.questionIds.length+' 题</span><span>答案提交后显示解析</span></div><h3>'+safe(q.prompt)+'</h3><div class="option-list">'+options+'</div>'+f)}
+function practical(){const t=s.active,c=course(t.id),st=c.practice.steps[t.index],order=t.orders[t.index];const opts=order.map((id,i)=>{const o=st.options.find(o=>o.id===id);let cl=t.feedback&&t.feedback.option===id?(t.feedback.correct?"correct":"wrong"):"";return '<button data-action="practice-answer" data-id="'+safe(id)+'" class="option '+cl+'" '+(t.feedback?"disabled":"")+'><strong>'+String.fromCharCode(65+i)+'</strong>'+safe(o.text)+'</button>'}).join("");
+const f=t.feedback?'<div role="status" class="feedback '+(!t.feedback.correct?"bad":"")+'"><b>'+(t.feedback.correct?"操作符合要求 ✓":"操作未达目标 · 精力 -4")+'</b><br>'+safe(t.feedback.text)+'</div>'+button(t.feedback.correct?(t.index+1===c.practice.steps.length?"验收并计算成绩":"进入下一操作"):"重试当前操作","practice-next",undefined,false,"primary"):"";
+setScreen(c.practice.title,"<div class='scenario'>"+safe(c.practice.scenario)+"</div><div class='progress'><span>步骤 "+(t.index+1)+" / "+c.practice.steps.length+"</span><span>错误操作 "+t.mistakes+" 次</span></div><h3>"+safe(st.title)+"</h3><p>"+safe(st.evidence)+"</p><div class='option-list'>"+opts+"</div>"+f)}
+function result(){const t=s.active,c=course(t.id),pass=t.score>=content.semester.pass;setScreen(c.name+(t.kind==="review"?" · 复习结果":t.kind==="theory"?" · 考试结果":" · 实操验收"),'<div class="score-display">'+t.score+' <small style="font-size:20px">分</small></div><h3 class="'+(pass?"pass":"notpass")+'">'+(pass?"考核通过":"本次未通过 · 可复习后重试")+'</h3><p>'+(t.kind==="review"?"复习不影响原考试成绩。":"已保留历史最高分 "+t.highest+"。")+(t.kind==="review"?"错题会再次进入复习队列。":t.kind==="theory"?"理论占总成绩 60%，理论及格后解锁实操。":"实操占总成绩 40%。错误操作扣分且必须完成复测才能结算。")+'</p>'+ (t.answers?'<div class="learning-block"><h3>答题复盘</h3>'+t.answers.map((a,i)=>{const q=c.exam.find(q=>q.id===a.question);return '<p>'+safe((i+1)+'. '+q.prompt)+'<br><b class="'+(a.correct?"pass":"notpass")+'">'+(a.correct?"正确":"错误")+'</b> · '+safe(q.explanation)+'</p>'}).join("")+'</div>':"") +button("返回课表","result-close",undefined,false,"primary"))}
+function event(){const ev=content.events.find(e=>e.id===s.event);setScreen("校园事件 · "+ev.title,"<p class='scenario'>"+safe(ev.desc)+"</p><div class='option-list'>"+ev.choices.map(c=>{const delta=[c.cash?"资金 "+(c.cash>0?"+":"")+c.cash+" 元":"",c.energy?"精力 "+(c.energy>0?"+":"")+c.energy:"",c.relationship?"人际 +"+c.relationship:"",c.person&&c.trust?((s.people[c.person]?.name||"人物")+" 信任 +"+c.trust):""].filter(Boolean).join(" · ");return button(c.text+" ("+delta+")","event",c.id,s.cash+(c.cash||0)<0||s.energy+(c.energy||0)<0,"option")}).join("")+"</div>")}
+function report(){const r=E.report(s,content);setScreen("大一上学期 · 学期报告",'<h3 class="pass">恭喜完成第一个学期！</h3><p>三门基础课已通过。学期结果已保存，本原型会在此结束，后续版本继续拓展下一学期。</p><table class="report-table"><thead><tr><th>课程</th><th>理论</th><th>实操</th><th>总分</th></tr></thead><tbody>'+r.courses.map(c=>'<tr><td>'+safe(c.name)+'</td><td>'+c.theory+'</td><td>'+c.practical+'</td><td>'+c.total+'</td></tr>').join("")+'</tbody></table><p>资金 '+money(r.cash)+' · 人际关系 '+r.relationship+' · 使用 '+r.used+' 次行动 · 补修 '+r.remedial+' 周</p><p>种子 '+safe(r.seed)+'；同一初始种子可重现选项顺序及事件。你可以重新开局，尝试不同的学习与生活策略。</p>'+(s.legacyCompleted&&!s.legacyResumed?button("保留旧成绩，继续新版周回合","resume-legacy",undefined,false,"primary"):"")+button("另开新局","new",undefined,false,"subtle"))}
+function render(){E.observe(s,now());save();renderStats();showMsg(msg);if(s.finished)report();else if(s.active?.type==="exam")exam();else if(s.active?.type==="practice")practical();else if(s.active?.type==="result")result();else if(s.event)event();else if(view?.type==="lesson")lesson(view.id);else home()}
+function openNew(){$("nameInput").value=s.name;$("seedInput").value="";$("newDialog").showModal()}
+$("new").onclick=openNew;$("cancelNew").onclick=()=>$("newDialog").close();$("newForm").onsubmit=e=>{e.preventDefault();s=E.create(content,$("seedInput").value.trim()||seed(),$("nameInput").value.trim()||"新同学",now());view=null;msg="";$("newDialog").close();render()};
+$("screen").addEventListener("click",e=>{const b=e.target.closest("button[data-action]");if(!b||b.disabled)return;const a=b.dataset.action,id=b.dataset.id;msg="";try{if(a==="lesson"){view={type:"lesson",id};}else if(a==="back"){view=null;}else if(a==="learn"){E.learn(s,content,id);view=null;}else if(a==="exam"){E.startExam(s,content,id);view=null;}else if(a==="review"){E.startReview(s,content,id);view=null;}else if(a==="exam-answer")E.answerExam(s,content,id);else if(a==="exam-next")E.advanceExam(s,content);else if(a==="practice"){E.startPractice(s,content,id);view=null;}else if(a==="practice-answer")E.answerPractice(s,content,id);else if(a==="practice-next")E.advancePractice(s,content);else if(a==="result-close")E.dismissResult(s,content);else if(a==="act")E.act(s,content,id);else if(a==="event")E.chooseEvent(s,content,id);else if(a==="advance-week")E.advanceWeek(s,content,now());else if(a==="resume-legacy")E.resumeLegacy(s);else if(a==="finish")E.finish(s,content,now());else if(a==="new"){openNew();return}}catch(e){msg=e.message||String(e)}render();if(["lesson","back","learn","exam","review","exam-next","practice","practice-next","result-close","event","finish","advance-week","resume-legacy"].includes(a))goTop()})
+if(preview){
+const panel=document.createElement("section");panel.className="preview-tools";panel.innerHTML='<div><strong>独立测试版</strong><span> 可快进测试；时间和存档与正式版隔离，真实云同步已关闭。</span></div><div class="row"><button id="testDay" type="button" class="primary">模拟 +1 现实日</button><button id="testWeek" type="button" class="subtle">模拟 +7 现实日</button></div><small>模拟日期只解锁进度，不会跳过学习、考试或实操。</small>';
+document.querySelector(".layout").before(panel);
+const jump=(days)=>{testDays=Math.min(3650,testDays+days);try{localStorage.setItem(CLOCK_KEY,String(testDays))}catch(_){}msg="已模拟推进 "+days+" 个现实日。请完成本周任务后手动结周。";render()};
+$("testDay").onclick=()=>jump(1);$("testWeek").onclick=()=>jump(7);
+}
+render();
+let displayedDate=E.timeStatus(s,content,now()).realDate;setInterval(()=>{const date=E.timeStatus(s,content,now()).realDate;if(date!==displayedDate){displayedDate=date;render()}},30000);
+if(!preview)cloudUI=GSECloudUI.mount({getState:()=>s,validate:value=>!!E.restore(value,content),replaceState:value=>{const restored=E.restore(value,content);if(!restored)throw Error("无效存档。");s=JSON.parse(JSON.stringify(restored));view=null;msg="";render()}});
+})();
+
+</script></body></html>

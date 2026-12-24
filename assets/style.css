@@ -11,3 +11,5 @@
 .person{display:flex;align-items:center;gap:10px}.person-avatar{flex:none;width:36px;height:36px;border-radius:50%;background:#314f44;color:#fff;display:grid;place-items:center;font-weight:bold}
 .person small,.person div span,.knowledge small{display:block;margin-top:5px;font-size:.8rem;line-height:1.4;color:#4a6658}.knowledge b{display:block;line-height:1.4}
 .level{display:inline-block;font-size:.8rem;font-weight:bold;border-radius:5px;padding:3px 6px;margin-top:6px;background:#d7e1d6;color:#29463c}.level-1{background:#d9e9ed}.level-2{background:#dfe9bd}.level-3{background:#acdcb8}
+
+.preview-tools{max-width:1180px;margin:12px auto;padding:14px 18px;border:1px solid #e4b86a;background:#fff4d7;color:#493b22;border-radius:13px;display:grid;gap:8px}.preview-tools small{color:#6c532a}.preview-tools .row{flex-wrap:wrap}@media(max-width:680px){.preview-tools{margin:10px 12px}}

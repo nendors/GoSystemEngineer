@@ -17,16 +17,16 @@ assert.throws(()=>E.learn(s,C,C.courses[1].id));
 assert.throws(()=>E.advanceWeek(s,C,start));
 for(const [i,c] of C.courses.entries()){timeIf(s);restIf(s,10);E.learn(s,C,c.id);clear(s);assert.ok(s.courseStates[c.id].learned);
 assert.equal(doExam(s,c,true),90);assert.equal(doPractice(s,c,true),80);assert.equal(E.progress(s.courseStates[c.id],C.semester).total,86);assert.ok(E.progress(s.courseStates[c.id],C.semester).passed);if(i===0)assert.throws(()=>E.advanceWeek(s,C,start));E.advanceWeek(s,C,start+(i+1)*DAY);assert.equal(s.actions,6)}
-assert.equal(s.calendar.week,4);assert.equal(s.finished,false);assert.throws(()=>E.advanceWeek(s,C,start+20*DAY),/尚未制作/);assert.throws(()=>E.finish(s,C));
+assert.equal(s.calendar.week,C.weeks.length+1);assert.equal(s.finished,false);assert.throws(()=>E.advanceWeek(s,C,start+20*DAY),/尚未制作/);assert.throws(()=>E.finish(s,C));
 assert.deepEqual(E.restore(JSON.stringify(s),C),s);assert.equal(E.restore("nonsense",C),null);assert.equal(E.restore('{"version":999}',C),null);
 let a=E.create(C,"randomseed"),b=E.create(C,"randomseed");E.learn(a,C,"hardware");E.learn(b,C,"hardware");E.startExam(a,C,"hardware");E.startExam(b,C,"hardware");assert.deepEqual(a.active.orders,b.active.orders);
 for(const c of C.courses){for(const q of c.exam){assert.equal(q.options.filter(x=>x.id===q.correct).length,1);assert.equal(new Set(q.options.map(x=>x.id)).size,q.options.length);assert.ok(q.explanation)}for(const p of c.practice.steps){assert.equal(p.options.filter(x=>x.id===p.correct).length,1);assert.ok(p.options.every(x=>p.feedback[x.id]))}}
-console.log("PASS: three implemented weeks, unsuccessful choices and feedback, duplicate prevention, scoring, resource gates, seeded shuffle, save restoration, data integrity.");
+console.log("PASS: six implemented weeks, unsuccessful choices and feedback, duplicate prevention, scoring, resource gates, seeded shuffle, save restoration, data integrity.");
 
-// Calendar-only fixture: no claim that real weeks 4–26 contain courses.
-const complete={...C,weeks:[...C.weeks,...Array.from({length:23},(_,i)=>({week:i+4,required:[],title:"test fixture"}))]};
-assert.equal(E.timeStatus(s,complete,start+30*DAY).available,27);
-for(let i=4;i<26;i++)E.advanceWeek(s,complete,start+30*DAY);
+// Calendar-only fixture: no claim that real weeks 7–26 contain courses.
+const complete={...C,weeks:[...C.weeks,...Array.from({length:26-C.weeks.length},(_,i)=>({week:i+C.weeks.length+1,required:[],title:"test fixture"}))]};
+assert.equal(E.timeStatus(s,complete,start+30*DAY).available,31-(C.weeks.length+1));
+for(let i=C.weeks.length+1;i<26;i++)E.advanceWeek(s,complete,start+30*DAY);
 assert.equal(s.calendar.week,26);assert.equal(E.timeStatus(s,complete,start).rollback,true);
 assert.ok(E.finish(s,complete,start).courses.every(c=>c.passed));assert.ok(s.finished);
 const legacy={...s,version:1};delete legacy.calendar;delete legacy.weekHistory;delete legacy.weekActionBudget;delete legacy.legacyResumed;delete legacy.knowledge;delete legacy.people;delete legacy.campusEvents;delete legacy.weekStartUsed;delete legacy.recoveryMode;
@@ -49,5 +49,10 @@ assert.equal(room.active.kind,"review");assert.equal(room.courseStates.hardware.
 restIf(room,12);timeIf(room);assert.equal(doPractice(room,h),100);assert.equal(E.knowledgeStatus(room,h.topics.find(t=>t.id==="hw.compat")).label,"能够应用");
 assert.deepEqual(E.restore(JSON.stringify(room),C),room);
 const r=E.create(C,"remedy-test","name",start);r.actions=0;E.act(r,C,"remedial");assert.throws(()=>E.act(r,C,"job"));assert.throws(()=>E.act(r,C,"social"));assert.equal(r.recoveryMode,true);
-for(const c of C.courses){assert.equal(c.exam.length,10);for(const q of c.exam)assert.ok(c.topics.some(t=>t.id===q.topic&&t.questions.includes(q.id)));for(const st of c.practice.steps)assert.ok(c.topics.some(t=>t.id===st.topic&&t.steps.includes(st.id)));for(const t of c.topics)assert.ok(t.requires.every(id=>c.topics.some(x=>x.id===id)))}
+for(const c of C.courses){assert.equal(c.exam.length,10);for(const q of c.exam)assert.ok(c.topics.some(t=>t.id===q.topic&&t.questions.includes(q.id)));for(const st of c.practice.steps)assert.ok(c.topics.some(t=>t.id===st.topic&&t.steps.includes(st.id)));for(const t of c.topics)assert.ok(t.requires.every(id=>C.courses.some(c=>c.topics.some(x=>x.id===id))))}
 console.log("PASS: deterministic people, trust and event effects, topic links, evidence-based mastery, review without changing grades, recovery-only actions.");
+
+const allQuestions=C.courses.flatMap(c=>c.exam.map(q=>q.id)),allTopics=C.courses.flatMap(c=>c.topics.map(t=>t.id));assert.equal(allQuestions.length,60);assert.equal(new Set(allQuestions).size,60);assert.equal(new Set(allTopics).size,allTopics.length);
+const previous=E.create({...C,courses:C.courses.slice(0,3)},"old-3-week","student",start);previous.courseStates.hardware.theory=90;previous.courseStates.hardware.learned=true;
+const upgraded=E.restore(previous,C,start);assert.equal(upgraded.courseStates.hardware.theory,90);assert.equal(upgraded.courseStates.logic.learned,false);
+console.log("PASS: 60 distinct question IDs, cross-course prerequisites and additive migration.");

@@ -87,6 +87,86 @@ for(const [i,c] of courses.entries()){
  c.topics=topicSets[i].map(([id,title,requires,questions,steps])=>({id,title,requires,questions,steps,course:c.id}));
  for(const t of c.topics){for(const id of t.questions)c.exam.find(q=>q.id===id).topic=t.id;for(const id of t.steps)c.practice.steps.find(p=>p.id===id).topic=t.id}
 }
+// Weeks 4–6: foundational logic, arrays, modular programs. Original 2010 teaching scenarios.
+const extension=[
+{id:"logic",icon:"⊕",name:"逻辑与布尔运算",tag:"数学 · 大一",desc:"用真假值、真值表和逻辑组合表达计算机规则。",lesson:[
+{title:"真值与逻辑运算",body:"布尔变量有真（1）和假（0）。AND（与）要求两输入都真，OR（或）至少一个真，NOT（非）翻转真假。C语言使用 &&、||、! 表达逻辑；位运算 &、| 与逻辑运算不同。"},
+{title:"真值表",diagram:"A B | A∧B A∨B\n0 0 |  0   0\n0 1 |  0   1\n1 0 |  0   1\n1 1 |  1   1",body:"列出两个输入的四种组合，可以验证规则不遗漏任何情况。XOR（异或）在两个输入不同的时候为真。"},
+{title:"组合与德摩根律",body:"NOT(A AND B) 等价于 NOT A OR NOT B；NOT(A OR B) 等价于 NOT A AND NOT B。用括号明确组合顺序，不凭自然语言猜。"},
+{title:"规则的测试",body:"先定义每个变量的业务含义，再列出可通过和应拒绝的组合。校园实验预约需要预约有效且实验室开放。实验室关闭时即使预约有效也必须拒绝。"}
+],exam:[
+q("l1","A=1、B=0，A AND B 的值？",[["a","0"],["b","1"],["c","2"],["d","未定义"]],"a","AND仅在都为真时输出真，故0。"),
+q("l2","A=0、B=1，A OR B 的值？",[["a","0"],["b","1"],["c","2"],["d","未定义"]],"b","OR有任一真即真，故1。"),
+q("l3","A=1，NOT A 的值？",[["a","1"],["b","2"],["c","0"],["d","-1"]],"c","NOT翻转布尔真值，1变0。"),
+q("l4","哪组输入使 A XOR B 为真？",[["a","0,0"],["b","1,1"],["c","0,1"],["d","两输入都真"]],"c","异或在输入不同时为真。"),
+q("l5","NOT(A AND B) 等价于？",[["a","NOT A AND NOT B"],["b","NOT A OR NOT B"],["c","A OR B"],["d","A AND B"]],"b","德摩根律：对与取非等价于分别取非再或。"),
+q("l6","A=0、B=0。NOT(A OR B) 的值？",[["a","0"],["b","1"],["c","2"],["d","-1"]],"b","A OR B=0，再取非得到1。"),
+q("l7","实验预约必须有效且实验室开放。令 V 与 O 分别表示两个条件，应使用？",[["a","V || O"],["b","!V && O"],["c","V && O"],["d","!V || !O"]],"c","两个条件都必须满足，使用逻辑与。"),
+q("l8","两个独立布尔变量的真值表应列出多少种输入组合？",[["a","2"],["b","3"],["c","4"],["d","8"]],"c","每变量两种，2×2=4。"),
+q("l9","C表达式 !(1 && 0) 的结果？",[["a","1"],["b","0"],["c","2"],["d","-1"]],"a","1&&0为0，!0为1。"),
+q("l10","允许访问条件是 A && B。哪些测试能覆盖所有真值组合？",[["a","只测1,1"],["b","只测0,0与1,1"],["c","只测0,1与1,0"],["d","0,0；0,1；1,0；1,1"]],"d","四种组合都应验证，尤其单条件为真的情况。")
+],practice:{title:"电子实验室预约规则",scenario:"虚构校内实验室：预约有效 V 且实验室开放 O 才允许进入。实现逻辑后必须检查四组证据。",steps:[
+step("l-p1","选择规则","需求明确，V与O都是布尔量。",[["a","V || O"],["b","V && O"],["c","!V"]],"b",{"a":"OR会放行未预约或关闭时的情况。","b":"两个条件必须同时成立，符合要求。","c":"未预约反而放行，不符合要求。"}),
+step("l-p2","定位缺陷","旧规则 V || O 导致 V=1、O=0 时输出1。正确预期是什么？",[["a","1"],["b","不需要检查"],["c","0"]],"c",{"a":"关闭时不能进入。","b":"该输入揭示了规则错误。","c":"关闭时应拒绝，预期0。"}),
+step("l-p3","验收规则","测试表显示 00→0、01→0、10→0、11→1。",[["a","四种输入均与需求一致，记录测试通过"],["b","删掉拒绝样例"],["c","只保存最后一行"]],"a",{"a":"完整真值表满足需求，可以验收。","b":"拒绝样例是必要证据。","c":"只测成功不能证明拒绝逻辑。"})
+]},topics:[
+{id:"logic.truth",title:"真值与运算",requires:[],questions:["l1","l2","l3","l4","l8"],steps:[]},
+{id:"logic.combine",title:"逻辑组合",requires:["logic.truth"],questions:["l5","l6","l7","l9"],steps:["l-p1","l-p2"]},
+{id:"logic.validation",title:"规则验证",requires:["logic.combine"],questions:["l10"],steps:["l-p3"]}
+]},
+{id:"arrays",icon:"▤",name:"数组与内存边界",tag:"编程 · 大一",desc:"将大量同类数据组织成数组，掌握索引、遍历与边界。",lesson:[
+{title:"索引与长度",body:"C 数组 int a[4] 声明4个int元素，有效索引0、1、2、3。a[4]越界；访问越界属于未定义行为，不能依赖某次运行结果。"},
+{title:"数组存储",diagram:"索引   0   1   2   3\n值    12  30  18  27",body:"数组元素在内存中连续排列。假设每个int占4 B，4个int元素总计16 B。C的int大小依实现而定，计算时应声明条件或使用sizeof。"},
+{title:"遍历与查找",body:"对长度为n的数组使用 for(int i=0;i<n;i++)，不使用 i<=n。需要统计满足某条件的元素时，计数器从0开始；求最大值可从第一个有效元素开始，但需先处理空数组。"},
+{title:"输入约束与测试",body:"明确最大容量、实际元素数量、合法索引、空输入及越界输入。不要因为一次测试正常就认定所有输入安全。用0、1、最大容量和超容量情况验证。"}
+],exam:[
+q("a1","int a[5] 的最后一个合法索引是多少？",[["a","3"],["b","4"],["c","5"],["d","6"]],"b","5个元素合法索引0到4。"),
+q("a2","int a[3]={7,8,9}; a[1] 的值？",[["a","7"],["b","8"],["c","9"],["d","1"]],"b","C数组从0索引，a[1]是第二个元素。"),
+q("a3","假设 int 占4 B，包含6个int的数组占多少字节？",[["a","6"],["b","10"],["c","24"],["d","48"]],"c","6×4=24 B。"),
+q("a4","长度 n 的数组应采用哪个循环遍历所有元素且不越界？",[["a","i=0; i<=n; i++"],["b","i=1; i<=n; i++"],["c","i=0; i<n; i++"],["d","i=0; i>n; i++"]],"c","从0到n−1，条件 i<n。"),
+q("a5","int a[3]={2,5,1}; 依次累加元素，结果是多少？",[["a","3"],["b","7"],["c","8"],["d","10"]],"c","2+5+1=8。"),
+q("a6","在 C 中读取 int a[3] 的 a[3] 会怎样？",[["a","总是得到0"],["b","总是报编译错误"],["c","总是得到末尾元素"],["d","越界，属于未定义行为"]],"d","有效索引0、1、2；不能假定越界的结果。"),
+q("a7","统计数组中所有 >=60 的成绩，计数器初始值应为？",[["a","0"],["b","1"],["c","60"],["d","数组长度"]],"a","没有处理任何元素时计数为0。"),
+q("a8","求数组最大值，实际元素数量为0，最合理处理是什么？",[["a","读取 a[0]"],["b","报告没有数据，避免读取元素"],["c","返回最后一个元素"],["d","强行改成1个元素"]],"b","空输入没有合法元素，不能读取a[0]。"),
+q("a9","数组容量8，实际只填入5个有效元素，统计时上限应该？",[["a","遍历索引0–4"],["b","遍历索引0–7"],["c","遍历索引1–8"],["d","遍历索引0–8"]],"a","实际有效数量5，应只处理0到4。"),
+q("a10","要验证最多接收8条记录的程序，应重点覆盖？",[["a","仅4条"],["b","仅8条"],["c","0、1、8、9条"],["d","仅10条"]],"c","空、单条、容量边界与超容量能覆盖关键风险。")
+],practice:{title:"机房设备清点",scenario:"虚构设备清点程序用数组保存最多4条实测编号，目前已输入3条，要求统计所有有效编号并拒绝超容量。",steps:[
+step("a-p1","确定遍历范围","容量4，实际数量 n=3。",[["a","i=0;i<n;i++"],["b","i=0;i<=4;i++"],["c","i=1;i<=n;i++"]],"a",{"a":"只遍历索引0、1、2，刚好是实际记录。","b":"索引4越界且可能读取未填记录。","c":"遗漏索引0并访问索引3的未填记录。"}),
+step("a-p2","处理输入上限","已录入4条，用户再录入1条。",[["a","写 a[4]"],["b","先检查 n<4，不满足时拒绝并提示"],["c","把 n 减1后覆盖旧记录"]],"b",{"a":"a[4]越界。","b":"拒绝超容量，保留原数据。","c":"隐式覆盖会丢失原记录。"}),
+step("a-p3","确认验收","测试0条、1条、4条正确统计；第5条被拒绝，原4条未变。",[["a","只记常规场景"],["b","加入更多容量但跳过测试"],["c","记录四种边界与拒绝证据，验收通过"]],"c",{"a":"缺少边界证据。","b":"改变需求后需重新测试。","c":"数量及容量边界都有验证。"})
+]},topics:[
+{id:"array.index",title:"索引与存储",requires:["code.values"],questions:["a1","a2","a3","a6"],steps:[]},
+{id:"array.loop",title:"数组遍历",requires:["array.index","code.loop"],questions:["a4","a5","a7","a9"],steps:["a-p1"]},
+{id:"array.boundary",title:"容量与输入边界",requires:["array.index","code.branch"],questions:["a8","a10"],steps:["a-p2","a-p3"]}
+]},
+{id:"functions",icon:"ƒ",name:"函数与模块化测试",tag:"编程 · 大一",desc:"把复杂任务分成可独立调用与测试的函数，理解参数和返回值。",lesson:[
+{title:"函数的输入输出",body:"C 中 int add(int x,int y){return x+y;} 接收两个int参数并返回整数。调用 add(2,3) 得到5。用明确的输入约束和输出说明函数的职责。"},
+{title:"值传递和局部变量",body:"普通 C int 参数按值传递，函数内修改参数副本不会直接改变调用处的变量。局部变量的作用域限于其声明所在块。若需返回计算结果，可用 return。指针相关行为在后续课程学习。"},
+{title:"拆分职责",diagram:"输入校验 → 计算函数 → 格式输出",body:"把输入、计算、输出分开可以单独测试计算逻辑。函数尽量只承担清晰的一项工作，并避免没有必要的全局可变状态。"},
+{title:"单元测试与回归",body:"单元测试检查小函数的输入和期望输出；边界/异常情况应明确处理。修改一个函数后重跑之前通过的测试，确认没有破坏原行为。"}
+],exam:[
+q("f1","int square(int x){return x*x;} 调用 square(4) 返回？",[["a","4"],["b","8"],["c","16"],["d","64"]],"c","4×4=16。"),
+q("f2","int twice(int x){return x*2;} twice(3) 的结果？",[["a","3"],["b","5"],["c","6"],["d","9"]],"c","3×2=6。"),
+q("f3","void change(int x){x=9;} int a=2; change(a); 此后 a 的值？",[["a","2"],["b","9"],["c","0"],["d","未定义"]],"a","普通int按值传递，修改参数副本不改变a。"),
+q("f4","希望计算函数向调用者提供结果，应使用？",[["a","仅修改局部变量"],["b","return 计算结果"],["c","删除输入参数"],["d","总是修改全局状态"]],"b","返回值用于向调用者传递计算结果。"),
+q("f5","将输入、计算和输出拆分的主要优势？",[["a","一定减少所有运行时间"],["b","可以独立测试计算逻辑"],["c","不需要需求"],["d","不需要验证输入"]],"b","清晰拆分有助于独立验证和维护，而非保证性能。"),
+q("f6","int pass(int s){return s>=60;} pass(59) 返回？",[["a","1"],["b","59"],["c","60"],["d","0"]],"d","59<60，关系表达式为假，返回0。"),
+q("f7","同一函数 pass(60) 返回？",[["a","0"],["b","1"],["c","60"],["d","-1"]],"b","60>=60为真，返回1。"),
+q("f8","下列哪组最适合单独检验 pass 函数？",[["a","只看程序窗口颜色"],["b","只测100"],["c","输入59、60、61，断言0、1、1"],["d","删除测试"]],"c","输入、期望和边界都明确。"),
+q("f9","修改 pass函数之后，应怎样避免原来的行为被破坏？",[["a","仅运行改动后的新例子"],["b","只检查编译成功"],["c","重新执行既有测试，并增加新场景"],["d","删掉过去的用例"]],"c","回归测试检查已验证行为是否仍然成立。"),
+q("f10","若 int total(int x,int y){return x+y;} 要求合法输入0–100，应对 101 怎么处理？",[["a","由明确的输入校验拒绝或报告错误"],["b","直接假定101合法"],["c","无条件改成100"],["d","删除输入约束"]],"a","输入校验必须遵守约定；不应静默修改没有授权的数据。")
+],practice:{title:"社团成绩统计函数",scenario:"虚构统计软件将输入校验、是否及格、汇总输出拆分。目标：仅合法0–100评分可处理，边界60及以上返回1。",steps:[
+step("f-p1","选择单一职责","函数 pass(s) 只判断已验证分数是否及格。",[["a","返回 s>=60"],["b","直接打印所有成绩"],["c","偷偷改写原始分数"]],"a",{"a":"计算函数职责清晰，结果可独立验证。","b":"输出与判断耦合。","c":"破坏输入数据的完整性。"}),
+step("f-p2","检查输入边界","输入101超过约定范围，怎样处理？",[["a","直接传给 pass"],["b","校验拒绝并提示范围0–100"],["c","悄悄截断成100"]],"b",{"a":"违反输入范围，需先处理。","b":"拒绝不合法输入并给反馈，保留原始数据。","c":"未经确认改变数据。"}),
+step("f-p3","回归验收","测试 -1、0、59、60、61、100、101，非法拒绝，合法分别得到预期。",[["a","删除非法用例"],["b","只验证60"],["c","保留全部用例及结果，验收"]],"c",{"a":"输入校验没有证据。","b":"遗漏边界与异常。","c":"输入校验和计算边界均得到验证。"})
+]},topics:[
+{id:"fn.io",title:"参数、返回与局部变量",requires:["code.values"],questions:["f1","f2","f3","f4"],steps:[]},
+{id:"fn.design",title:"函数职责与输入约束",requires:["fn.io","code.branch"],questions:["f5","f6","f7"],steps:["f-p1","f-p2"]},
+{id:"fn.test",title:"单元与回归测试",requires:["fn.design","code.test"],questions:["f8","f9","f10"],steps:["f-p3"]}
+]}
+];
+for(const c of extension){for(const t of c.topics){t.course=c.id;for(const id of t.questions)c.exam.find(q=>q.id===id).topic=t.id;for(const id of t.steps)c.practice.steps.find(p=>p.id===id).topic=t.id}courses.push(c)}
+
 const events=[
 {id:"books",maxWeek:2,title:"二手教材摊",desc:"学长在宿舍楼下整理二手教材。买书可以省下复习所需的精力，也可以把钱留给后续实验。",choices:[{id:"buy",person:"roommate",trust:2,text:"买一套二手教材",cash:-80,energy:15,relationship:1,log:"买到了合适的二手书，恢复一些复习精力。"}, {id:"borrow",person:"roommate",trust:3,text:"和室友商量借阅",cash:0,energy:5,relationship:2,log:"室友愿意分享教材。"}]},
 {id:"club",minWeek:2,title:"社团招新",desc:"计算机协会招募新生；认识同学或专注自己的课程都合理。",choices:[{id:"join",person:"senior",trust:4,text:"加入交流小组",relationship:4,cash:-30,energy:5,log:"认识了几位同专业同学。"}, {id:"decline",person:"senior",trust:1,text:"先把作息安排好",energy:12,log:"留出时间休息，准备下一门课程。"}]},
@@ -102,13 +182,27 @@ const events=[
 {id:"club-project",title:"协会小项目邀请",desc:"学长正在准备一个虚构社团成绩统计工具。边界测试尚未通过，邀请你来看看。",minWeek:3,learned:"coding",trust:{id:"senior",min:3},choices:[
  {id:"test",text:"先提供59、60、61边界测试，核对需求",person:"senior",trust:4,energy:-8,relationship:3,log:"学长认可你的测试方法，记下未来合作意向。"},
  {id:"defer",text:"谢绝，先确保自己的课程完成",person:"senior",trust:0,log:"你留出了时间准备期末学习。"}]}
+ ,
+{id:"lab-rule",title:"老师邀请你核验预约规则",desc:"实验室准备改用简单预约工具，导师请你帮忙找出错误放行的组合。",minWeek:4,learned:"logic",trust:{id:"mentor",min:2},choices:[
+ {id:"table",text:"列出全部真值组合",person:"mentor",trust:4,energy:-8,relationship:2,log:"导师认可你的完整规则验证。"},
+ {id:"decline",text:"先完成本周学习",energy:3,log:"保留精力完成课程。"}]},
+{id:"inventory",title:"机房设备清点",desc:"同学们需要核对设备登记，有人担心输入超过数组容量。",minWeek:5,learned:"arrays",choices:[
+ {id:"verify",text:"核对实际数量，测试空与满容量",person:"roommate",trust:3,energy:-6,relationship:2,log:"设备清点表没有越界写入或漏记。"},
+ {id:"assist",text:"帮忙搬运并收取活动补贴",cash:60,energy:-10,log:"收到活动补贴，也消耗一些精力。"},
+ {id:"rest",text:"暂不参加",energy:5,log:"你保留了复习时间。"}]},
+{id:"regression",title:"协会代码检查",desc:"学长邀请你检查社团工具的函数拆分和旧测试。",minWeek:6,learned:"functions",trust:{id:"senior",min:3},choices:[
+ {id:"review",text:"拆分计算逻辑、提交边界和回归用例",person:"senior",trust:5,energy:-9,relationship:3,log:"学长记录了你的工程实践，后续更愿意邀请你合作。"},
+ {id:"skip",text:"先专注自己的课程",energy:5,log:"将机会留给其他同学。"}]}
 ];
 const eras=[{year:2010,title:"2010 · 校园机房",description:"以当时常见的台式机、磁盘、内存和本地 C 编译实验为背景。先理解单机原理，不提前使用未来的云原生或生成式 AI。"}];
 // Explicit coverage: absence means unfinished content, not a free week.
 const weeks=[
  {week:1,title:"新生报到 · 认识计算机",required:["hardware"]},
  {week:2,title:"机房初体验 · 数据表示",required:[courses[1].id]},
- {week:3,title:"我的第一个程序",required:[courses[2].id]}
+ {week:3,title:"我的第一个程序",required:[courses[2].id]},
+ {week:4,title:"实验预约规则 · 逻辑",required:["logic"]},
+ {week:5,title:"机房清点 · 数组与边界",required:["arrays"]},
+ {week:6,title:"社团工具 · 模块化与测试",required:["functions"]}
 ];
 return{courses,events,weeks,eras,semester:{year:2010,label:"大一上学期",id:"2010-1",actions:6,pass:60,practicalPass:60}};
 });
