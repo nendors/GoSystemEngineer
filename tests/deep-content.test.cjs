@@ -15,7 +15,7 @@ for(const c of C.courses){
  }
  assert.ok(c.examSize>=c.topics.length);
 }
-assert.ok(ids.size>=2428);assert.ok(D.length>=73);
+assert.ok(ids.size>=2728);assert.ok(D.length>=85);
 for(const u of D){assert.ok(u.lesson.length>=3);assert.ok(u.exam.length>=10);assert.ok(u.lesson.every(l=>l.topic===u.id));}
 function value(id){return C.courses.flatMap(c=>c.exam).find(q=>q.id===id).correct}
 assert.equal(value("hardware.hierarchy-amat-1"),10);
@@ -89,7 +89,19 @@ const checked={
  "transaction.acid-seats-1":57,"transaction.acid-log-1":960,"transaction.isolation-lost-1":80,"transaction.isolation-snapshot-1":24,
  "transaction.locking-wait-1":120,"transaction.locking-retries-1":14,
  "httpweb.protocol-cache-1":3200,"httpweb.protocol-rate-1":7,"httpweb.session-expiry-1":28,"httpweb.session-store-1":200,
- "httpweb.delivery-latency-1":160,"httpweb.delivery-compression-1":100,"httpweb.delivery-reuse-1":240
+ "httpweb.delivery-latency-1":160,"httpweb.delivery-compression-1":100,"httpweb.delivery-reuse-1":240,
+ "requirements.elicitation-interviews-1":360,"requirements.elicitation-coverage-1":75,
+ "requirements.modeling-table-1":7,"requirements.modeling-transitions-1":10,"requirements.modeling-trace-1":7,
+ "requirements.change-pert-1":5,"requirements.change-capacity-1":6,
+ "security.authorization-matrix-1":72,"security.authorization-review-1":77,
+ "security.data-retention-1":70,"security.data-mask-1":1080,"security.data-integrity-1":97.5,
+ "security.risk-score-1":10,"security.risk-residual-1":40,
+ "testdelivery.design-product-1":24,"testdelivery.design-boundary-1":4,"testdelivery.design-passrate-1":85,
+ "testdelivery.levels-runtime-1":270,"testdelivery.levels-reopen-1":35,
+ "testdelivery.release-canary-1":50,"testdelivery.release-budget-1":75,"testdelivery.release-delta-1":3,
+ "backup.objectives-rpo-1":35,"backup.objectives-rto-1":60,
+ "backup.strategies-incremental-1":130,"backup.strategies-differential-1":112,"backup.strategies-copies-1":150,
+ "backup.verification-copytime-1":30,"backup.verification-remaining-1":55,"backup.verification-missing-1":15
 };
 for(const [id,ans] of Object.entries(checked))assert.equal(value(id),ans,id);
 for(const u of D)for(const q of u.exam.filter(q=>q.kind==="multi")){
