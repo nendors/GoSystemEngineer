@@ -37,3 +37,14 @@ const fileio=C.courses.find(c=>c.id==="fileio"),io=fileio.exam.filter(q=>q.varia
 assert.equal(io.length,ioExpected.length);assert.equal(fileio.legacyExam.length,28);
 for(let i=0;i<io.length;i++){const q=io[i];assert.equal(q.correct,ioExpected[i],q.id);assert.ok(q.tutor.steps.length>=3);assert.ok(E.questionById(fileio,q.supersedes))}
 console.log("PASS: seven file I/O families, 28 real constraint variants; semester 1 all numeric families now 4+4");
+const semester2Part1={
+ pointer:[8264,12056,22,32060,6,-40,3,2,16,14,9,-15,444,24,512,1340,99,28,80,88,12,26,34,0,242,40,518,160],
+ struct:[4,16,16,16,0,2,40,275,488,396,9,1152,57,1052,39,2,80-12/9,338/5,968,740/11,361,128,295,270,116,4,193,41]
+};
+for(const [id,expected] of Object.entries(semester2Part1)){
+ const c=C.courses.find(c=>c.id===id),v=c.exam.filter(q=>q.variantTier==="constraint");
+ assert.equal(v.length,expected.length);assert.equal(c.legacyExam.length,expected.length);
+ for(let i=0;i<v.length;i++){const q=v[i];assert.ok(Math.abs(q.correct-expected[i])<1e-9,q.id);assert.ok(q.tutor.steps.length>=3);assert.ok(E.questionById(c,q.supersedes));assert.ok(!c.exam.some(x=>x.id===q.supersedes))}
+ for(const f of new Set(v.map(q=>q.family))){const a=c.exam.filter(q=>q.family===f);assert.equal(a.filter(q=>q.variantTier==="foundation").length,4);assert.equal(a.filter(q=>q.variantTier==="constraint").length,4)}
+}
+console.log("PASS: 14 pointer and struct families, 56 individually verified constraints");

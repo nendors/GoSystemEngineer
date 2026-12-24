@@ -1,17 +1,17 @@
 const assert=require("node:assert/strict"),path=require("node:path"),{pathToFileURL}=require("node:url"),{chromium}=require("playwright"),E=require("../assets/engine"),C=require("../assets/content"),Cal=require("../assets/calendar"),K=require("../assets/career");
+const fs=require("node:fs"),crypto=require("node:crypto");
 const realGraduation=require("./fixtures/graduation.cjs");
 const graduate=realGraduation();
 (async()=>{const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE||undefined,args:["--no-sandbox","--disable-dev-shm-usage"]});try{
- const full=Number(process.env.GSE_CAREER_FULL)||0;
+ const full=Number(process.env.GSE_CAREER_FULL)||0,checkpoint=full===260&&process.env.GSE_CAREER_CHECKPOINT||null,built=path.resolve(__dirname,"../build/index.html"),buildSha=crypto.createHash("sha256").update(fs.readFileSync(built)).digest("hex");let resume=null;if(checkpoint&&fs.existsSync(checkpoint)){resume=JSON.parse(fs.readFileSync(checkpoint,"utf8"));assert.equal(resume.sha256,buildSha,"checkpoint belongs to another frozen build");assert.ok(resume.state.career.weekClosed&&resume.state.career.history.length===resume.closedWeeks);assert.deepEqual(resume.state.graduation,graduate.graduation);console.log("RESUME actual closed week "+resume.closedWeeks);}
  const sizes=full?[{width:1280,height:800}]:[{width:390,height:844},{width:375,height:667},{width:768,height:1024},{width:1280,height:800}];
  for(const size of sizes){
-  const ctx=await browser.newContext({viewport:size,isMobile:size.width<1000,hasTouch:size.width<1000,acceptDownloads:true}),p=await ctx.newPage(),errors=[],network=[],scroll=[];p.on("pageerror",e=>errors.push(e.message));p.on("request",r=>{if(/^https?:/.test(r.url()))network.push(r.url())});
-  const url=pathToFileURL(path.resolve(__dirname,"../build/index.html")).href;await p.goto(url);await p.evaluate(raw=>{localStorage.setItem("gse-campus-preview-v1",raw);localStorage.setItem("gse-campus-v1","stable-marker")},JSON.stringify(graduate));await p.reload();
+  const ctx=await browser.newContext({viewport:size,isMobile:size.width<1000,hasTouch:size.width<1000,acceptDownloads:true}),p=await ctx.newPage(),errors=[],network=[],scroll=resume?.scroll?.slice()||[];p.on("pageerror",e=>errors.push(e.message));p.on("request",r=>{if(/^https?:/.test(r.url()))network.push(r.url())});
+  const url=pathToFileURL(built).href;await p.goto(url);await p.evaluate(({raw,clock})=>{localStorage.setItem("gse-campus-preview-v1",raw);localStorage.setItem("gse-campus-v1","stable-marker");if(clock!==null)localStorage.setItem("gse-preview-clock-v1",clock)}, {raw:JSON.stringify(resume?.state||graduate),clock:resume?.clock??null});await p.reload();
   const button=(a,id)=>p.locator('button[data-action="career-'+a+'"]'+(id!==undefined?'[data-id="'+id+'"]':''));const click=(a,id)=>button(a,id).click(full?{force:true}:{}),st=()=>p.evaluate(()=>JSON.parse(localStorage.getItem("gse-campus-preview-v1"))),cs=async()=> (await st()).career;
   const fit=async label=>{if(full&&!/^(week |closed |projects|people|growth|ledger|week$|graduation)/.test(label))return;const d=await p.evaluate(()=>({w:innerWidth,h:innerHeight,dw:document.documentElement.scrollWidth,dh:document.documentElement.scrollHeight,ch:document.querySelector("#screen").clientHeight,sh:document.querySelector("#screen").scrollHeight}));assert.ok(d.dw<=d.w+1&&d.dh<=d.h+1,JSON.stringify({label,d}));if(d.sh>d.ch+2)scroll.push({label,px:d.sh-d.ch})};
-  await fit("graduation");await click("enter");assert.equal((await cs()).calendar.week,1);assert.equal((await cs()).projects[0].architecture.deployment,"single");await fit("career first month");if(!(await cs()).calendar.dayMonthEnd)throw Error("missing monthly pace");
-  let weeks=full||8;
-  for(let w=1;w<=weeks;w++){
+  let weeks=full||8,first=1;if(resume){assert.equal((await cs()).calendar.week,resume.closedWeeks);first=resume.closedWeeks+1;if(first<=weeks){if(await button("advance").isDisabled())await p.locator("#testDay").click();await click("advance")}}else{await fit("graduation");await click("enter");assert.equal((await cs()).calendar.week,1);assert.equal((await cs()).projects[0].architecture.deployment,"single");await fit("career first month");if(!(await cs()).calendar.dayMonthEnd)throw Error("missing monthly pace")}
+  for(let w=first;w<=weeks;w++){
    await fit("week "+w);let x=await cs();assert.equal(x.calendar.week,w);assert.equal(x.weekClosed,false);
    if(x.offers.length&&x.cash>x.offers[0].startCost+16000&&w<220&&w%12===5){await click("contract",x.offers[0].id);await fit("contract");await click("accept",x.offers[0].id)}
    x=await cs();const now=Date.now()+1000*Cal.DAY;const opts=K.availableTasks(x,now);let task=opts[0];if((x.cash<3500||task.priority<=2&&w%3===0)&&w>4)task=opts.at(-1);else if(w>4&&w%2===1&&task.priority<=3&&opts.some(t=>t.kind==="people"))task=opts.find(t=>t.kind==="people");
@@ -31,8 +31,8 @@ const graduate=realGraduation();
    assert.ok((await cs()).weekly.completed);await fit("receipt "+w);
    if(w===1&&!full&&size.width===390){const primary=(await cs()).weekly.taskId;await click("optional");await click("intro");for(let j=0;j<3;j++){const y=await cs(),o=y.task.steps[j].options.find(o=>o.ok&&o.cost<=y.cash);await click("answer",o.id);await click("next")}assert.equal((await cs()).weekly.taskId,primary);assert.ok((await cs()).weekly.optional.receipt.income>0);assert.equal(await button("optional").count(),0)}
    await click("advance");assert.ok((await cs()).weekClosed);await fit("closed "+w);
+   if(full&&w%4===0){assert.deepEqual(errors,[]);assert.deepEqual(network,[]);if(checkpoint){const record={sha256:buildSha,closedWeeks:w,state:await st(),scroll,clock:await p.evaluate(()=>localStorage.getItem("gse-preview-clock-v1"))};fs.writeFileSync(checkpoint+".tmp",JSON.stringify(record));fs.renameSync(checkpoint+".tmp",checkpoint)}if(w%52===0)console.log("PASS actual career browser year "+w/52);else if(checkpoint)console.log("CHECKPOINT actual closed week "+w)}
    if(w<weeks){if(await button("advance").isDisabled())await p.locator("#testDay").click();await click("advance")}
-   if(full&&w%52===0)console.log("PASS actual career browser year "+w/52);
   }
   const x=await cs();assert.equal(x.history.length,weeks);assert.ok(x.projects[0].acceptedWeek!==null);
   if(full===260){assert.equal(x.months.length,60);assert.equal(x.yearReports.length,5);assert.ok(x.finished);assert.match(await p.locator("#stageTitle").innerText(),/2019/);const pending=p.waitForEvent("download");await click("export");assert.match((await pending).suggestedFilename(),/职业档案/)}

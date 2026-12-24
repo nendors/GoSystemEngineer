@@ -5,6 +5,90 @@
 // remains inspectable and every variant has an explicit calculation and stable ID.
 const challenge=(prompt,correct,steps,misconceptions=[])=>({prompt,correct,explanation:steps.join("；"),tutor:{steps,misconceptions}});
 const advanced={
+ "pointer.arithmetic-offset":[
+ (addr,s,k)=>challenge(`数组首地址${addr}，元素${s}字节，有${k+1}个元素。p为首地址。求合法尾后指针p+(${k+1})的地址（只计算，不解引用）。`,addr+s*(k+1),[`元素下标范围0到${k}`,`尾后位置下标为${k+1}`,`地址为${addr}+${s}×${k+1}=${addr+s*(k+1)}`],["尾后指针能比较和在同数组求差，但不可解引用。"]),
+ (addr,s,k)=>challenge(`数组首地址${addr}，元素${s}字节，p已指向a[${k}]。执行p-=3后，地址多少？`,addr+s*(k-3),[`当前下标${k}`,"向前移动3个元素，不是3字节",`新地址=${addr}+${s}×${k-3}=${addr+s*(k-3)}`],["指针偏移的单位是元素。"]),
+ (addr,s,k)=>challenge(`首地址${addr}，元素${s}字节，长度${k+1}。从p指向a[2]开始，最多还能向后移动多少个元素且可以解引用？`,k-2,[`末元素下标${k}`,"当前下标2",`最大合法偏移=${k}-2=${k-2}`],["尾后位置不是可解引用的元素。"]),
+ (addr,s,k)=>challenge(`矩阵每行${k}个元素，元素${s}字节，连续按行存放，首地址${addr}，至少有3行。a[2][1]对应地址多少？`,addr+s*(2*k+1),[`跳过两行共${2*k}元素`,"本行向后1元素",`地址=${addr}+${2*k+1}×${s}=${addr+s*(2*k+1)}`],["二维行跨度必须计入列数。"])
+ ],
+ "pointer.arithmetic-distance":[
+ (s,i,j)=>challenge(`同一数组a，长度${j+1}，元素${s}字节。p=&a[${i}]，q=a+${j+1}（尾后）。q-p是多少元素？`,j+1-i,[`尾后下标${j+1}`,`p下标${i}`,`差=${j+1}-${i}=${j+1-i}`],["尾后指针用于计算区间长度，不可访问。"]),
+ (s,i,j)=>challenge(`在同数组内，p=&a[${i}]、q=&a[${j}]，元素${s}字节。把q-p的元素差转化为带符号的字节差是多少？`,(j-i)*s,[`元素差=${j}-${i}=${j-i}`,`每元素${s}B`,`字节差=${(j-i)*s}B`],["方向由q-p决定，不能无条件取绝对值。"]),
+ (s,i,j)=>challenge(`同一数组内，p=&a[${i}]、q=&a[${j}]，把两指针所指元素都算入连续区间，区间中有多少元素？`,Math.abs(j-i)+1,[`两下标差的绝对值=${Math.abs(j-i)}`,"区间两端均计入",`元素数=${Math.abs(j-i)}+1=${Math.abs(j-i)+1}`],["闭区间长度与半开区间长度差一。"]),
+ (s,i,j)=>challenge(`长度至少${i+2}的数组，元素${s}字节。p=&a[${i}]、q=&a[${j}]；执行p--、q++（均合法）后q-p是多少元素？`,j-i+2,[`p改为下标${i-1}`,`q改为下标${j+1}`,`相减=${j+1}-${i-1}=${j-i+2}`],["分别追踪两个独立指针变量的新位置。"])
+ ],
+ "pointer.arithmetic-alias":[
+ (a,b,k)=>challenge(`int x=${a}, y=${b}; int *p=&x, *q=p; p=&y; *p+=${k}; *q+=2; 求x+y。`,a+b+k+2,[`p后续指向y，所以y=${b+k}`,`q仍指x，所以x=${a+2}`,`合计=${a+b+k+2}`],["复制指针值不会把两个指针变量绑定成同一个变量。"]),
+ (a,b,k)=>challenge(`int x=${a},y=${b}; int *p=&x,*q=&y,**r=&p; *r=q; **r+=${k}; 求y的最终值。`,b+k,["r指向p这个指针变量","*r=q修改p指向y",`**r就是y，变为${b}+${k}=${b+k}`],["二级指针修改的是指针对象本身。"]),
+ (a,b,k)=>challenge(`int x=${a},y=${b}; int*p=&x,*q=p; *q+=${k}; q=&y; *p+=1; 求x。`,a+k+1,[`*q第一次修改x为${a+k}`,"q重新指向y并不改变p",`*p仍修改x，结果${a+k+1}`],["先写入数据再改变指向，之前写入不会撤销。"]),
+ (a,b,k)=>challenge(`int x=${a},y=${b}; int*p=&x,*q=&y; int*t=p; p=q; q=t; *p+=${k}; *q-=1; 求x-y。`,a-1-b-k,["交换后p指y、q指x",`y=${b+k}，x=${a-1}`,`x-y=${a-1-b-k}`],["交换指针不等于交换所指数据。"])
+ ],
+ "pointer.lifetime-allocation":[
+ (n,s,h)=>challenge(`动态缓冲区${n}项，每项${s}字节，管理开销${h}字节。扩容前后同时保留旧缓冲区与2倍容量的新缓冲区，各自收取管理开销；峰值多少字节？`,3*n*s+2*h,[`旧区=${n*s+h}B`,`新区=${2*n*s+h}B`,`同时存在，峰值=${3*n*s+2*h}B`],["扩容峰值不是新缓冲区的独立大小。"]),
+ (n,s,h)=>challenge(`内存预算${n*s+h+7}B，管理开销${h}B，每项${s}B。为错误回滚还必须预留${s}B。最多完整项数？`,Math.floor((n*s+7-s)/s),[`扣除管理与回滚后可用=${n*s+7-s}B`,`每项${s}B`,`向下取整=${Math.floor((n*s+7-s)/s)}项`],["必须在检查容量前扣除所有固定预留。"]),
+ (n,s,h)=>challenge(`${n}项，每项${s}B，管理开销${h}B。分配器按64字节倍数向上保留整个区块（开销也包含在区块内）。实际保留多少字节？`,Math.ceil((n*s+h)/64)*64,[`原需求=${n*s+h}B`,"区块必须为64B整数倍",`ceil(${n*s+h}/64)×64=${Math.ceil((n*s+h)/64)*64}B`],["分配器保留大小可大于对象可访问范围。"]),
+ (n,s,h)=>challenge(`原缓冲区${n}项，每项${s}B，管理开销${h}B。有3个指针变量借用同一缓冲区；在不释放原区情况下创建一个完全独立、同样大小的副本。仅两缓冲区合计多少字节？`,2*(n*s+h),["三个借用指针并不创建三个缓冲区",`原区和副本各${n*s+h}B`,`合计=${2*(n*s+h)}B`],["别名数量不等于对象数量；释放要按所有权。"])
+ ],
+ "pointer.lifetime-bound":[
+ (limit,s)=>challenge(`总分配上限${limit}B，固定开销24B，另保留两个元素的空位，每个元素${s}B。最多容纳多少业务元素？`,Math.floor((limit-24)/s)-2,[`先扣固定开销剩${limit-24}B`,`可放${Math.floor((limit-24)/s)}个完整元素`,`扣两个空位后为${Math.floor((limit-24)/s)-2}`],["容量与实际业务项数不同。"]),
+ (limit,s)=>challenge(`当前内存上限${limit}B，旧数组仍占${Math.floor(limit/4)}B。新数组每项${s}B，必须先成功分配再释放旧数组。最多新项数？`,Math.floor((limit-Math.floor(limit/4))/s),[`旧数组保留时剩${limit-Math.floor(limit/4)}B`,`按每项${s}B分配`,`向下取整=${Math.floor((limit-Math.floor(limit/4))/s)}`],["失败安全的复制更新需要同时容纳旧对象。"]),
+ (limit,s)=>challenge(`内存总预算${limit}B，每项${s}B，每4项另有一个${s}B的索引单元。只按完整4项组分配，最多业务项数？`,4*Math.floor(limit/(5*s)),[`每组4项+1索引占${5*s}B`,`完整组数=${Math.floor(limit/(5*s))}`,`业务项数=${4*Math.floor(limit/(5*s))}`],["索引也消耗空间，不能最后才补上。"]),
+ (limit,s)=>challenge(`上限${limit}B，每元素${s}B。分配数需要向上取整至8元素的倍数（允许最后几个为空）。最多可请求多少元素且取整分配仍不越限？`,8*Math.floor(limit/(8*s)),[`每个8元素区块需${8*s}B`,`完整区块数=${Math.floor(limit/(8*s))}`,`最大请求为${8*Math.floor(limit/(8*s))}项`],["检查取整后的分配大小，不能只检查未取整请求。"])
+ ],
+ "pointer.ownership-update":[
+ (a,b,k)=>challenge(`void f(int*p,int*q){*p+=*q; *q+=${k};} int a=${a}, b=${b}; f(&a,&b); 求a+b。`,a+2*b+k,[`先修改a为${a+b}`,`再修改b为${b+k}`,`总和=${a+2*b+k}`],["两个参数都是指针时可修改两个调用者对象。"]),
+ (a,b,k)=>challenge(`void f(int*p,int y){*p+=y;y+=${k};*p+=y;} int a=${a},b=${b}; f(&a,b); 求a。`,a+2*b+k,[`第一次a=${a+b}`,`y副本变为${b+k}`,`第二次a=${a+2*b+k}`],["值副本变化不回写b，但可以通过表达式影响a。"]),
+ (a,b,k)=>challenge(`void f(int*p,int*q){*p+=1; *q+=*p;} int a=${a},b=${b}; f(&a,&a); 求a+b。`,2*(a+1)+b,[`p与q都指向a，第一次a=${a+1}`,"第二次将当前a再加给自己",`a=${2*(a+1)}，b不变，总和${2*(a+1)+b}`],["参数可能别名同一个对象，不能假设相互独立。"]),
+ (a,b,k)=>challenge(`int f(int*p,int y){if(y<10)return 0; *p+=y;return 1;} int a=${a},b=${b}; int ok=f(&a,b); 求a+ok。`,a+(b>=10?b+1:0),[`输入y=${b}，需先检查y≥10`,b>=10?`成功后a=${a+b}，返回1`:"校验失败直接返回0，a不变",`a+ok=${a+(b>=10?b+1:0)}`],["失败路径不能把未执行的写入算进去。"])
+ ],
+ "pointer.ownership-copy":[
+ (n,s)=>challenge(`源数组${n}项，每项${s}B；安全更新需同时保留源数组、完整深复制副本和每项2字节校验表。仅这三部分峰值多少B？`,n*(2*s+2),[`源和副本各${n*s}B`,`校验表${2*n}B`,`合计=${n*(2*s+2)}B`],["副本和元数据都应独立计费。"]),
+ (n,s)=>challenge(`数组${n}项，每项${s}B。只对前半部分（奇数向下取整）做独立深复制，后半部分借用只读原数据。新增多少B？`,Math.floor(n/2)*s,[`需复制${Math.floor(n/2)}项`,"借用部分不创建独立项",`新增=${Math.floor(n/2)*s}B`],["借用要求源对象生命周期覆盖访问。"]),
+ (n,s)=>challenge(`${n}个记录各有${s}B独立堆数据，外加8B描述符。完整深复制记录数组及堆数据，新增多少B？`,n*(s+8),[`描述符数组=${8*n}B`,`独立内容=${n*s}B`,`合计=${n*(s+8)}B`],["仅复制描述符不是深复制。"]),
+ (n,s)=>challenge(`${n}项每项${s}B共享只读源数组。两个调用者各自深复制前10项（不足10项就全部复制），源仍保留。新增空间合计多少B？`,2*Math.min(n,10)*s,[`每个调用者独立复制${Math.min(n,10)}项`,`每份${Math.min(n,10)*s}B`,`两个副本=${2*Math.min(n,10)*s}B`],["独立可写副本不可仅计一次。"])
+ ],
+ "struct.layout-layout":[
+ (a,b,c)=>{const off=Math.ceil(a/b)*b;return challenge(`成员大小和对齐依次${a},${b},${c}B，常规按自然对齐。第二成员偏移是多少B？`,off,[`第一成员从0开始占${a}B`,`第二成员起点需是${b}的倍数`,`向上对齐到${off}B`],["成员偏移不一定是前一成员大小之和。"])},
+ (a,b,c)=>{const ss=[a,b,c].sort((x,y)=>y-x),m=ss[0],v=Math.ceil((a+b+c)/m)*m;return challenge(`3字段大小/对齐分别${a},${b},${c}B（均为2的幂）。按对齐从大到小重排，整体按最大对齐。sizeof多少B？`,v,[`重排顺序${ss.join("、")}B`,"大到小后成员间不需额外填充",`尾部按${m}B对齐，大小${v}B`],["优化填充可能改变ABI和字段偏移，不能无条件变更已有接口。"])},
+ (a,b,c)=>{const off=Math.ceil((Math.ceil(a/b)*b+b)/c)*c;return challenge(`字段大小/对齐${a},${b},${c}B，前三个字段按此顺序。第三成员起点偏移多少B？`,off,[`第二成员从${Math.ceil(a/b)*b}B开始`,`第二成员结束于${Math.ceil(a/b)*b+b}B`,`向上对齐至${c}的倍数=${off}B`],["每次对齐都从前一成员实际结束位置出发。"])},
+ (a,b,c)=>{const m=Math.max(a,b,c,16),end=Math.ceil((Math.ceil(a/b)*b+b)/c)*c+c,v=Math.ceil(end/m)*m;return challenge(`字段大小/自然对齐${a},${b},${c}B；字段规则不变，但显式要求结构整体16B对齐。sizeof多少B？`,v,[`三个字段实际结束偏移=${end}B`,`整体要求${m}B对齐`,`向上补齐大小=${v}B`],["整体额外对齐会增加数组元素跨度。"])}
+ ],
+ "struct.layout-padding":[
+ (a,b,c)=>{const end=Math.ceil((Math.ceil(a/b)*b+b)/c)*c+c,m=Math.max(a,b,c);return challenge(`字段大小/对齐依次${a},${b},${c}B。按最大自然对齐补齐。只计算尾部填充（不含成员之间），是多少B？`,Math.ceil(end/m)*m-end,[`最后字段结束于${end}B`,`整体对齐${m}B，大小${Math.ceil(end/m)*m}B`,`尾部填充=${Math.ceil(end/m)*m-end}B`],["成员之间与尾部填充分开测算。"])},
+ (a,b,c)=>{const end=Math.ceil((Math.ceil(a/b)*b+b)/c)*c+c;return challenge(`自然大小/对齐${a},${b},${c}B。仅统计成员之间的填充，不含结构尾部，多少B？`,end-a-b-c,[`成员原始字节总和${a+b+c}B`,`最后成员末端偏移${end}B`,`内部填充=${end-a-b-c}B`],["sizeof减字段大小得总填充，不一定等于内部填充。"])},
+ (a,b,c)=>{const m=Math.max(a,b,c),end=Math.ceil((Math.ceil(a/b)*b+b)/c)*c+c,p=Math.ceil(end/m)*m-(a+b+c);return challenge(`结构自然对齐字段${a},${b},${c}B，连续保存10条结构。不含其他开销，总结构填充有多少B？`,10*p,[`单条完整跨度=${Math.ceil(end/m)*m}B`,`每条字段有效字节${a+b+c}B，填充${p}B`,`10条填充累计${10*p}B`],["数组中每个元素的尾部填充也存在。"])},
+ (a,b,c)=>{const m=Math.max(a,b,c),end=Math.ceil((Math.ceil(a/b)*b+b)/c)*c+c,size=Math.ceil(end/m)*m;return challenge(`当前结构字段大小/对齐${a},${b},${c}B，sizeof=${size}B。序列化协议明确只逐个写字段（不写填充），传输25条可比直接发送内存镜像减少多少B？`,25*(size-a-b-c),[`内存镜像每条${size}B`,`协议每条${a+b+c}B`,`25条节省${25*(size-a-b-c)}B`],["逐字段编码还须定义字节序与类型，不应传输未初始化填充。"])}
+ ],
+ "struct.layout-recordarray":[
+ (n,s)=>challenge(`记录跨度${s}B，共${n}条。新增每10条一份8B分页索引（不足10条也有一份）。数组和索引合计多少B？`,n*s+Math.ceil(n/10)*8,[`记录数组${n*s}B`,`索引数=${Math.ceil(n/10)}，占${Math.ceil(n/10)*8}B`,`总${n*s+Math.ceil(n/10)*8}B`],["末页不足十条仍需索引。"]),
+ (n,s)=>challenge(`连续${n}条记录，完整跨度${s}B。每记录只用前${s-4}B作为协议正文；另为整个文件写32B头。文件总长多少B？`,n*(s-4)+32,[`每记录协议正文${s-4}B`,`全部正文${n*(s-4)}B`,`加一个全局头为${n*(s-4)+32}B`],["文件头只计一次，内存跨度不是线格式大小。"]),
+ (n,s)=>challenge(`${n}条记录各${s}B，每页最多装floor(256/${s})条且每条不能跨页。完整256B页面分配共需多少页？`,Math.ceil(n/Math.floor(256/s)),[`每页容纳${Math.floor(256/s)}条`,"记录剩余必须新开一页",`页面数=${Math.ceil(n/Math.floor(256/s))}`],["不能直接把总字节数除页大小，因为记录不可跨页。"]),
+ (n,s)=>challenge(`${n}条记录各${s}B，读取每隔3条取一条，即a[0],a[3],…合法下标。仅访问记录所含字节合计多少B（不算缓存读放大）？`,Math.ceil(n/3)*s,[`访问下标每次增加3`,`被访问记录数=${Math.ceil(n/3)}`,`记录有效读取量=${Math.ceil(n/3)*s}B`],["访问元素数量和实际硬件读流量是两个指标。"])
+ ],
+ "struct.model-valid":[
+ (n,bad,dup)=>challenge(`有${n}行，其中${bad}行格式错误，合法行中${dup}行重复身份。校验后又发现3个独立合法身份已撤销。剩余身份数？`,n-bad-dup-3,[`合法行=${n-bad}`,`去重后=${n-bad-dup}`,`排除3个撤销身份得${n-bad-dup-3}`],["撤销的是已去重的独立身份。"]),
+ (n,bad,dup)=>challenge(`${n}行中${bad}行非法；附加的${dup}条重复身份统计包含2条非法行，其余都是合法行中额外重复。合规去重身份数？`,n-bad-dup+2,[`非法行已排除${bad}条`,`额外需排除的合法重复只有${dup-2}条`,`结果=${n-bad-dup+2}`],["两类问题有交集，不能重复扣除。"]),
+ (n,bad,dup)=>challenge(`${n}行有${bad}非法，余下有${dup}额外重复。修复其中5条非法行，每条对应此前不存在的独立身份（此处仅修复min(5,非法行数)条）。去重后多少身份？`,n-bad-dup+Math.min(5,bad),[`修复前=${n-bad-dup}`,`新增合规身份${Math.min(5,bad)}`,`合计${n-bad-dup+Math.min(5,bad)}`],["必须声明修复后是否与已有身份冲突。"]),
+ (n,bad,dup)=>challenge(`${n}行有${bad}非法与${dup}额外合法重复。验收要求有效独立身份至少占原行数90%，缺少多少独立身份（满足填0）？`,Math.max(0,Math.ceil(.9*n)-(n-bad-dup)),[`目标至少${Math.ceil(.9*n)}个`,`实际${n-bad-dup}个`,`差额=${Math.max(0,Math.ceil(.9*n)-(n-bad-dup))}`],["验收阈值按整数计，且不应出现负缺口。"])
+ ],
+ "struct.model-average":[
+ (n,avg,newv)=>challenge(`已有${n}条合法成绩，平均${avg}准确。发现其中一条原值为${avg}，更正为${newv}，记录数不变。新的平均分？`,avg+(newv-avg)/n,[`原总分=${n*avg}`,`更正净变化=${newv-avg}`,`平均=(${n*avg}+${newv-avg})/${n}=${avg+(newv-avg)/n}`],["更正现有记录不能增加计数。"]),
+ (n,avg,newv)=>challenge(`A群${n}个记录平均${avg}，B群2个记录平均${newv}，两群不重叠。合并平均分？`,(n*avg+2*newv)/(n+2),[`A群总分${n*avg}`,`B群总分${2*newv}`,`合计除以${n+2}=${(n*avg+2*newv)/(n+2)}`],["不同组规模必须按记录数量加权。"]),
+ (n,avg,newv)=>challenge(`原${n}条合法成绩平均${avg}，新增成绩${newv}，但同时删除一条原值为20的合法记录（题设确认存在）。最终总成绩？`,n*avg+newv-20,[`旧总分${n*avg}`,`删除20并新增${newv}`,`新总分=${n*avg+newv-20}`],["删除与新增分别影响总和，不能只做新增。"]),
+ (n,avg,newv)=>challenge(`原有${n}条成绩平均${avg}。新记录${newv}与已有身份重复，规则保留更高成绩；已有该人记录为${avg}。最终平均分？`,avg+Math.max(0,newv-avg)/n,["重复身份不增加人数",`总分变动=max(0,${newv}-${avg})=${Math.max(0,newv-avg)}`,`新平均=${avg+Math.max(0,newv-avg)/n}`],["记录数维持不变的前提是按身份合并。"])
+ ],
+ "struct.serialization-size":[
+ (n,f,v)=>challenge(`线格式每记录固定${f}B+变长内容${v}B。新增全局32B头与每记录4B长度字段。总字节数？`,32+n*(f+v+4),[`单条新长度=${f+v+4}B`,`${n}条=${n*(f+v+4)}B`,`加全局头=${32+n*(f+v+4)}B`],["全局和每记录开销的计数不同。"]),
+ (n,f,v)=>challenge(`协议每记录固定${f}B、正文${v}B，每条向上补齐到4B倍数方便读取。总共${n}条，文件无全局头。总长度？`,n*Math.ceil((f+v)/4)*4,[`原始单条=${f+v}B`,`补齐单条=${Math.ceil((f+v)/4)*4}B`,`乘记录数得${n*Math.ceil((f+v)/4)*4}B`],["先逐记录对齐再求和，不能只对整个文件对齐。"]),
+ (n,f,v)=>challenge(`${n}个记录共享同一不可变${v}B内容。协议改为只写一份共享内容，每条写${f}B固定字段及2B引用。与逐条复制正文相比省多少B（允许负数）？`,n*(f+v)-(v+n*(f+2)),[`旧格式${n*(f+v)}B`,`新格式确实只保存一正文+${n}条引用，共${v+n*(f+2)}B`,`差额=${n*(f+v)-(v+n*(f+2))}B`],["共享要求协议定义引用及内容的一致性。"]),
+ (n,f,v)=>challenge(`原${n}条记录，每条固定${f}B、正文${v}B。升级后前两条正文增加5B，其他不变（本题n≥2），另加一个8B版本头。新文件总长多少B？`,n*(f+v)+18,[`原记录总和${n*(f+v)}B`,`两条增10B`,`加8B版本头，总增加18B，新长度${n*(f+v)+18}B`],["格式升级需按实际受影响记录数估算。"])
+ ],
+ "struct.serialization-remaining":[
+ (total,h,field)=>challenge(`帧总${total}B，已验证头${h}B、字段${field}B，尾部还有必须保留的8B校验，不属于接下来字段。剩余可读业务范围多少B？`,total-h-field-8,[`现剩${total-h-field}B`,"最后8B校验留出",`正文剩余${total-h-field-8}B`],["长度边界必须排除尾部协议开销。"]),
+ (total,h,field)=>challenge(`帧长${total}B，已消耗${h}B头与${field}B字段。下一字段声明为剩余字节数+4。声明超出边界多少B？`,4,[`实际余量=${total-h-field}B`,`声明长度=${total-h-field+4}B`,"声明减真实余量=4B，必须拒绝而非继续读"],["先比较声明长度与剩余长度。"]),
+ (total,h,field)=>challenge(`缓冲区实际只收到${total-12}B，协议声明总帧长${total}B，已验证${h}B头和${field}B字段均已收到。在实际缓冲中剩余多少B？`,total-12-h-field,[`以真实已收字节${total-12}B为边界`,`消耗${h+field}B`,`实际剩余${total-12-h-field}B`],["声明的总帧长不能证明数据已完整接收。"]),
+ (total,h,field)=>challenge(`完整帧${total}B，已验证${h}B头+${field}B字段。剩余区间要按3B一组读取，最多完整组数？`,Math.floor((total-h-field)/3),[`真实剩余${total-h-field}B`,`每组需要3B`,`floor(${total-h-field}/3)=${Math.floor((total-h-field)/3)}组`],["最后不足一组的数据不能按完整记录读。"])
+ ],
  "hardware.hierarchy-amat":[
   (h,m,p)=>challenge(`缓存查询${h}ns，原未命中率${m}%，未命中额外代价${p}ns。应用数据预取后未命中率减半，查询时间与未命中代价保持不变。新平均访问时间为多少ns？`,h+m*p/200,[`原未命中率${m}%，减半后为${m/2}%`,`每次访问仍要支付查询${h}ns`,`新AMAT=${h}+${m/2}/100×${p}=${h+m*p/200}ns`],["减半的是未命中率，不是所有访问的延迟。"]),
   (h,m,p)=>challenge(`一级缓存每次查询${h}ns，未命中率${m}%。一级未命中后，60%的请求在二级缓存命中，额外耗时15ns；其余40%直接支付内存额外耗时${p}ns（两者为互斥的总额外耗时，不叠加）。平均访问时间多少ns？`,h+m*(.6*15+.4*p)/100,[`条件平均额外耗时=0.6×15+0.4×${p}=${.6*15+.4*p}ns`,`只有一级未命中概率${m/100}进入这条分支`,`AMAT=${h}+${m}/100×${.6*15+.4*p}=${h+m*(.6*15+.4*p)/100}ns`],["二级条件概率与一级未命中概率不能相加。"]),
