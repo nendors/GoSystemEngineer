@@ -40,15 +40,40 @@ function time(s,now=Date.now()){
 function observe(s,now=Date.now()){
  const c=s.calendar,today=day(now);if(c.dayMonthEnd===undefined||today>c.maxDay){c.maxDay=Math.max(c.maxDay,today);c.dayStartWeek=c.week+(s.weekClosed?1:0);c.dayMonthEnd=monthEnd(monthAt(Math.min(MAX_WEEKS,c.dayStartWeek)));delete c.dailyLimit}return time(s,now)}
 function paymentTerms(s,id){const h=hash(s.seed+"|"+id+"|payment");return {days:30+h%31,baseRisk:hash(s.seed+"|"+id+"|credit")%4===0?30:15,prepayment:30}}
-function makeOffer(s,t){const contract=Math.round(range(s,...t.contract)*(1+((s.company?.capability?.sales||1)-1)*.025)),load=range(s,...t.load),id=t.id+"-"+s.nextProject++;return {id,paymentTerms:paymentTerms(s,id),template:t.id,kind:t.kind,name:t.name,scale:t.scale,life:t.life,contract,load,startCost:t.startCost,note:t.note,year:t.year,clientLabel:choose(s,CLIENTS),rpo:t.scale==="large"?4:24,rto:t.scale==="large"?60:120}}
-function makeProject(s,offer){return {...clone(offer),paymentTerms:offer.paymentTerms||paymentTerms(s,offer.id),startedWeek:s.calendar.week,stage:"discovery",deliveryTarget:s.projects.length===0?1:offer.scale==="large"?5:2,deliveryProgress:0,architecture:{deployment:"single",app:"monolith",database:"relational",nodes:1,capacity:55},quality:{correct:0,security:0,recovery:0,capacity:55,rpoHours:null,rtoMinutes:null},milestones:[],debt:[],acceptedWeek:null,stableWeek:null,receivable:0,retainer:Math.round(offer.contract*0.025),lastReviewWeek:0,lastGrowthWeek:0,reviewed:[],depositPaid:0,finalPaid:0,payment:null}}
+function makeOffer(s,t){const contract=Math.round(range(s,...t.contract)*(1+((s.company?.capability?.sales||1)-1)*.025)),load=range(s,...t.load),id=t.id+"-"+s.nextProject++;const offer={id,paymentTerms:paymentTerms(s,id),template:t.id,kind:t.kind,name:t.name,scale:t.scale,life:t.life,contract,load,startCost:t.startCost,note:t.note,year:t.year,clientLabel:choose(s,CLIENTS),rpo:t.scale==="large"?4:24,rto:t.scale==="large"?60:120};linkCustomer(s,offer);return offer}
+function makeProject(s,offer){return {...clone(offer),paymentTerms:offer.paymentTerms||paymentTerms(s,offer.id),startedWeek:s.calendar.week,stage:"discovery",deliveryTarget:s.projects.length===0?1:offer.scale==="large"?5:2,deliveryProgress:0,architecture:{deployment:"single",app:"monolith",database:"relational",nodes:1,capacity:55},quality:{correct:0,security:0,recovery:0,capacity:55,rpoHours:null,rtoMinutes:null},milestones:[],debt:[],acceptedWeek:null,stableWeek:null,receivable:0,retainer:Math.round(offer.contract*0.025),lastReviewWeek:0,lastGrowthWeek:0,reviewed:[],depositPaid:0,finalPaid:0,guaranteeHeld:offer.guaranteeHeld||0,guaranteeReleased:offer.guaranteeReleased||0,payment:null}}
+// Preserve the original liaison as primary; new organizations have independent contacts.
+function contacts(s){return [...s.people,...(s.customers||[])]}
+function contact(s,id){return contacts(s).find(p=>p.id===id)}
+function linkCustomer(s,o){
+ s.customers??=[];const primary=s.people.find(p=>p.id==="client");
+ if(!primary)throw Error("原始客户联系人缺失");
+ o.clientLabel??="虚构校方";
+ if(!primary.organization)primary.organization=o.clientLabel;
+ if(o.clientId){
+  const known=contact(s,o.clientId);if(!known||known.organization!==o.clientLabel)throw Error("客户档案与合同不匹配");
+  return known;
+ }
+ if(primary.organization===o.clientLabel){o.clientId=primary.id;return primary}
+ let p=s.customers.find(x=>x.organization===o.clientLabel);
+ if(!p){const h=hash(s.seed+"|customer|"+o.clientLabel);p={id:"client-"+h.toString(16),organization:o.clientLabel,name:NAMES[h%NAMES.length]+GIVEN[Math.floor(h/NAMES.length)%GIVEN.length],role:"虚构客户项目联系人",trust:8+h%7,recognition:40+h%7,reliability:50+h%7,memories:[]};s.customers.push(p)}
+ o.clientId=p.id;return p;
+}
+// Contract conditions are evidence-driven and scoped to the specific organization.
+function offerConditions(s,o,terms="standard"){
+ const c=contact(s,o.clientId);if(!c)throw Error("合同缺少客户身份");
+ const contract=terms==="advance"?Math.round(o.contract*.9):o.contract;
+ const proofRequired=c.recognition<30&&!o.proof;
+ const guarantee=c.reliability<30?Math.round(contract*.05):0;
+ return {contract,recognition:c.recognition,reliability:c.reliability,proofRequired,guarantee,startCost:o.startCost+guarantee,prepayment:terms==="advance"?50:30};
+}
 function initializeAttitude(person){
  if(!Number.isFinite(person.recognition))person.recognition=clamp((person.id==="client"?40:50)+Math.floor((person.trust||0)/5),0,100);
  if(!Number.isFinite(person.reliability))person.reliability=clamp((person.id==="client"?50:60)+Math.floor((person.trust||0)/5),0,100);
  person.memories??=[];return person;
 }
 function attitude(s,id,recognition,reliability,reason){
- const person=s.people.find(p=>p.id===id);if(!person)return;
+ const person=contact(s,id);if(!person)return;
  initializeAttitude(person);const oldR=person.recognition,oldT=person.reliability;
  person.recognition=clamp(oldR+recognition,0,100);person.reliability=clamp(oldT+reliability,0,100);
  if(reason&&(oldR!==person.recognition||oldT!==person.reliability)){person.memories.push({week:s.calendar.week,reason,recognition:person.recognition-oldR,reliability:person.reliability-oldT});person.memories=person.memories.slice(-12)}
@@ -62,7 +87,8 @@ function create(g,{now=Date.now(),firstDay,seenDay,seed=g?.seed}={}){
 function validate(s){
  if(!s||s.version!==VERSION||!s.calendar||!Number.isInteger(s.calendar.week)||s.calendar.week<1||s.calendar.week>MAX_WEEKS||!Number.isSafeInteger(s.calendar.startDay)||!Number.isSafeInteger(s.calendar.maxDay)||!Number.isFinite(s.cash)||s.cash<0||!Number.isFinite(s.energy)||s.energy<0||s.energy>100||!Number.isInteger(s.capacity)||s.capacity<0||s.capacity>10||!Number.isInteger(s.rng)||s.rng<=0||!COMPANY_TYPES.some(t=>t.id===s.company?.id)||!Array.isArray(s.people)||!Array.isArray(s.peopleHistory)||!Array.isArray(s.titles?.unlocked)||!s.titles.unlocked.includes(s.titles.equipped)||!Array.isArray(s.projects)||!s.projects.length||!Array.isArray(s.history)||!Array.isArray(s.months)||!Array.isArray(s.yearReports)||!Array.isArray(s.offers)||!Array.isArray(s.log)||!ATTRS.every(([id])=>Number.isFinite(s.attributes?.[id])&&s.attributes[id]>=0))return false;
  if(!Number.isInteger(s.calendar.dayStartWeek)||s.calendar.dayStartWeek<1||s.calendar.dayStartWeek>MAX_WEEKS+1||!Number.isInteger(s.calendar.dayMonthEnd)||s.calendar.dayMonthEnd!==monthEnd(monthAt(Math.min(MAX_WEEKS,s.calendar.dayStartWeek)))||s.calendar.week<s.calendar.dayStartWeek-1||s.calendar.week>s.calendar.dayMonthEnd||s.calendar.week>1&&s.calendar.maxDay<s.calendar.startDay)return false;
- if(s.people.some(p=>!Number.isFinite(p.recognition)||p.recognition<0||p.recognition>100||!Number.isFinite(p.reliability)||p.reliability<0||p.reliability>100||!Array.isArray(p.memories)))return false;
+ if(!Array.isArray(s.customers)||new Set(contacts(s).map(p=>p.id)).size!==contacts(s).length||s.customers.some(p=>typeof p.organization!=="string"||!p.id.startsWith("client-"))||[...s.projects,...s.offers].some(o=>!o.clientId||contact(s,o.clientId)?.organization!==o.clientLabel)||new Set(contacts(s).filter(p=>p.organization).map(p=>p.organization)).size!==contacts(s).filter(p=>p.organization).length)return false;
+ if(contacts(s).some(p=>!Number.isFinite(p.recognition)||p.recognition<0||p.recognition>100||!Number.isFinite(p.reliability)||p.reliability<0||p.reliability>100||!Array.isArray(p.memories)))return false;
  if(new Set(s.projects.map(p=>p.id)).size!==s.projects.length||!Number.isFinite(s.company.loan)||s.company.loan<0||!Number.isFinite(s.company.arrears)||s.company.arrears<0)return false;
  if(s.workStrain!==undefined&&(!Number.isInteger(s.workStrain)||s.workStrain<0||s.workStrain>6)||s.workMode!==undefined&&!["normal","overtime","rest"].includes(s.workMode)||s.weekly?.nextMode!==undefined&&!["normal","overtime","rest"].includes(s.weekly.nextMode))return false;
  if(s.failure&&(s.failure.kind!=="cash"||s.failure.week!==s.calendar.week||!s.weekClosed||s.cash!==0||s.failure.arrears!==s.company.arrears))return false;
@@ -71,6 +97,9 @@ function validate(s){
  if(s.task&&(!s.weekly||(s.weekly.completed&&!s.task.optional)||s.task.week!==s.calendar.week||!Array.isArray(s.task.steps)||s.task.steps.length!==3||!Number.isInteger(s.task.index)||s.task.index<0||s.task.index>=s.task.steps.length||!Array.isArray(s.task.choices)||s.task.projectId!==null&&!s.projects.some(p=>p.id===s.task.projectId)))return false;
  if(s.task&&s.task.steps.some(st=>typeof st.title!=="string"||typeof st.prompt!=="string"||!Array.isArray(st.options)||!st.options.some(o=>o.ok===true)||!st.options.some(o=>o.ok===false)||new Set(st.options.map(o=>o.id)).size!==st.options.length||st.options.some(o=>typeof o.text!=="string"||!o.text||typeof o.explanation!=="string"||!Number.isFinite(o.cost)||o.cost<0||!Number.isInteger(o.effort)||o.effort<0)))return false;
  if(s.task&&s.task.choices.length!==s.task.index+(s.task.feedback?.ok?1:0))return false;
+ if(s.offers.some(o=>o.proof&&(!Number.isInteger(o.proof.week)||o.proof.week>s.calendar.week||o.proof.week<1||o.proof.task!=="bid-proof"||o.proof.choices?.length!==3)))return false;
+ if(s.task?.kind==="bid-proof"&&!s.offers.some(o=>o.id===s.task.offerId&&!o.proof))return false;
+ if(s.projects.some(p=>![p.guaranteeHeld,p.guaranteeReleased].every(n=>Number.isInteger(n)&&n>=0)||p.guaranteeHeld+p.guaranteeReleased>Math.round(p.contract*.05)||p.acceptedWeek!==null&&p.guaranteeHeld!==0||p.acceptedWeek===null&&p.guaranteeReleased!==0))return false;
  if(s.projects.some(p=>!p.paymentTerms||![30,50].includes(p.paymentTerms.prepayment??30)||!Number.isInteger(p.paymentTerms.days)||p.paymentTerms.days<30||p.paymentTerms.days>60||![15,30].includes(p.paymentTerms.baseRisk)||!Number.isFinite(p.receivable)||p.receivable<0||!Number.isFinite(p.finalPaid)||p.finalPaid<0||p.payment&&(p.acceptedWeek===null||!Number.isInteger(p.payment.dueWeek)||p.payment.dueWeek<p.acceptedWeek+5||typeof p.payment.paid!=="boolean"||p.payment.paid&&p.receivable!==0||!p.payment.paid&&p.receivable!==p.contract-p.depositPaid-p.finalPaid)))return false;
  return s.projects.every(p=>PROJECTS.some(t=>t.id===p.template&&t.life===p.life&&t.kind===p.kind)&&Number.isInteger(p.startedWeek)&&p.startedWeek<=s.calendar.week&&Number.isFinite(p.contract)&&p.contract>0&&Number.isFinite(p.load)&&p.load>0&&Number.isInteger(p.deliveryTarget)&&p.deliveryTarget>=1&&Number.isInteger(p.deliveryProgress)&&p.deliveryProgress>=0&&p.deliveryProgress<=p.deliveryTarget&&p.architecture&&p.quality&&["correct","security","recovery"].every(k=>Number.isFinite(p.quality[k])&&p.quality[k]>=0&&p.quality[k]<=100)&&Number.isFinite(p.quality.capacity)&&p.quality.capacity>0&&Number.isFinite(p.rpo)&&Number.isFinite(p.rto)&&["discovery","design","delivery","acceptance","active","stable"].includes(p.stage)&&Array.isArray(p.milestones)&&Array.isArray(p.debt)&&Array.isArray(p.reviewed))
 }
@@ -88,7 +117,7 @@ const hardPass=p=>reviewPass(p)&&p.quality.correct===100&&p.quality.security===1
 function needOpen(s,now){if(s.failure)throw Error("公司已进入经营失败复盘。");if(s.finished)throw Error("前五年试用阶段已完成。");const t=observe(s,now);if(!t.currentUnlocked)throw Error("尚未到达本周解锁日期。");if(s.weekClosed)throw Error("本周已结算，等待下周。");return t}
 function paymentRisk(p,w){const pay=p.payment;if(!pay)return p.paymentTerms?.baseRisk||15;return clamp((p.paymentTerms?.baseRisk||15)+(pay.warning&&!pay.chased?5*Math.min(3,Math.max(0,w-pay.warningWeek+1)):0)-(pay.chased?10:0),0,95)}
 function paymentWarnings(s,w){for(const p of s.projects){const pay=p.payment;if(!pay||pay.paid||pay.delayed||pay.warning||w<pay.dueWeek-2)continue; if(hash(s.seed+"|"+p.id+"|warning")%100<(p.paymentTerms.baseRisk+25)){pay.warning=true;pay.warningWeek=w;log(s,p.name+"回款前兆：客户审核或预算流程变慢，提前沟通可降低延期风险。")}}}
-function chasePayment(s,id,now=Date.now()){prepareWeek(s,now);const p=project(s,id),pay=p?.payment;if(!pay||pay.paid||pay.chased||pay.delayed||!pay.warning||s.task||s.weekly.completed||s.capacity<1)throw Error("当前没有可提前催收的款项，或产能不足。");const before=resources(s);s.capacity--;pay.chased=true;pay.chaseWeek=s.calendar.week;attitude(s,"client",0,1,"主动确认回款材料及时间："+p.name);companyDecision(s,"应收账款","催收 "+p.name,before,"占用1产能，回款风险降低10个百分点；资金未到账",unchanged(before,"暂不催收"));log(s,p.name+"完成主动催收，资金尚未到账。");return pay}
+function chasePayment(s,id,now=Date.now()){prepareWeek(s,now);const p=project(s,id),pay=p?.payment;if(!pay||pay.paid||pay.chased||pay.delayed||!pay.warning||s.task||s.weekly.completed||s.capacity<1)throw Error("当前没有可提前催收的款项，或产能不足。");const before=resources(s);s.capacity--;pay.chased=true;pay.chaseWeek=s.calendar.week;attitude(s,p.clientId,0,1,"主动确认回款材料及时间："+p.name);companyDecision(s,"应收账款","催收 "+p.name,before,"占用1产能，回款风险降低10个百分点；资金未到账",unchanged(before,"暂不催收"));log(s,p.name+"完成主动催收，资金尚未到账。");return pay}
 function settleReceivables(s,w){const rows=[];for(const p of s.projects){const pay=p.payment;if(!pay||pay.paid||w<pay.dueWeek)continue;if(!pay.checked){pay.checked=true;const risk=paymentRisk(p,w);pay.riskAtDue=risk;if(hash(s.seed+"|"+p.id+"|late")%100<risk){pay.delayed=true;pay.dueWeek+=2+hash(s.seed+"|"+p.id+"|delay")%3;log(s,p.name+"回款延期至第"+pay.dueWeek+"周，未到账前不计现金。");continue}}const amount=p.receivable;pay.paid=true;pay.paidWeek=w;p.receivable=0;p.finalPaid+=amount;s.cash+=amount;rows.push({projectId:p.id,amount,week:w});log(s,p.name+"尾款实际到账 ¥"+amount)}return rows}
 const WORK_MODES={normal:{label:"正常作息",recovery:45,capacity:0},overtime:{label:"加班预案",recovery:25,capacity:1},rest:{label:"休整预案",recovery:60,capacity:-1}};
 function workPlan(s,mode,now=Date.now()){needOpen(s,now);if(!WORK_MODES[mode]||!s.weekly?.completed||s.task)throw Error("完成本周验收后才可选择下周作息。");const before=resources(s);s.weekly.nextMode=mode;companyDecision(s,"下周作息",WORK_MODES[mode].label,before,"只在进入下一周后应用预算，不增加周数");return WORK_MODES[mode]}
@@ -100,8 +129,8 @@ function prepareWeek(s,now=Date.now()){
  const wr=workRisk(s);if(wr.warning){log(s,"连续加班疲劳风险："+wr.probability+"%（确定种子），休整可降低压力。");if(hash(s.seed+"|workstrain|"+t.week)%100<wr.probability){s.energy=Math.max(0,s.energy-10);s.capacity=Math.max(1,s.capacity-1);s.weekly.fatigueIncident=true;const who=s.people.find(p=>p.id!=="client");if(who)attitude(s,who.id,0,-2,"连续加班引发沟通与排期压力");log(s,"本周出现疲劳前兆后的产能损失，精力-10、产能-1。")}}
  for(const p of s.projects.filter(p=>p.stage==="active")){const hot=debtHeat(p).find(h=>debtScore(p,h.id)>70);if(hot&&p.lastDebtIncidentWeek!==t.week&&hash(s.seed+"|"+p.id+"|incident|"+t.week)%100<20){p.lastDebtIncidentWeek=t.week;p.debtIncident={week:t.week,module:hot.id,reason:"重复返工导致非关键兼容流程告警"};log(s,p.name+"技术债前兆转为故障：旧接口兼容回归异常，需要优先复现及治理。")}}
  s.offers=s.offers.filter(o=>o.expires>=t.week);
- if(s.personIssue&&s.personIssue.expires<t.week){const who=s.people.find(p=>p.id===s.personIssue.personId);if(who){who.trust=clamp(who.trust-2,0,100);attitude(s,who.id,0,-4,"沟通事项过期未处理")}s.peopleHistory.push({...s.personIssue,resolved:false,week:t.week});log(s,"团队沟通事项过期未处理，相关成员信任下降。");s.personIssue=null}
- if(!s.personIssue&&t.week>=3&&t.week%7===3){const unseen=Content.people.filter(x=>!s.peopleHistory.some(h=>h.id===x.id));const d=choose(s,unseen.length?unseen:Content.people);const who=d.id==="person-customer"?s.people.find(p=>p.id==="client"):choose(s,s.people.filter(p=>p.id!=="client"));s.personIssue={id:d.id,personId:who.id,expires:t.week+4};log(s,who.name+"提出待处理事项："+d.title)}
+ if(s.personIssue&&s.personIssue.expires<t.week){const who=contact(s,s.personIssue.personId);if(who){who.trust=clamp(who.trust-2,0,100);attitude(s,who.id,0,-4,"沟通事项过期未处理")}s.peopleHistory.push({...s.personIssue,resolved:false,week:t.week});log(s,"团队沟通事项过期未处理，相关成员信任下降。");s.personIssue=null}
+ if(!s.personIssue&&t.week>=3&&t.week%7===3){const unseen=Content.people.filter(x=>!s.peopleHistory.some(h=>h.id===x.id));const d=choose(s,unseen.length?unseen:Content.people);const who=d.id==="person-customer"?contact(s,s.projects[(hash(s.seed+"|customer-issue|"+t.week)%s.projects.length)].clientId):choose(s,s.people.filter(p=>p.id!=="client"));s.personIssue={id:d.id,personId:who.id,expires:t.week+4};log(s,who.name+"提出待处理事项："+d.title)}
  const growth=s.projects.filter(p=>p.stage==="active"&&p.acceptedWeek!==null&&t.week-p.acceptedWeek>=13&&t.week-(p.lastGrowthWeek||p.acceptedWeek)>=26);
  for(const p of growth){p.load=Math.ceil(p.load*(1+range(s,8,18)/100));p.lastGrowthWeek=t.week;log(s,p.name+"观察到新一轮模拟业务负载："+p.load+"请求/s。");}
  if(t.week>=5&&t.week%6===5&&s.projects.some(p=>p.acceptedWeek!==null)&&!s.offers.length){
@@ -112,11 +141,13 @@ function prepareWeek(s,now=Date.now()){
 }
 function acceptOffer(s,id,now=Date.now(),terms="standard"){
  prepareWeek(s,now);if(s.task||s.weekly.completed)throw Error("本周任务进行中，不能改变合同。");
- const o=s.offers.find(o=>o.id===id);if(!o)throw Error("机会已失效。");
+ const o=s.offers.find(o=>o.id===id);if(!o)throw Error("机会已失效。");linkCustomer(s,o);
  if(s.projects.filter(p=>pending(p)).length>=Math.min(4,2+Math.max(0,s.people.length-3)))throw Error("同时履行的项目已达当前团队上限。");
- if(s.cash<o.startCost+1000)throw Error("现金不足以启动并保留基本周转金。");
- if(!["standard","advance"].includes(terms))throw Error("未知合同支付方案。");const negotiated={...o,paymentTerms:{...o.paymentTerms}};if(terms==="advance"){negotiated.contract=Math.round(o.contract*.9);negotiated.paymentTerms.prepayment=50;negotiated.discountPercent=10}const before=resources(s);s.cash-=o.startCost;const p=makeProject(s,negotiated);s.projects.push(p);s.offers=s.offers.filter(x=>x.id!==id);
- companyDecision(s,"合同选择","接下 "+p.name+(terms==="advance"?"（九折换高预付款）":"（标准报价）"),before,"实际启动投入 "+o.startCost+"元；合同额 "+p.contract+"，需求证据通过后预付"+p.paymentTerms.prepayment+"%；未验收现金不入账",unchanged(before,"暂不接单"));log(s,"接下合同 "+p.name+"，启动投入 ¥"+o.startCost+"。");return p
+ if(!["standard","advance"].includes(terms))throw Error("未知合同支付方案。");const conditions=offerConditions(s,o,terms);
+ if(conditions.proofRequired)throw Error("该客户能力认可不足30，须先完成本机会的真实方案验证。");
+ if(s.cash<conditions.startCost+1000)throw Error("现金不足以支付启动投入、履约保证金并保留基本周转金。");
+ const negotiated={...o,paymentTerms:{...o.paymentTerms},guaranteeHeld:conditions.guarantee,guaranteeReleased:0};if(terms==="advance"){negotiated.contract=conditions.contract;negotiated.paymentTerms.prepayment=50;negotiated.discountPercent=10}const before=resources(s);s.cash-=conditions.startCost;const p=makeProject(s,negotiated);s.projects.push(p);s.offers=s.offers.filter(x=>x.id!==id);
+ companyDecision(s,"合同选择","接下 "+p.name+(terms==="advance"?"（九折换高预付款）":"（标准报价）"),before,"实际启动投入 "+o.startCost+"元；履约保证金 "+conditions.guarantee+"元（实际验收后退回，不计收入）；合同额 "+p.contract+"，需求证据通过后预付"+p.paymentTerms.prepayment+"%；未验收现金不入账",unchanged(before,"暂不接单"));log(s,"接下合同 "+p.name+"，启动投入 ¥"+o.startCost+(conditions.guarantee?"；额外锁定履约保证金 ¥"+conditions.guarantee:"")+"。");return p
 }
 function declineOffer(s,id,now=Date.now()){
  prepareWeek(s,now);if(s.task||s.weekly.completed)throw Error("任务进行中，不能改变合同。");
@@ -135,20 +166,22 @@ function availableTasks(s,now=Date.now()){
    if(debtTarget(p)&&!list.some(t=>t.projectId===p.id&&t.kind==="debt"))list.push({kind:"debt",projectId:p.id,label:p.name+" · 主动重构周（占用本周任务）",priority:1});
   }else if(p.stage==="stable"&&s.calendar.week-(p.lastReviewWeek||p.stableWeek)>=26)list.push({kind:"stable",projectId:p.id,label:p.name+" · 定期维护交接复核",priority:1});
  }
- if(s.personIssue){const d=Content.people.find(x=>x.id===s.personIssue.id),person=s.people.find(x=>x.id===s.personIssue.personId);if(d&&person)list.push({kind:"people",label:person.name+" · "+d.title,priority:1})}
+ for(const o of s.offers){if(offerConditions(s,o).proofRequired)list.push({kind:"bid-proof",projectId:o.id,label:o.clientLabel+" · 合同前方案验证",priority:2})}
+ if(s.personIssue){const d=Content.people.find(x=>x.id===s.personIssue.id),person=contact(s,s.personIssue.personId);if(d&&person)list.push({kind:"people",label:person.name+" · "+d.title,priority:1})}
  return list.sort((a,b)=>b.priority-a.priority).concat([{kind:"service",label:"受控服务订单 · 保持经营现金流",priority:0}]);
 }
 function startTask(s,kind,projectId,now=Date.now()){
  const list=availableTasks(s,now),choice=list.find(x=>x.kind===kind&&x.projectId===projectId);if(!choice)throw Error("此任务当前不可用。");
  const p=project(s,projectId);let d;
  if(kind==="project")d=Content[p.stage](s,p);
+ else if(kind==="bid-proof"){const o=s.offers.find(x=>x.id===projectId);d={...Content.bidProof(s,o),offerId:o.id}}
  else if(kind==="debt")d={...Content.debt(s,p),debtTargetId:debtTarget(p)?.id};
  else if(kind==="capacity")d=Content.capacity(s,p);
  else if(kind==="routine"||kind==="stable"){
   let pool=kind==="stable"?Content.operations.filter(x=>["handoff","backup","permissions"].includes(x.id)):Content.operations.filter(x=>(!x.since||x.since<=2014+Math.floor((s.calendar.week-1)/52))&&(!x.kind.length||x.kind.includes(p.kind)));
   const unseen=pool.filter(x=>!p.reviewed.includes(x.id));if(unseen.length)pool=unseen;
   d=Content.routine(s,p,choose(s,pool));
- }else if(kind==="people"){const dfn=Content.people.find(x=>x.id===s.personIssue.id),who=s.people.find(x=>x.id===s.personIssue.personId);d=Content.peopleTask(s,dfn,who)}else d=Content.service(s,choose(s,Content.business));
+ }else if(kind==="people"){const dfn=Content.people.find(x=>x.id===s.personIssue.id),who=contact(s,s.personIssue.personId);d=Content.peopleTask(s,dfn,who)}else d=Content.service(s,choose(s,Content.business));
  const shuffle=a=>{const b=a.slice();for(let i=b.length-1;i>0;i--){const j=Math.floor(random(s)*(i+1));[b[i],b[j]]=[b[j],b[i]]}return b};
  // Store generated evidence, shuffled choices, outcome and state so reload does
  // not alter tasks or cost entries. Every task has explicit evidence, choice, verify.
@@ -162,7 +195,7 @@ function startOptional(s,now=Date.now()){
 }
 function gain(s,id,n){if(!ATTRS.some(a=>a[0]===id)||!Number.isFinite(n)||n<0)throw Error("成长证据无效");s.attributes[id]+=n}
 function apply(s,p,e){
- if(e.trust){s.trust=clamp(s.trust+e.trust,0,100);const target=s.people.find(p=>p.id===(e.personId||"client"));if(target){target.trust=clamp(target.trust+e.trust,0,100);attitude(s,target.id,0,e.trust,"已验证合作方案")}}
+ if(e.trust){s.trust=clamp(s.trust+e.trust,0,100);const target=contact(s,e.personId||p?.clientId);if(target){target.trust=clamp(target.trust+e.trust,0,100);attitude(s,target.id,0,e.trust,"已验证合作方案")}}
  if(!p)return;
  for(const k of ["correct","security","recovery","capacity","rpoHours","rtoMinutes"])if(Number.isFinite(e[k]))p.quality[k]=e[k];
  if(e.architecture)Object.assign(p.architecture,e.architecture);if(e.review)p.quality.review=clone(e.review);
@@ -184,10 +217,10 @@ function archiveTrace(s,t,reason){if(!t)return;const a=s.weekly.abandoned??=[];i
 function answer(s,id,now=Date.now()){
  needOpen(s,now);const t=s.task;if(!t||t.feedback||t.week!==s.calendar.week)throw Error("当前不能选择。");
  const step=t.steps[t.index],o=step.options.find(o=>o.id===id);if(!o)throw Error("无效操作。");
- const p=project(s,t.projectId);if(!o.ok){decisionRecord(s,t,step,o,false);t.mistakes++;s.energy=Math.max(0,s.energy-1);t.feedback={ok:false,text:o.explanation,option:id};return t.feedback}
+ const p=project(s,t.projectId);if(!o.ok){decisionRecord(s,t,step,o,false);t.mistakes++;if(p&&t.mistakes%3===0)attitude(s,p.clientId,-2,0,"工程判断反复失败："+p.name);s.energy=Math.max(0,s.energy-1);t.feedback={ok:false,text:o.explanation,option:id};return t.feedback}
  // The final hard gate checks actual simulated metrics rather than option ID alone.
  if(t.outcome==="acceptance"&&t.index===t.steps.length-1&&!hardPass(p)){
-  decisionRecord(s,t,step,o,false);t.feedback={ok:false,reroute:true,option:id,text:"验收未通过：容量、数据正确性、权限或恢复目标不满足。返回缺失阶段返工，不能按分数抵消。"};return t.feedback
+  attitude(s,p.clientId,-4,0,"关键验收实际指标未达标："+p.name);decisionRecord(s,t,step,o,false);t.feedback={ok:false,reroute:true,option:id,text:"验收未通过：容量、数据正确性、权限或恢复目标不满足。返回缺失阶段返工，不能按分数抵消。"};return t.feedback
  }
  if(s.cash<o.cost||s.capacity<o.effort||s.energy<o.effort*10)throw Error("本周资源不足：请休整、短期周转或改用可负担方案。");
  decisionRecord(s,t,step,o);s.cash-=o.cost;s.capacity-=o.effort;s.energy-=o.effort*10;apply(s,p,o.effect||{});
@@ -200,17 +233,18 @@ function next(s,now=Date.now()){
   t.feedback=null;return {done:false}
  }
  if(t.index<t.steps.length-1){t.index++;t.feedback=null;return {done:false}}
- const p=project(s,t.projectId),o=t.outcome,w=s.calendar.week;let income=0;
+ const p=project(s,t.projectId),o=t.outcome,w=s.calendar.week;let income=0,refund=0;
  if(p&&o==="discovery"){if(p.stage!=="discovery")throw Error("状态不匹配");p.stage="design";income=Math.round(p.contract*(p.paymentTerms?.prepayment??30)/100);p.depositPaid=income;gain(s,"management",8)}
- else if(p&&o==="design"){if(p.stage!=="design")throw Error("状态不匹配");p.stage="delivery";attitude(s,"client",4,0,"架构方案及约束复测通过");gain(s,"professional",16)}
+ else if(p&&o==="design"){if(p.stage!=="design")throw Error("状态不匹配");p.stage="delivery";attitude(s,p.clientId,4,0,"架构方案及约束复测通过");gain(s,"professional",16)}
  else if(p&&o==="delivery"){if(p.stage!=="delivery")throw Error("状态不匹配");p.deliveryProgress++;if(p.deliveryProgress>=p.deliveryTarget)p.stage="acceptance";gain(s,"engineering",p.deliveryTarget===1?20:12)}
- else if(p&&o==="acceptance"){if(!hardPass(p)||p.stage!=="acceptance")throw Error("关键验收失败");p.stage="active";p.acceptedWeek=w;p.lastReviewWeek=w;p.lastGrowthWeek=w;p.receivable=p.contract-p.depositPaid;p.payment={dueWeek:w+Math.ceil(p.paymentTerms.days/7),warning:false,warningWeek:null,chased:false,checked:false,delayed:false,paid:false};attitude(s,"client",3,5,"合同实际验收通过");s.reputation+=2;gain(s,"engineering",24);gain(s,"business",15);gain(s,"analysis",8)}
+ else if(p&&o==="acceptance"){if(!hardPass(p)||p.stage!=="acceptance")throw Error("关键验收失败");p.stage="active";p.acceptedWeek=w;p.lastReviewWeek=w;p.lastGrowthWeek=w;p.receivable=p.contract-p.depositPaid;refund=p.guaranteeHeld||0;p.guaranteeHeld=0;p.guaranteeReleased=(p.guaranteeReleased||0)+refund;if(refund)log(s,p.name+"实际验收后退回履约保证金 ¥"+refund+"（非收入）");p.payment={dueWeek:w+Math.ceil(p.paymentTerms.days/7),warning:false,warningWeek:null,chased:false,checked:false,delayed:false,paid:false};attitude(s,p.clientId,3,5,"合同实际验收通过");s.reputation+=2;gain(s,"engineering",24);gain(s,"business",15);gain(s,"analysis",8)}
  else if(p&&o==="operations"){if(t.kind==="debt"){const d=p.debt.find(x=>x.id===t.debtTargetId&&!x.resolved);if(!d||!t.debtRepairSelected)throw Error("债务治理缺少已验证的修复记录");d.resolved=true;d.closed=w;if(p.debtIncident?.module===(d.module||"reporting"))p.debtIncident=null;}p.lastReviewWeek=w;p.reviewed.push(t.id);gain(s,t.id==="contract"?"management":t.id==="handoff"?"relationship":"analysis",12);gain(s,"engineering",8)}
+ else if(o==="bid-proof"){const offer=s.offers.find(x=>x.id===t.offerId);if(!offer||offer.expires<w||offer.proof)throw Error("合同机会已失效或已验证。");offer.proof={week:w,task:t.id,choices:clone(t.choices)};attitude(s,offer.clientId,10,2,"实际完成合同前方案证据验证："+offer.name);gain(s,"analysis",12);gain(s,"professional",8)}
  else if(o.startsWith("people:")){const attr=o.split(":")[1];gain(s,attr,12);gain(s,"relationship",8);attitude(s,s.personIssue.personId,2,4,"完成沟通事项："+t.title);s.peopleHistory.push({...s.personIssue,resolved:true,week:w});s.personIssue=null}
  else if(o.startsWith("service:")){const [,attr,base]=o.split(":");income=Math.round(Number(base)*2.8)+Math.min(500,Math.floor(s.reputation*25));gain(s,attr,12);gain(s,"business",8)}
  else throw Error("无效验收类型");
  if(p)p.milestones.push({week:w,task:t.id,kind:t.kind,choices:clone(t.choices),wrong:t.mistakes,quality:clone(p.quality)});
- s.cash+=income;const receipt={title:t.title,summary:"证据确认、处理与复测已通过。"+(income?"模拟到账 ¥"+income+"。":p&&o==="acceptance"?"应收尾款 ¥"+p.receivable+"，预计第"+p.payment.dueWeek+"周到账（可能延期）。":""),income,projectId:t.projectId};
+ s.cash+=income+refund;const receipt={title:t.title,summary:"证据确认、处理与复测已通过。"+(income?"模拟到账 ¥"+income+"。":p&&o==="acceptance"?"应收尾款 ¥"+p.receivable+"，预计第"+p.payment.dueWeek+"周到账（可能延期）。":"")+(refund?" 退回履约保证金 ¥"+refund+"（非收入）。":""),income,...(refund?{cashRefund:refund}:{}),projectId:t.projectId};
  if(t.optional){s.weekly.optional={task:t.id,choices:clone(t.choices),mistakes:t.mistakes,receipt,trace:clone(t.trace||[]),omitted:t.traceOmitted||0};s.weekly.income+=income}
  else{s.weekly.completed=true;s.weekly.income=income;s.weekly.taskId=t.id;s.weekly.projectId=t.projectId;s.weekly.mistakes=t.mistakes;s.weekly.choices=clone(t.choices);s.weekly.trace=clone(t.trace||[]);s.weekly.traceOmitted=t.traceOmitted||0;s.weekly.result=receipt}
  gain(s,"relationship",Math.min(3,Math.max(0,3-t.mistakes)));s.task=null;titles(s);log(s,"第"+w+"周验收："+t.title+(income?"，实际模拟收入 ¥"+income:""));return {done:true,result:receipt}
@@ -225,7 +259,7 @@ function bridge(s,now=Date.now()){
 }
 function defer(s,now=Date.now()){
  prepareWeek(s,now);if(s.weekly.completed||s.task?.kind==="service")throw Error("已完成任务或正在履行服务订单。");
- if(s.task?.projectId){const p=project(s,s.task.projectId);s.trust=clamp(s.trust-2,0,100);p.delays=(p.delays||0)+1;attitude(s,"client",0,-3,"主动延后项目："+p.name);log(s,p.name+"延期，已付成本不退；无验收回款。")}
+ if(s.task?.projectId){const p=project(s,s.task.projectId);s.trust=clamp(s.trust-2,0,100);p.delays=(p.delays||0)+1;attitude(s,p.clientId,0,-3,"主动延后项目："+p.name);log(s,p.name+"延期，已付成本不退；无验收回款。")}
  archiveTrace(s,s.task,"主动延期，已付成本不退");s.task=null;return startTask(s,"service",undefined,now)
 }
 function hire(s,now=Date.now()){
@@ -259,13 +293,13 @@ function forecast(s){
  const available=Math.max(0,s.cash-arrears),runwayWeeks=overhead?Math.floor(available/overhead*52/12):null;
  const potentialReceivables=s.projects.filter(p=>pending(p)).reduce((n,p)=>n+Math.max(0,p.contract-p.depositPaid-p.finalPaid),0),receivables=s.projects.filter(p=>p.payment&&!p.payment.paid).map(p=>({id:p.id,name:p.name,amount:p.receivable,dueWeek:p.payment.dueWeek,risk:paymentRisk(p,s.calendar.week),warning:p.payment.warning,delayed:p.payment.delayed,chased:p.payment.chased})).sort((a,b)=>a.dueWeek-b.dueWeek);
  const nextLoan=Math.min(s.company.loan,Math.max(0,s.cash+maintenance-overhead-arrears-5000),1500);
- return {maintenance,overhead,arrears,runwayWeeks,potentialReceivables,receivables,projectedCash:s.cash+maintenance-overhead-arrears-nextLoan,net:maintenance-overhead-arrears-nextLoan,repayment:nextLoan,trend:s.history.length?Math.sign(s.cash-s.history.at(-1).cash):0,pastCash:s.history.slice(-12).map(h=>({week:h.week,cash:h.cash})),debtDue:s.projects.flatMap(p=>p.debt.filter(d=>!d.resolved&&d.due<=s.calendar.week).map(d=>({project:p.name,reason:d.reason,due:d.due}))),atRisk:s.projects.filter(p=>p.stage==="active"&&!hardPass(p)).map(p=>p.name)};
+ return {maintenance,overhead,arrears,runwayWeeks,potentialReceivables,guaranteesHeld:s.projects.reduce((n,p)=>n+(p.guaranteeHeld||0),0),receivables,projectedCash:s.cash+maintenance-overhead-arrears-nextLoan,net:maintenance-overhead-arrears-nextLoan,repayment:nextLoan,trend:s.history.length?Math.sign(s.cash-s.history.at(-1).cash):0,pastCash:s.history.slice(-12).map(h=>({week:h.week,cash:h.cash})),debtDue:s.projects.flatMap(p=>p.debt.filter(d=>!d.resolved&&d.due<=s.calendar.week).map(d=>({project:p.name,reason:d.reason,due:d.due}))),atRisk:s.projects.filter(p=>p.stage==="active"&&!hardPass(p)).map(p=>p.name)};
 }
 function closeWeek(s,now=Date.now()){
  const t=needOpen(s,now);if(!s.weekly?.completed||s.weekly.week!==t.week||s.task)throw Error("完成本周实际证据任务和复测后才能结算。");
  const w=t.week,month=monthAt(w),collections=settleReceivables(s,w);let settled=null;
  for(const p of s.projects){
-  if(p.debtIncident&&p.debtIncident.week<=w){s.trust=clamp(s.trust-1,0,100);attitude(s,"client",0,-1,"非关键技术债告警尚未关闭："+p.name)}const age=w-p.startedWeek+1;if(pending(p)&&age>12&&age%4===0){s.trust=clamp(s.trust-2,0,100);attitude(s,"client",0,-2,"项目交付延期："+p.name);log(s,p.name+"交付时间延误，客户信任下降；尚未验收故无尾款。")}
+  if(p.debtIncident&&p.debtIncident.week<=w){s.trust=clamp(s.trust-1,0,100);attitude(s,p.clientId,0,-1,"非关键技术债告警尚未关闭："+p.name)}const age=w-p.startedWeek+1;if(pending(p)&&age>12&&age%4===0){s.trust=clamp(s.trust-2,0,100);attitude(s,p.clientId,0,-2,"项目交付延期："+p.name);log(s,p.name+"交付时间延误，客户信任下降；尚未验收故无尾款。")}
   if(p.stage==="active"&&p.debt.some(d=>!d.resolved&&w-d.due>=4&&(w-d.due)%4===0)){s.trust=clamp(s.trust-1,0,100);log(s,p.name+"到期技术债仍未治理，维护信任下降。")}
   if(p.stage==="active"&&w-p.startedWeek+1>=p.life&&!p.debt.some(d=>!d.resolved)&&hardPass(p)){p.stage="stable";p.stableWeek=w;p.lastReviewWeek=w;log(s,p.name+"达到"+p.life+"周生命周期，移交稳定运维，减少重复干预。");gain(s,"management",15)}
  }
@@ -288,7 +322,7 @@ function advanceWeek(s,now=Date.now()){
  s.workStrain=Math.max(0,Math.min(6,(s.workStrain||0)+(mode==="overtime"?1:mode==="rest"?-2:-1)));
  s.calendar.week++;s.weekClosed=false;s.weekly=null;s.energy=Math.min(100,s.energy+plan.recovery);s.capacity=Math.max(2,Math.min(10,6+Math.max(0,s.people.length-3)+plan.capacity));s.workMode=mode;return {week:s.calendar.week,closed:false}
 }
-function restore(raw){try{const s=typeof raw==="string"?JSON.parse(raw):clone(raw);if(s?.version===VERSION&&s.company){s.company.loan??=0;s.company.arrears??=0;if(s.calendar?.dayMonthEnd===undefined){s.calendar.dayStartWeek=s.calendar.week+(s.weekClosed?1:0);s.calendar.dayMonthEnd=monthEnd(monthAt(Math.min(MAX_WEEKS,s.calendar.dayStartWeek)));delete s.calendar.dailyLimit}s.titles??={unlocked:["career-new"],equipped:"career-new"};s.weekly??=null;s.personIssue??=null;s.peopleHistory??=[];s.yearReports??=[];for(const o of s.offers||[]){o.paymentTerms??=paymentTerms(s,o.id);o.kind??=PROJECTS.find(t=>t.id===o.template)?.kind}for(const p of s.people||[])initializeAttitude(p);for(const p of s.projects||[]){p.kind??=PROJECTS.find(t=>t.id===p.template)?.kind;p.paymentTerms??=paymentTerms(s,p.id);p.payment??=null;p.receivable??=0;p.reviewed??=[];p.clientLabel??="虚构校方";p.rpo??=p.scale==="large"?4:24;p.rto??=p.scale==="large"?60:120;p.quality.rpoHours??=null;p.quality.rtoMinutes??=null;p.deliveryTarget??=1;p.deliveryProgress??=p.stage==="acceptance"||p.stage==="active"||p.stage==="stable"?p.deliveryTarget:0;p.lastReviewWeek??=0;p.lastGrowthWeek??=0;p.depositPaid??=0;p.finalPaid??=0;for(const d of p.debt||[]){d.module??="reporting";d.points??=20}}if(s.task?.kind==="debt"&&!s.task.debtTargetId){const p=s.projects.find(p=>p.id===s.task.projectId);if(!p)return null;const selected=s.task.index>=2||s.task.index===1&&s.task.feedback?.ok;const premature=selected&&p.debt.find(d=>d.resolved&&d.closed===s.task.week);const d=premature||debtTarget(p);if(d){if(premature){d.resolved=false;delete d.closed}s.task.debtTargetId=d.id;if(selected)s.task.debtRepairSelected=true}else return null}}return validate(s)?s:null}catch(_){return null}}
+function restore(raw){try{const s=typeof raw==="string"?JSON.parse(raw):clone(raw);if(s?.version===VERSION&&s.company){s.company.loan??=0;s.company.arrears??=0;if(s.calendar?.dayMonthEnd===undefined){s.calendar.dayStartWeek=s.calendar.week+(s.weekClosed?1:0);s.calendar.dayMonthEnd=monthEnd(monthAt(Math.min(MAX_WEEKS,s.calendar.dayStartWeek)));delete s.calendar.dailyLimit}s.titles??={unlocked:["career-new"],equipped:"career-new"};s.weekly??=null;s.personIssue??=null;s.peopleHistory??=[];s.yearReports??=[];for(const o of s.offers||[]){o.paymentTerms??=paymentTerms(s,o.id);o.kind??=PROJECTS.find(t=>t.id===o.template)?.kind}for(const p of s.people||[])initializeAttitude(p);if(s.customers===undefined){const original=s.people.find(p=>p.id==="client");if(original)original.legacyAggregate=true}s.customers??=[];for(const p of s.customers)initializeAttitude(p);for(const p of s.projects||[]){p.kind??=PROJECTS.find(t=>t.id===p.template)?.kind;p.paymentTerms??=paymentTerms(s,p.id);p.payment??=null;p.receivable??=0;p.reviewed??=[];p.clientLabel??="虚构校方";linkCustomer(s,p);p.rpo??=p.scale==="large"?4:24;p.rto??=p.scale==="large"?60:120;p.quality.rpoHours??=null;p.quality.rtoMinutes??=null;p.deliveryTarget??=1;p.deliveryProgress??=p.stage==="acceptance"||p.stage==="active"||p.stage==="stable"?p.deliveryTarget:0;p.lastReviewWeek??=0;p.lastGrowthWeek??=0;p.depositPaid??=0;p.finalPaid??=0;p.guaranteeHeld??=0;p.guaranteeReleased??=0;for(const d of p.debt||[]){d.module??="reporting";d.points??=20}}for(const o of s.offers||[])linkCustomer(s,o);if(s.task?.kind==="debt"&&!s.task.debtTargetId){const p=s.projects.find(p=>p.id===s.task.projectId);if(!p)return null;const selected=s.task.index>=2||s.task.index===1&&s.task.feedback?.ok;const premature=selected&&p.debt.find(d=>d.resolved&&d.closed===s.task.week);const d=premature||debtTarget(p);if(d){if(premature){d.resolved=false;delete d.closed}s.task.debtTargetId=d.id;if(selected)s.task.debtRepairSelected=true}else return null}}return validate(s)?s:null}catch(_){return null}}
 function attributes(s){return ATTRS.map(([id,name])=>({id,name,...level(s.attributes[id])}))}
-return {VERSION,MAX_WEEKS,DAY,COMPANY_TYPES,PROJECTS,forecast,debtHeat,paymentRisk,chasePayment,create,restore,validate,time,observe,attributes,day,prepareWeek,availableTasks,acceptOffer,declineOffer,startTask,startOptional,answer,next,recover,bridge,defer,hire,closeWeek,advanceWeek,hardPass,reviewPass,monthAt,monthEnd,WORK_MODES,workPlan,workRisk,titles,equip};
+return {VERSION,MAX_WEEKS,DAY,COMPANY_TYPES,PROJECTS,contacts,offerConditions,forecast,debtHeat,paymentRisk,chasePayment,create,restore,validate,time,observe,attributes,day,prepareWeek,availableTasks,acceptOffer,declineOffer,startTask,startOptional,answer,next,recover,bridge,defer,hire,closeWeek,advanceWeek,hardPass,reviewPass,monthAt,monthEnd,WORK_MODES,workPlan,workRisk,titles,equip};
 });

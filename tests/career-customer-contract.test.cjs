@@ -1,0 +1,15 @@
+const assert=require("node:assert/strict"),K=require("../assets/career"),g=require("./fixtures/graduation.cjs")().graduation,start=Date.parse("2026-12-24T06:00:00Z");
+const clock=w=>start+(K.monthAt(w)-1)*K.DAY;
+function solve(s,kind,id,now){K.startTask(s,kind,id,now);for(let i=0;i<3;i++){const opts=s.task.steps[i].options.filter(o=>o.ok&&o.cost<=s.cash&&o.effort<=s.capacity&&o.effort*10<=s.energy);assert.ok(opts.length,JSON.stringify(s.task));opts.sort((a,b)=>a.cost-b.cost);K.answer(s,opts[0].id,now);assert.ok(K.restore(s));K.next(s,now)}assert.ok(s.weekly.completed);assert.ok(K.restore(s))}
+function close(s,w){K.closeWeek(s,clock(w));K.advanceWeek(s,clock(w+1))}
+for(const terms of ["standard","advance"]){
+ let s=K.create(g,{now:start,seed:"contract-trust-"+terms});s.cash=100000;const original=s.projects[0],spec=K.PROJECTS[0];
+ const offer={...spec,id:"low-trust",template:spec.id,contract:30000,load:40,startCost:3000,clientLabel:"虚构合作学校",rpo:24,rto:120,expires:5,paymentTerms:{days:42,baseRisk:15,prepayment:30}};s.offers=[offer];s=K.restore(s);assert.ok(s);
+ const o=s.offers[0],client=K.contacts(s).find(c=>c.id===o.clientId),first=K.contacts(s).find(c=>c.id===original.clientId);client.recognition=18;client.reliability=18;
+ const firstBaseline=structuredClone(first),cash0=s.cash;assert.equal(K.offerConditions(s,o).proofRequired,true);assert.throws(()=>K.acceptOffer(s,o.id,start,terms),/方案验证/);assert.equal(s.cash,cash0);
+ assert.ok(K.availableTasks(s,start).some(t=>t.kind==="bid-proof"&&t.projectId===o.id));solve(s,"bid-proof",o.id,start);assert.equal(o.proof.choices.length,3);assert.equal(client.recognition,28);assert.equal(client.reliability,20);assert.equal(s.projects.length,1);assert.equal(s.weekly.income,0);assert.deepEqual(first,firstBaseline);assert.equal(s.cash,cash0-100);assert.throws(()=>K.acceptOffer(s,o.id,start,terms),/任务进行中/);close(s,1);
+ const condition=K.offerConditions(s,o,terms);assert.equal(condition.proofRequired,false);assert.equal(condition.guarantee,terms==="advance"?1350:1500);const cash1=s.cash;const p=K.acceptOffer(s,o.id,clock(2),terms);assert.equal(s.cash,cash1-3000-condition.guarantee);assert.equal(p.guaranteeHeld,condition.guarantee);assert.equal(K.forecast(s).guaranteesHeld,condition.guarantee);assert.equal(s.people.length,3);assert.equal(p.clientId,client.id);
+ for(let w=2;w<=6;w++){solve(s,"project",p.id,clock(w));if(p.stage==="active"){assert.equal(w,6);assert.equal(s.weekly.result.cashRefund,condition.guarantee);assert.equal(s.weekly.result.income,0);assert.equal(p.guaranteeHeld,0);assert.equal(p.guaranteeReleased,condition.guarantee);assert.equal(K.forecast(s).guaranteesHeld,0);assert.equal(p.receivable,p.contract-p.depositPaid);break}assert.equal(p.guaranteeHeld,condition.guarantee);close(s,w)}
+ assert.equal(p.stage,"active");assert.deepEqual(first,firstBaseline);assert.ok(K.restore(s));
+}
+console.log("PASS: low recognition requires a real three-step bid proof, no unauthorized admission or income; independent low reliability guarantee held and refunded once without inflating revenue; both quote terms, restore, time and team budget preserved.");

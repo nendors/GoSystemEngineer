@@ -182,6 +182,11 @@ function peopleTask(s,def,who){return task(def.id,def.title,who.name+"（"+who.r
  step("合作方案","选择有可验证结果的处理方式。",[opt("resolve",def.fix,true,"明确责任和实际产能，减少风险。",{trust:2,personId:who.id},0,2),opt("pair",def.alt,true,"配对及额外确认投入换来更强合作。",{trust:4,personId:who.id},180,2),wrong("shortcut",def.bad,"这不能解决真正的职责或业务约束。")]),
  check("共同确认","怎样确认问题已处理？",def.verify,"仅要求对方口头称没有问题","实际可追踪结果与责任比口头承诺可靠。")
  ],"people:"+def.attribute)}
+function bidProof(s,o){return task("bid-proof","合同前受控方案验证",o.clientLabel+" 对工程能力尚有疑问，要求验证 "+o.name+"。仅使用虚构模拟数据，目标 "+o.load+" 请求/s；本次不计合同收入。","投标证明需要可复现测试，明确边界、容量、正确性与限制；不能以宣传代替验收。",[
+ step("确认客户证据","先对齐模拟数据范围、硬约束和容量目标。",[opt("scope","确认客户验收口径、数据集版本、目标 "+o.load+" 请求/s",true,"形成双方一致的可复现测量边界。",{},0,1),wrong("promise","直接向客户承诺全部性能","无数据和测试边界无法证明实际能力。")]),
+ step("搭建隔离验证","如何在不触及真实考务数据的情况下验证方案？",[opt("test","用合成数据验证 "+rule(o.kind)+"、容量及失败边界",true,"记录合成测试结果、异常和不能外推的范围。",{},200,2),opt("replay","复用隔离样例并独立复测主要约束",true,"复用不等于跳过独立证据。",{},100,2),wrong("fabricate","只展示未经验证的宣传图","无法支持客户决策。")]),
+ check("证据交接","客户应收到什么？","可复现数据版本、测量结果、限制、未满足约束和后续验收计划","只展示成功截图","透明证据证明能力；合同仍需另行接受。")
+ ],"bid-proof")}
 function service(s,def){const cost=s.cash<1000?0:80+(s.people.length-3)*10;return task(def.id,def.title,def.evidence,"公司可选择少量有实际验收的服务单保持现金流，每周只结算一次。收益不是无成本刷等级。",[
  step("识别需求","先核对服务目标和客户权限。",[
  opt("scope","明确约定范围、费用、验收与责任",true,"只承诺有证据的内容。"),wrong("anything","先承诺所有需求，范围以后再说","无边界容易造成返工和违约。")]),
@@ -191,5 +196,5 @@ function service(s,def){const cost=s.cash<1000?0:80+(s.people.length-3)*10;retur
  wrong("fake",def.bad,"此做法违反真实性或业务硬约束。")]),
  check("交付与实际到账","何种结果才可以结算服务费？",def.verify,"口头宣布已做完，直接记入现金","只有验收后才计实际收入。")
  ],"service:"+def.attr+":"+def.reward)}
-return {discovery,design,delivery,acceptance,debt,capacity,routine,service,operations,business,people,peopleTask,businessRules};
+return {discovery,design,delivery,acceptance,debt,capacity,routine,service,operations,business,people,peopleTask,bidProof,businessRules};
 });
