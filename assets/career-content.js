@@ -209,6 +209,15 @@ function peopleTask(s,def,who){return task(def.id,def.title,who.name+"（"+who.r
  step("合作方案","选择有可验证结果的处理方式。",[opt("resolve",def.fix,true,"明确责任和实际产能，减少风险。",{trust:2,personId:who.id},0,2),opt("pair",def.alt,true,"配对及额外确认投入换来更强合作。",{trust:4,personId:who.id},180,2),wrong("shortcut",def.bad,"这不能解决真正的职责或业务约束。")]),
  check("共同确认","怎样确认问题已处理？",def.verify,"仅要求对方口头称没有问题","实际可追踪结果与责任比口头承诺可靠。")
  ],"people:"+def.attribute)}
+function marketTask(s,m,p,who){
+ const d=m.type==="scope"?{lesson:"需求变更独立核算范围、容量、费用与验收。原合同不可被口头需求静默扩大。",observe:"核对签署范围和实际产能，明确额外报表不属于原合同",a:"先给出独立报价及预计资源，保持原验收不变",b:"明确拒绝当期扩展，记录下一轮评审及替代方案",bad:"口头承诺免费追加所有功能，并跳过原测试",verify:"客户确认原边界，额外需求另立记录，不提前承诺收入"}:m.type==="format"?{lesson:"上游字段变化需契约版本和独立兼容回归，逐项比对缺漏、重复和权限失败；不能强行覆盖异常。",observe:"隔离合成旧版/新版样本，复现字段差异和错误路径",a:"添加版本化兼容适配与回退，并独立测试合法/异常记录",b:"暂存新版数据，人工核实差异，分阶段发布并核对旧版本",bad:"直接丢弃缺字段记录并覆写所有历史数据",verify:"独立旧新样本、错误路径与授权回归通过，保留版本证据"}:{lesson:"持续加班会消耗个人及团队的实际产能；明确交接、优先级与恢复比空口加压更可靠。",observe:"和同事核对实际工时、待办、能力缺口与已承诺期限",a:"重新划定本周优先级和安全交接，明确恢复时间",b:"安排可验证配对交接，沟通合理范围与下一轮复盘",bad:"要求继续无期限加班并隐藏排期问题",verify:"实际交接清单、责任与恢复窗口经双方确认"};
+ const effects=m.type==="scope"?["认可+1/靠谱+3","认可+1/靠谱+4"]:m.type==="format"?["认可+3/靠谱+1","认可+4/靠谱+2"]:["疲劳−1/靠谱+2","疲劳−2/靠谱+4"];
+ return task("market-"+m.type,m.title,(who?.name||"相关联系人")+" · "+m.reason+" 第"+m.expires+"周截止。"+m.impact,d.lesson,[
+ step("事实与前兆","先核对真实问题与当前边界。",[opt("observe",d.observe,true,"对齐可复现证据。"),wrong("ignore","认为没有必要确认实际事实","前兆尚未解决。")]),
+ step("处置与权衡","选一个有可验证结果的处理方式。",[opt("plan",d.a+"（"+effects[0]+"）",true,"成本较低，保留有效证据及正常关系改善。",{},100,2),opt("careful",d.b+"（"+effects[1]+"）",true,"追加确认资源换取更稳妥的协作或恢复。",{},200,2),wrong("shortcut",d.bad,"此方案违背真实约束。")]),
+ check("复测并记录","什么结果才能关闭前兆？",d.verify,"口头要求对方确认，实际问题不复验","证据真实才允许关闭。")
+ ],"market")
+}
 function bidProof(s,o){return task("bid-proof","合同前受控方案验证",o.clientLabel+" 对工程能力尚有疑问，要求验证 "+o.name+"。仅使用虚构模拟数据，目标 "+o.load+" 请求/s；本次不计合同收入。","投标证明需要可复现测试，明确边界、容量、正确性与限制；不能以宣传代替验收。",[
  step("确认客户证据","先对齐模拟数据范围、硬约束和容量目标。",[opt("scope","确认客户验收口径、数据集版本、目标 "+o.load+" 请求/s",true,"形成双方一致的可复现测量边界。",{},0,1),wrong("promise","直接向客户承诺全部性能","无数据和测试边界无法证明实际能力。")]),
  step("搭建隔离验证","如何在不触及真实考务数据的情况下验证方案？",[opt("test","用合成数据验证 "+rule(o.kind)+"、容量及失败边界",true,"记录合成测试结果、异常和不能外推的范围。",{},200,2),opt("replay","复用隔离样例并独立复测主要约束",true,"复用不等于跳过独立证据。",{},100,2),wrong("fabricate","只展示未经验证的宣传图","无法支持客户决策。")]),
@@ -223,5 +232,5 @@ function service(s,def){const cost=s.cash<1000?0:80+(s.people.length-3)*10;retur
  wrong("fake",def.bad,"此做法违反真实性或业务硬约束。")]),
  check("交付与实际到账","何种结果才可以结算服务费？",def.verify,"口头宣布已做完，直接记入现金","只有验收后才计实际收入。")
  ],"service:"+def.attr+":"+def.reward)}
-return {discovery,design,delivery,acceptance,debt,capacity,routine,service,operations,business,people,peopleTask,bidProof,businessRules,DOMAIN,domainSummary};
+return {discovery,design,delivery,acceptance,debt,capacity,routine,service,operations,business,people,peopleTask,marketTask,bidProof,businessRules,DOMAIN,domainSummary};
 });
