@@ -3,7 +3,7 @@ const ids=new Set(),prompts=new Set();
 for(const c of C.courses){
  for(const t of c.topics){
   assert.ok(c.lesson.some(l=>l.topic===t.id),t.id+" missing lesson");
-  assert.ok(t.requires.every(id=>C.courses.some(c=>c.topics.some(t=>t.id===id))));
+  assert.ok(t.requires.every(id=>C.courses.slice(0,C.courses.indexOf(c)+1).some(c=>c.topics.some(t=>t.id===id))));
   for(const qid of t.questions)assert.equal(c.exam.find(q=>q.id===qid)?.topic,t.id);
  }
  for(const l of c.lesson)assert.ok(c.topics.some(t=>t.id===l.topic),l.title);
@@ -15,7 +15,7 @@ for(const c of C.courses){
  }
  assert.ok(c.examSize>=c.topics.length);
 }
-assert.ok(ids.size>=1260);assert.ok(D.length>=25);
+assert.ok(ids.size>=1544);assert.ok(D.length>=37);
 for(const u of D){assert.ok(u.lesson.length>=3);assert.ok(u.exam.length>=10);assert.ok(u.lesson.every(l=>l.topic===u.id));}
 function value(id){return C.courses.flatMap(c=>c.exam).find(q=>q.id===id).correct}
 assert.equal(value("hardware.hierarchy-amat-1"),10);
@@ -49,7 +49,18 @@ const checked={
  "algthink.measurement-quad-1":4,"algthink.measurement-amort-1":5,
  "fileio.streams-record-1":32,"fileio.streams-partial-1":128,"fileio.streams-chunks-1":8,
  "fileio.formats-count-1":107,"fileio.formats-byte-1":480,
- "fileio.recovery-retry-1":26,"fileio.recovery-space-1":190
+ "fileio.recovery-retry-1":26,"fileio.recovery-space-1":190,
+ "pointer.arithmetic-offset-1":1042,"pointer.arithmetic-distance-1":7,"pointer.arithmetic-alias-1":10,
+ "pointer.lifetime-allocation-1":140,"pointer.lifetime-bound-1":85,
+ "pointer.ownership-update-1":17,"pointer.ownership-copy-1":96,
+ "struct.layout-layout-1":12,"struct.layout-padding-1":14,"struct.layout-recordarray-1":228,
+ "struct.model-valid-1":123,"struct.model-average-1":410,
+ "struct.serialization-size-1":105,"struct.serialization-remaining-1":70,
+ "recursion.correctness-factorial-1":6,"recursion.correctness-steps-1":5,"recursion.correctness-calls-1":5,
+ "recursion.trees-nodes-1":15,"recursion.trees-halves-1":6,"recursion.trees-stack-1":1152,
+ "recursion.memo-fib-1":5,"recursion.memo-cache-1":10,
+ "debug.diagnosis-errorrate-1":7,"debug.diagnosis-median-1":28,
+ "debug.git-diverge-1":16,"debug.git-ahead-1":9,"debug.regression-bisect-1":3,"debug.regression-suite-1":105
 };
 for(const [id,ans] of Object.entries(checked))assert.equal(value(id),ans,id);
 for(const u of D)for(const q of u.exam.filter(q=>q.kind==="multi")){

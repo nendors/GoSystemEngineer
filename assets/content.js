@@ -194,7 +194,7 @@ for(const c of courses){
 // Deep chapters explicitly bind lesson pages, new questions and mastery to one stable topic.
 for(const u of Deep){
  const c=courses.find(c=>c.id===u.course);
- if(!c||c.topics.some(t=>t.id===u.id)||u.requires.some(id=>!c.topics.some(t=>t.id===id)))throw Error("Invalid deep topic "+u.id);
+ if(!c||c.topics.some(t=>t.id===u.id)||u.requires.some(id=>!courses.slice(0,courses.indexOf(c)+1).some(course=>course.topics.some(t=>t.id===id))))throw Error("Invalid deep topic "+u.id);
  c.topics.push({id:u.id,title:u.title,requires:u.requires,course:c.id,questions:u.exam.map(q=>q.id),steps:[],deep:true});
  c.lesson.push(...u.lesson);c.exam.push(...u.exam);c.examSize=Math.max(c.examSize,c.topics.length);
 }
