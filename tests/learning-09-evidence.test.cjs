@@ -4,5 +4,5 @@ function answer(id){const q=C.courses.flatMap(c=>c.exam).find(x=>x.id===id);retu
 assert.equal(answer('testdelivery.experiment-s3'),`${36/40*100}%与${40/50*100}%`);
 assert.equal(Number(answer('testdelivery.experiment-s5')),Number((.9**2).toFixed(3)));assert.equal(Number(answer('testdelivery.experiment-s6')),Number((.8**3).toFixed(3)));
 assert.equal(answer('testdelivery.experiment-s9'),`均为${(101+99+100)/3}ms，不支持额外速度提升`);
-assert.equal(C.courses.reduce((n,c)=>n+c.exam.length,0),3490);assert.equal(C.courses.reduce((n,c)=>n+c.topics.length,0),206);assert.equal(C.courses.reduce((n,c)=>n+c.lesson.length,0),671);
+assert.equal(C.courses.reduce((n,c)=>n+c.exam.length,0),3518);assert.equal(C.courses.reduce((n,c)=>n+c.topics.length,0),208);assert.equal(C.courses.reduce((n,c)=>n+c.lesson.length,0),683);
 console.log('PASS 28 original active independent questions, 12 authored lesson sections, two new topics, actual mathematical answers and three-step teacher metadata');

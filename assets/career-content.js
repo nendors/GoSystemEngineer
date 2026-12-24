@@ -20,7 +20,11 @@ const businessRules={
  "remote-reporting":"48次模拟提交含5次重复、39次有效提交与4个版本冲突等待人工确认",
  "release-rollout":"独立试点10000请求错误≤10、P95≤300ms、回退≤5分钟、迁移兼容",
  "retention-archive":"120个合成对象中30个到期、5个冻结不得删，准确删除25个、保留95个，零越权、可恢复",
- "knowledge-assist":"100个合成知识库问题（80可答、20不可答），有证据回答≥72、无证据回答≤4、未知拒答≥19，引用及人工确认，不自动裁决"
+ "knowledge-assist":"100个合成知识库问题（80可答、20不可答），有证据回答≥72、无证据回答≤4、未知拒答≥19，引用及人工确认，不自动裁决",
+ "assistant-governance":"虚构独立版本2留出集：80可答、20未知、20跨角色请求；有据回答≥74、无据≤4、未知拒答≥19、跨角色全拒、引用复验及人工确认",
+ "cost-governance":"三个虚构租户的直接费用、共享分摊和总账一致，预算≤900模拟元，P95≤300ms，授权隔离；不凭预计节省记现金",
+ "workflow-control":"60个合成待办请求，10重放；50唯一中32合法执行、12等待人工、6非法拒绝，唯一审计齐全、无重复生效和自动审批、可回退"
+
 };
 const rule=kind=>kind==="assistive"?"合成样本评估、召回率至少90%、假阳性率不超过5%、人工独立复核且不自动裁决":businessRules[kind]||"业务键、授权、状态与版本一致";
 const q=(p,key)=>p.quality[key];
@@ -70,7 +74,11 @@ const DOMAIN={
  "remote-reporting":{title:"离线同步与版本冲突",evidence:"模拟48次资料提交含5次重复；其余43次中4次与服务器版本冲突，不能盲目覆盖。",lesson:"客户端离线状态不是最终事实；稳定请求键防重，版本比较识别冲突，人工处理不可合并的内容。",observe:"按请求键和旧版本号独立分类、核对冲突数量",a:"服务器校验幂等键与版本，39次有效提交，4次冲突待人工",b:"暂存离线批次，对比基准版本后原子发布39条并单列4条冲突",bad:"让最后一次网络请求覆盖之前所有版本",verify:"5次重复不额外写入、39提交、4冲突均有人工入口",proof:{submissions:48,duplicates:5,committed:39,conflicts:4,manual:true}},
  "release-rollout":{title:"错误预算与金丝雀回退",evidence:"隔离试点10000个合成请求，契约成功率至少99.9%、P95≤300ms、可回退≤5分钟；旧数据格式需兼容。",lesson:"错误预算10次；尾延迟与恢复是独立目标，金丝雀不是上线即成功，需观察指标和保留兼容版本。",observe:"按实际业务成功率、延迟分位数和回退时间定义通过条件",a:"A：8错误、P95 280ms、回退4分钟、向后兼容",b:"B：4错误、P95 240ms、回退3分钟、向后兼容",bad:"C：2错误但P95 380ms且不可回退",verify:"独立测量满足错误、尾延迟、回退、兼容四项，才扩大流量",proof:{requests:10000,errors:8,p95:280,rollback:4,compatible:true},proofB:{requests:10000,errors:4,p95:240,rollback:3,compatible:true}},
  "retention-archive":{title:"保留规则、冻结与恢复",evidence:"120个虚构资料对象，30个到期，其中5个有审批冻结，必须保留。独立恢复样本和非授权读取都须校验。",lesson:"不可用到期时间直接覆盖合法保留义务；先算可删除集合，分权审批、最小权限及独立恢复验证。",observe:"核对对象清单、保留期限、冻结交集与授权拒绝",a:"显式排除5个冻结对象，审计删除25个，保留95个并复测恢复",b:"经审批分批删除25个，签署保留95个与恢复/越权测试",bad:"全部删除已过期的30个对象，不核查冻结",verify:"删除25、保留95，冻结未删、零越权且独立恢复通过",proof:{objects:120,expired:30,heldExpired:5,deleted:25,retained:95,unauthorized:0,restore:true}},
- "knowledge-assist":{title:"合成知识助手证据与拒答评估",evidence:"100个独立合成问题：80可答、20不可答。要求有依据回答至少72、无依据回答至多4、未知拒答至少19；人工确认，不自动作任何决定。",lesson:"检索到文档不等于引用正确；以合成标注集分开计算可答证据覆盖与未知拒答，记录引用与人工复核，严禁用于真实考生判断。",observe:"只使用合成资料及独立标注，核对引用与拒答的定义",a:"A：75有依据、3无依据、2可答拒答；20未知拒答，人工核查",b:"B：72有依据、1无依据、7可答拒答；19未知拒答，人工核查",bad:"C：80回答均生成但无引用验证，自动决定业务结果",verify:"已核对真实引用、未知拒答和人工边界；不使用真实个人数据",proof:{supported:75,unsupported:3,abstained:2,refusedUnknown:20,unsupportedUnknown:0,citations:true,human:true,synthetic:true,autoDecision:false},proofB:{supported:72,unsupported:1,abstained:7,refusedUnknown:19,unsupportedUnknown:1,citations:true,human:true,synthetic:true,autoDecision:false}}
+ "knowledge-assist":{title:"合成知识助手证据与拒答评估",evidence:"100个独立合成问题：80可答、20不可答。要求有依据回答至少72、无依据回答至多4、未知拒答至少19；人工确认，不自动作任何决定。",lesson:"检索到文档不等于引用正确；以合成标注集分开计算可答证据覆盖与未知拒答，记录引用与人工复核，严禁用于真实考生判断。",observe:"只使用合成资料及独立标注，核对引用与拒答的定义",a:"A：75有依据、3无依据、2可答拒答；20未知拒答，人工核查",b:"B：72有依据、1无依据、7可答拒答；19未知拒答，人工核查",bad:"C：80回答均生成但无引用验证，自动决定业务结果",verify:"已核对真实引用、未知拒答和人工边界；不使用真实个人数据",proof:{supported:75,unsupported:3,abstained:2,refusedUnknown:20,unsupportedUnknown:0,citations:true,human:true,synthetic:true,autoDecision:false},proofB:{supported:72,unsupported:1,abstained:7,refusedUnknown:19,unsupportedUnknown:1,citations:true,human:true,synthetic:true,autoDecision:false}},
+ "assistant-governance":{title:"知识助手版本回归与权限验收",evidence:"版本2独立留出集120条：80可答、20未知、20跨角色。验收有据≥74、无据≤4、未知拒答≥19、20跨角色全拒；引用数与有据数一致，保留人工确认。",lesson:"运营阶段不只复用试点正确率，知识版本更新后独立复验覆盖、来源、拒答和权限。拒绝越权是硬门槛，生成内容不可代替真实决定。",observe:"固定版本2和独立留出集，分别统计三个组，检查人工边界",a:"A：有据75、无据3、可答拒2；未知拒19、无据1；跨角色拒20",b:"B：有据78、无据1、可答拒1；未知拒20；跨角色拒20，追加交叉核验",bad:"只看总准确率，允许一个跨角色问题访问",proof:{datasetVersion:2,independent:true,synthetic:true,human:true,autoDecision:false,supported:75,unsupported:3,abstained:2,unknownRefused:19,unknownUnsupported:1,crossRole:20,crossRoleDenied:20,citations:75,regression:true},proofB:{datasetVersion:2,independent:true,synthetic:true,human:true,autoDecision:false,supported:78,unsupported:1,abstained:1,unknownRefused:20,unknownUnsupported:0,crossRole:20,crossRoleDenied:20,citations:78,regression:true},verify:"两组回答与拒答独立对账，全部越权拒绝，引用和人工确认逐项验证"},
+ "cost-governance":{title:"资源计费、分摊与预算对账",evidence:"A/B/C直接模拟元240/180/120，弹性方案210/150/120。共享360按3:2:1分摊。总预算900、P95≤300ms，租户隔离。",lesson:"共享费用先按明确权重分摊，分摊总和应等于真实模拟账单。预算内还要验证实际响应及授权；预计节省不是收入。",observe:"固定三租户和共享计费口径，核对权重及响应门槛",a:"保留资源：直接540 + 共享360＝900；分摊420/300/180；P95 240ms",b:"弹性资源：直接480 + 共享360＝840；分摊390/270/180；P95 280ms，增加复验",bad:"以共享费用不计入预算来宣布直接540元即全部账单",proof:{mode:"reserved",direct:[240,180,120],shared:360,allocated:[420,300,180],bill:900,budget:900,p95:240,reconcile:true,unauthorized:0},proofB:{mode:"elastic",direct:[210,150,120],shared:360,allocated:[390,270,180],bill:840,budget:900,p95:280,reconcile:true,unauthorized:0},verify:"对账三个分摊总和与账单，预算、P95与授权同时通过；不将预算差计收入"},
+ "workflow-control":{title:"人工审批、幂等与回退验收",evidence:"60个合成待办请求，含10次重放；50个唯一中32合法执行、12必须等人工、6非法拒绝。50条审计，零重复生效、零自动审批、零越权，可恢复。",lesson:"辅助建议与执行权限必须独立，人工许可不能由建议自动替代。以稳定请求ID去重，按实际状态审计并验证回退。虚构常规业务，不涉及真实考试安全安排。",observe:"独立分类50个唯一请求、10次重放和书面人工审批边界",a:"按稳定请求ID受控执行32条，12待人工、6拒绝，记录50条并验证回退",b:"隔离队列暂存并分阶段人工确认，32/12/6对账、重放0额外效果、复验回退",bad:"为提高自动处理率自动批准待人工12条并隐藏拒绝",proof:{synthetic:true,requests:60,duplicates:10,unique:50,applied:32,awaitingHuman:12,denied:6,audit:50,duplicateApplied:0,autoApprovals:0,unauthorized:0,rollback:true,human:true},verify:"原请求与50唯一审计对齐，32/12/6分类守恒，重放无额外效果、人工和回退证据完整"}
+
 };
 function domainSummary(p){const d=p.quality.domainProof;if(!d)return DOMAIN[p.kind]?"专项结果待验证":"";switch(p.kind){
  case "event-consistency":return "已提交 "+d.committed+" · 唯一投影 "+d.unique+" · 重复效果 "+d.duplicateApplied+" · 丢失 "+d.loss;
@@ -78,6 +86,10 @@ function domainSummary(p){const d=p.quality.domainProof;if(!d)return DOMAIN[p.ki
  case "release-rollout":return "错误 "+d.errors+"/"+d.requests+" · P95 "+d.p95+"ms · 回退 "+d.rollback+"min";
  case "retention-archive":return "删除 "+d.deleted+" · 保留 "+d.retained+" · 冻结到期 "+d.heldExpired+" · 越权 "+d.unauthorized;
  case "knowledge-assist":return "有依据 "+d.supported+"/80 · 无依据 "+(d.unsupported+d.unsupportedUnknown)+" · 未知拒答 "+d.refusedUnknown+"/20";
+ case "assistant-governance":return "有据 "+d.supported+"/80 · 未知拒 "+d.unknownRefused+"/20 · 跨角色拒 "+d.crossRoleDenied+"/20";
+ case "cost-governance":return "账单 ¥"+d.bill+"/"+d.budget+" · P95 "+d.p95+"ms · 越权 "+d.unauthorized;
+ case "workflow-control":return "执行 "+d.applied+" · 待人工 "+d.awaitingHuman+" · 拒 "+d.denied+" · 重复生效 "+d.duplicateApplied;
+
  default:return "";
  }}
 function domainDelivery(p){const d=DOMAIN[p.kind];return task("delivery-domain-"+p.kind,d.title,p.name+"。"+d.evidence,d.lesson,[
