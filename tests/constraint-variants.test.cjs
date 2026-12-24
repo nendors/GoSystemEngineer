@@ -48,3 +48,14 @@ for(const [id,expected] of Object.entries(semester2Part1)){
  for(const f of new Set(v.map(q=>q.family))){const a=c.exam.filter(q=>q.family===f);assert.equal(a.filter(q=>q.variantTier==="foundation").length,4);assert.equal(a.filter(q=>q.variantTier==="constraint").length,4)}
 }
 console.log("PASS: 14 pointer and struct families, 56 individually verified constraints");
+const semester2Part2={
+ recursion:[210,0,80,3840,14,4,9,-5,51,17,10,70,16,40,3,513,8,2047,544,13,508,-256,7136,59,54,199,287,4,2,200,200,7],
+ debug:[21/11,400/49,7.2,6,72,3,50,10,12,31,15,24,81,0,17,35,6,9,270,128,3200/35,178,5,1050]
+};
+for(const [id,expected] of Object.entries(semester2Part2)){
+ const c=C.courses.find(c=>c.id===id),v=c.exam.filter(q=>q.variantTier==="constraint");
+ assert.equal(v.length,expected.length);assert.equal(c.legacyExam.length,expected.length);
+ for(let i=0;i<v.length;i++){const q=v[i];assert.ok(Math.abs(q.correct-expected[i])<1e-9,q.id);assert.ok(q.tutor.steps.length>=3);assert.ok(E.questionById(c,q.supersedes));assert.ok(!c.exam.some(x=>x.id===q.supersedes))}
+ for(const f of new Set(v.map(q=>q.family))){const a=c.exam.filter(q=>q.family===f);assert.equal(a.filter(q=>q.variantTier==="foundation").length,4);assert.equal(a.filter(q=>q.variantTier==="constraint").length,4)}
+}
+console.log("PASS: recursion/debug 14 families, 56 independently verified constraints; semester 2 complete");
