@@ -17,7 +17,7 @@ assert.throws(()=>E.finish(s,C));
 assert.throws(()=>E.learn(s,C,C.courses[1].id));
 assert.throws(()=>E.advanceWeek(s,C,start));
 for(const [i,c] of C.courses.entries()){timeIf(s);restIf(s,10);E.learn(s,C,c.id);clear(s);assert.ok(s.courseStates[c.id].learned);
-assert.equal(doExam(s,c,true),90);assert.equal(doPractice(s,c,true),80);assert.equal(E.progress(s.courseStates[c.id],C.semester).total,86);assert.ok(E.progress(s.courseStates[c.id],C.semester).passed);if(i===0){const oldActions=s.actions;assert.ok(oldActions>0);const result=E.advanceWeek(s,C,start);assert.equal(result.closed,true);assert.equal(s.actions,0);assert.equal(s.weekHistory.length,1);assert.equal(s.weekHistory[0].unusedActions,oldActions);assert.throws(()=>E.act(s,C,"job"));assert.throws(()=>E.advanceWeek(s,C,start));assert.equal(E.restore(JSON.stringify(s),C,start).weekClosed,true);}E.advanceWeek(s,C,start+(i+1)*DAY);assert.equal(s.actions,6)}
+assert.equal(doExam(s,c,true),90);assert.equal(doPractice(s,c,true),80);assert.equal(E.progress(s.courseStates[c.id],C.semester).total,86);assert.ok(E.progress(s.courseStates[c.id],C.semester).passed);const oldActions=s.actions;if(i===0)assert.ok(oldActions>0);const result=E.advanceWeek(s,C,start);assert.equal(result.closed,true);assert.equal(s.actions,0);assert.equal(s.weekHistory.length,i+1);assert.equal(s.weekHistory.at(-1).unusedActions,oldActions);assert.throws(()=>E.act(s,C,"job"));assert.equal(E.restore(JSON.stringify(s),C,start).weekClosed,true);E.advanceWeek(s,C,start);assert.equal(s.actions,6)}
 assert.equal(s.calendar.week,C.weeks.length+1);assert.equal(s.finished,false);assert.throws(()=>E.advanceWeek(s,C,start+20*DAY),/尚未制作/);assert.throws(()=>E.finish(s,C));
 assert.deepEqual(E.restore(JSON.stringify(s),C),s);assert.equal(E.restore("nonsense",C),null);assert.equal(E.restore('{"version":999}',C),null);
 let a=E.create(C,"randomseed"),b=E.create(C,"randomseed");E.learn(a,C,"hardware");E.learn(b,C,"hardware");E.startExam(a,C,"hardware");E.startExam(b,C,"hardware");assert.deepEqual(a.active.orders,b.active.orders);
@@ -26,16 +26,18 @@ console.log("PASS: six implemented weeks, unsuccessful choices and feedback, dup
 
 // Calendar-only fixture: no claim that real weeks 7–26 contain courses.
 const complete={...C,weeks:[...C.weeks,...Array.from({length:26-C.weeks.length},(_,i)=>({week:i+C.weeks.length+1,required:[],title:"test fixture"}))]};
-assert.equal(E.timeStatus(s,complete,start+30*DAY).available,31-(C.weeks.length+1));
-for(let i=C.weeks.length+1;i<26;i++)E.advanceWeek(s,complete,start+30*DAY);
+assert.equal(E.timeStatus(s,complete,start+30*DAY).available,51);
+for(let i=C.weeks.length+1;i<26;i++){E.advanceWeek(s,complete,start+30*DAY);E.advanceWeek(s,complete,start+30*DAY)}
 assert.equal(s.calendar.week,26);assert.equal(E.timeStatus(s,complete,start).rollback,true);
 assert.ok(E.finish(s,complete,start).courses.every(c=>c.passed));assert.ok(s.finished);
 const legacy={...s,version:1};delete legacy.calendar;delete legacy.weekHistory;delete legacy.weekActionBudget;delete legacy.legacyResumed;delete legacy.knowledge;delete legacy.people;delete legacy.campusEvents;delete legacy.weekStartUsed;delete legacy.recoveryMode;delete legacy.weekClosed;delete legacy.lastActivity;delete legacy.eventTask;delete legacy.termReports;delete legacy.graduation;delete legacy.caseResults;delete legacy.termStrategies;delete legacy.economy;delete legacy.titles;
 const old=E.restore(legacy,C,start);assert.equal(old.version,3);assert.equal(old.calendar.week,1);assert.equal(old.finished,true);assert.deepEqual(old.courseStates,s.courseStates);assert.equal(old.cash,s.cash);assert.equal(legacy.version,1);
 E.resumeLegacy(old);assert.equal(old.finished,false);assert.ok(old.legacyCompleted);assert.ok(old.legacyResumed);assert.deepEqual(old.courseStates,s.courseStates);
-const Cal=require("../assets/calendar.js");const z=Cal.create(start-1);assert.equal(Cal.status(z,start-1).available,0);assert.equal(Cal.status(z,start).available,1);Cal.observe(z,start+5*DAY);assert.equal(Cal.status(z,start-1).available,6);assert.ok(Cal.status(z,start-1).rollback);assert.equal(Cal.status({...z,week:53,maxDay:z.startDay+52},start).year,2011);
+const Cal=require("../assets/calendar.js");const z=Cal.create(start-1);assert.equal(Cal.status(z,start-1).available,51);assert.equal(Cal.status(z,start).remaining,52);Cal.observe(z,start+5*DAY);assert.equal(Cal.status(z,start-1).available,51);assert.ok(Cal.status(z,start-1).rollback);
+z.week=52;assert.equal(Cal.status(z,start+5*DAY,true).available,0);assert.equal(Cal.status(z,start+5*DAY,true).remaining,0);assert.equal(Cal.status(z,start+10*DAY,true).available,52);Cal.observe(z,start+10*DAY,true);assert.equal(z.dayStartWeek,53);assert.equal(Cal.status(z,start+5*DAY,true).available,52);assert.equal(Cal.status(z,start+10*DAY,true).quotaRemaining,52);z.week=53;assert.equal(Cal.status(z,start).year,2011);
+const oldPace={week:40,startDay:z.startDay,maxDay:z.startDay+50};assert.ok(Cal.valid(oldPace));Cal.upgrade(oldPace,false);assert.equal(oldPace.week,40);assert.equal(oldPace.dayStartWeek,40);
 assert.equal(E.restore({...old,calendar:{...old.calendar,week:99}},C,start),null);
-console.log("PASS: UTC+8 midnight, offline backlog, rollback, week/term boundary, blocked unbuilt content, legacy migration and finish preservation.");
+console.log("PASS: UTC+8 midnight, daily 52-week cap, no offline quota banking, rollback, week/term boundary, blocked unbuilt content, legacy migration and finish preservation.");
 
 const extended={...C,courses:[...C.courses,{id:"new-course"}]};const migrated=E.restore(old,extended,start);assert.deepEqual(migrated.courseStates.hardware,old.courseStates.hardware);assert.equal(migrated.courseStates["new-course"].learned,false);assert.equal(old.courseStates["new-course"],undefined);
 

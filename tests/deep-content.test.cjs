@@ -154,7 +154,7 @@ for(const c of C.courses){
  const open=C.weeks.find(w=>w.required.includes(c.id)&&["full","theory","practice",undefined].includes(w.stage));
  for(let i=0;i<20;i++){
   const x=E.create(C,"sample-"+i+"-"+c.id,"抽题回归");
-  x.calendar.week=open.week;x.calendar.maxDay=x.calendar.startDay+open.week-1;E.startExam(x,C,c.id);
+  x.calendar.week=open.week;x.calendar.maxDay=x.calendar.startDay+Math.floor((open.week-1)/52);x.calendar.dayStartWeek=1+Math.floor((open.week-1)/52)*52;E.startExam(x,C,c.id);
   const qs=x.active.questionIds.map(id=>c.exam.find(q=>q.id===id));
   assert.equal(qs.length,c.examSize);assert.equal(new Set(qs.map(q=>q.topic)).size,c.topics.length);
   const families=qs.filter(q=>q.family).map(q=>q.family);assert.equal(new Set(families).size,families.length);

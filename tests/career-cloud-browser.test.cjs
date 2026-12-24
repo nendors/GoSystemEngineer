@@ -15,7 +15,7 @@ const assert=require("node:assert/strict"),{chromium}=require("playwright"),{pat
   });
   const p=await ctx.newPage(),errors=[];p.on("pageerror",e=>errors.push(e.message));await p.goto(pathToFileURL(path.resolve(__dirname,"../index.html")).href);
   if(initial){await p.evaluate(raw=>localStorage.setItem("gse-campus-v1",raw),JSON.stringify(initial));await p.reload()}
-  await p.locator("#cloudOpen").click();await p.locator("#cloudEmail").fill("test@example.invalid");await p.locator("#cloudPassword").fill("fake-password");await p.locator("#cloudLogin").click();await p.locator("#cloudManage").waitFor({state:"visible",timeout:5000});
+  await p.locator("#cloudOpen").click();await p.locator("#cloudEmailDetails").evaluate(e=>e.open=true);await p.locator("#cloudEmail").fill("test@example.invalid");await p.locator("#cloudPassword").fill("fake-password");await p.locator("#cloudLogin").click();await p.locator("#cloudManage").waitFor({state:"visible",timeout:5000});
   return {p,ctx,errors,state:()=>p.evaluate(()=>JSON.parse(localStorage.getItem("gse-campus-v1"))),click:(a,id)=>p.locator('button[data-action="career-'+a+'"]'+(id!==undefined?'[data-id="'+id+'"]':'')).click()}
  }
  const a=await device(g);await a.p.getByText("首次同步",{exact:false}).waitFor();await a.p.locator("#cloudUpload").click();await a.p.getByText("已保存本地进度到云端。",{exact:true}).waitFor();assert.equal(remote.revision,1);

@@ -4,7 +4,7 @@
 // This generates a fictional demonstration graduate from the actual engine.
 // It must never be presented as the player's campus achievement or sync to cloud.
 function create(C,E,Cal,K,now=Date.now()){
- const base=now-207*Cal.DAY,clock=w=>base+(w-1)*Cal.DAY,s=E.create(C,"fictional-career-demo","职业演示角色",base);
+ const base=now-3*Cal.DAY,clock=w=>base+Math.floor((w-1)/Cal.DAILY)*Cal.DAY,s=E.create(C,"fictional-career-demo","职业演示角色",base);
  const clear=()=>{if(s.event)E.chooseEvent(s,C,"skip")};
  function ready(){clear();while(s.actions<1||s.energy<15){E.act(s,C,s.actions<1?"remedial":"rest");clear()}}
  for(let w=1;w<=208;w++){const r=C.weeks.find(r=>r.week===w),stage=r.stage||"full";

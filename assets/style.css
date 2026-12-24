@@ -134,3 +134,7 @@ button, [role="button"], summary, a, label, input, select, textarea {
 @media(min-width:681px){.career-metrics{font-size:14px;gap:8px}.career-controls button{font-size:13px;min-height:38px}}
 .career-tech{display:flex;flex-wrap:wrap;gap:4px;font-size:11px;align-items:center;margin-top:6px}.career-tech span{padding:3px 6px;border:1px solid #496659;border-radius:5px;color:#dae9d4}
 .career-project{padding:8px;gap:4px}.career-project .career-metrics{margin:3px 0;gap:4px}.career-project .career-metrics>*{padding:4px 6px}.career-project .score{margin:3px 0}
+
+.feedback-countdown{height:4px;border-radius:3px;background:#426359;overflow:hidden;margin:4px 0}.feedback-countdown span{display:block;height:100%;background:var(--accent);transform-origin:left;animation:feedback-time var(--feedback-duration,3s) linear forwards}@keyframes feedback-time{from{transform:scaleX(1)}to{transform:scaleX(0)}}.weak-knowledge{border:2px solid #ad4d38}.weak-knowledge small{color:#8a3224}.weak-knowledge button{grid-column:1/-1;min-height:30px;padding:3px 8px}.knowledge-summary{margin:4px 0;font-size:12px}
+
+.cash-chart{width:100%;max-height:110px;color:var(--accent);background:var(--shade);border-radius:8px}.risk-warning{color:var(--error)!important}

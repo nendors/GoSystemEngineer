@@ -1,5 +1,5 @@
 const assert=require("node:assert/strict"),C=require("../assets/content"),E=require("../assets/engine"),Cal=require("../assets/calendar"),K=require("../assets/career");
-const start=Date.parse("2026-12-23T16:00:00Z"),clock=w=>start+(w-1)*Cal.DAY;
+const start=Date.parse("2026-12-23T16:00:00Z"),clock=w=>start+Math.floor((w-1)/Cal.DAILY)*Cal.DAY;
 let s=E.create(C,"career-real-graduate","毕业测试",start);
 function clear(){if(s.event)E.chooseEvent(s,C,"skip")}
 function ready(){clear();while(s.actions<1||s.energy<15){E.act(s,C,s.actions<1?"remedial":"rest");clear()}}
@@ -16,12 +16,12 @@ for(let w=1;w<=208;w++){
  E.advanceWeek(s,C,clock(w));if(w<208)E.advanceWeek(s,C,clock(w+1));
 }
 assert.equal(s.finished,true);assert.equal(s.graduation.year,2014);assert.equal(s.graduation.terms.length,8);
-const g=s.graduation,original=JSON.stringify(g),a=K.create(g,{now:clock(208),firstDay:s.calendar.startDay+208}),b=K.create(g,{now:clock(208),firstDay:s.calendar.startDay+208});
+const g=s.graduation,original=JSON.stringify(g),a=K.create(g,{now:clock(208),firstDay:s.calendar.startDay+4}),b=K.create(g,{now:clock(208),firstDay:s.calendar.startDay+4});
 assert.deepEqual(a,b);assert.equal(JSON.stringify(g),original);
 assert.equal(a.projects[0].architecture.deployment,"single");assert.equal(a.projects[0].architecture.nodes,1);assert.equal(a.projects[0].architecture.app,"monolith");assert.equal(a.projects[0].architecture.database,"relational");assert.equal(a.projects[0].year,2014);assert.equal(a.projects[0].life,104);assert.equal(a.projects[0].stage,"discovery");assert.equal(a.history.length,0);assert.equal(a.months.length,0);
 assert.equal(a.cash,K.COMPANY_TYPES.find(t=>t.id===a.company.id).cash+Math.min(5000,Math.max(0,Math.floor(g.cash)))-a.projects[0].startCost);
 for(const attr of K.attributes(a))assert.equal(attr.xp,g.attributes.find(x=>x.id===attr.id).xp,attr.name);
-assert.equal(K.time(a,clock(208)).currentUnlocked,false);assert.equal(K.observe(a,clock(209)).currentUnlocked,true);assert.equal(K.time(a,clock(208)).rollback,true);assert.equal(K.time(a,clock(208)).currentUnlocked,true);assert.equal(K.time(a,clock(220)).unlocked,12);
+assert.equal(K.time(a,clock(208)).currentUnlocked,false);assert.equal(K.observe(a,start+4*Cal.DAY).currentUnlocked,true);assert.equal(K.time(a,clock(208)).rollback,true);assert.equal(K.time(a,clock(208)).currentUnlocked,true);assert.equal(K.time(a,start+15*Cal.DAY).unlocked,5);
 assert.deepEqual(K.restore(JSON.stringify(a)),a);assert.equal(K.restore({...a,cash:-20}),null);assert.throws(()=>K.create({...g,terms:g.terms.slice(0,7)}));
 const variants=new Set(),first=new Set();for(let i=0;i<100;i++){const x=K.create(g,{now:clock(209),seed:"career-"+i});variants.add(x.company.id);first.add(x.projects[0].template);assert.ok(x.cash>0);assert.equal(x.projects[0].startedWeek,1);assert.equal(K.validate(x),true)}
 assert.equal(variants.size,3);assert.equal(first.size,3);
@@ -30,7 +30,7 @@ console.log("PASS: actual 208-week graduation, immutable evidence inheritance, 3
 // costs, all evidence gates, offers, role, month accounting and maturity.
 const seeds=["career-full-1","career-full-2","career-full-3","career-full-4","career-full-5","career-full-6"];
 const reports=[];
-const workDay=w=>clock(208+w);
+const workDay=w=>start+(3+K.monthAt(w))*Cal.DAY;
 function solve(x,now,{alternate=false,wrong=false}={}){
  const t=x.task;assert.ok(t&&t.steps.length===3);
  for(let i=0;i<3;i++){
@@ -48,7 +48,7 @@ function solve(x,now,{alternate=false,wrong=false}={}){
  assert.ok(x.weekly.completed);assert.equal(x.task,null);assert.throws(()=>K.startTask(x,"service",undefined,now));
 }
 for(const seed of seeds){
- let x=K.create(g,{now:workDay(1),firstDay:s.calendar.startDay+208,seed});
+ let x=K.create(g,{now:workDay(1),firstDay:s.calendar.startDay+4,seed});
  for(let w=1;w<=260;w++){
   const now=workDay(w);assert.equal(x.calendar.week,w);assert.equal(x.finished,false);assert.throws(()=>K.closeWeek(x,now));
   K.prepareWeek(x,now);let costs=x.projects.filter(p=>["discovery","design","delivery","acceptance"].includes(p.stage)).length;
@@ -63,7 +63,7 @@ for(const seed of seeds){
   if(w%9===0&&x.capacity>=3&&x.energy>=30){const primary=x.weekly.taskId;K.startOptional(x,now);solve(x,now,{alternate:false});assert.equal(x.weekly.taskId,primary);assert.ok(x.weekly.optional?.receipt.income>0);assert.throws(()=>K.startOptional(x,now))}
   K.closeWeek(x,now);assert.equal(x.weekClosed,true);assert.equal(x.history.length,w);assert.equal(x.history.at(-1).choices.length,3);assert.throws(()=>K.closeWeek(x,now));
   assert.ok(Number.isFinite(x.cash)&&x.cash>=0);assert.deepEqual(K.restore(JSON.stringify(x)),x);
-  if(w<260){assert.throws(()=>K.advanceWeek(x,now));K.advanceWeek(x,workDay(w+1));assert.equal(x.weekClosed,false)}
+  if(w<260){if(w===K.monthEnd(K.monthAt(w))){assert.equal(K.time(x,now).remaining,0);assert.throws(()=>K.advanceWeek(x,now))}K.advanceWeek(x,workDay(w+1));assert.equal(x.weekClosed,false)}
  }
  assert.equal(x.finished,true);assert.equal(x.months.length,60);assert.equal(x.yearReports.length,5);assert.ok(x.yearReports.every((y,i)=>y.year===2014+i&&y.tasks===52));const titles=K.titles(x);assert.ok(titles.list.find(t=>t.id==="five-year").unlocked);assert.ok(titles.list.find(t=>t.id==="first-contract").unlocked);assert.equal(K.equip(x,"five-year").equipped,"five-year");assert.throws(()=>K.equip(x,"fake-title"));assert.equal(x.history.length,260);assert.equal(new Set(x.history.map(h=>h.week)).size,260);
  assert.equal(x.projects[0].architecture.app,"monolith");assert.equal(x.projects[0].depositPaid+x.projects[0].finalPaid,x.projects[0].contract);
@@ -76,12 +76,14 @@ console.log("PASS: actual decision engine 260 weeks x 6 seeds, 60 monthly settle
 console.log(JSON.stringify(reports,null,2));
 
 // Hard acceptance and cash-short recovery have their own targeted checks.
-let blocked=K.create(g,{now:workDay(1),firstDay:s.calendar.startDay+208,seed:"hard-gate"});
+let blocked=K.create(g,{now:workDay(1),firstDay:s.calendar.startDay+4,seed:"hard-gate"});
 for(let w=1;w<=3;w++){const now=workDay(w);const pick=K.availableTasks(blocked,now)[0];K.startTask(blocked,pick.kind,pick.projectId,now);solve(blocked,now);K.closeWeek(blocked,now);K.advanceWeek(blocked,workDay(w+1))}
 const checkNow=workDay(4),p0=blocked.projects[0],before=blocked.cash;K.startTask(blocked,"project",p0.id,checkNow);
 for(let i=0;i<2;i++){const o=blocked.task.steps[i].options.find(o=>o.ok);K.answer(blocked,o.id,checkNow);K.next(blocked,checkNow)}
 p0.quality.correct=99;assert.equal(K.hardPass(p0),false);assert.equal(K.answer(blocked,"verify",checkNow).ok,false);assert.equal(K.next(blocked,checkNow).reroute,true);assert.equal(p0.stage,"delivery");assert.equal(p0.finalPaid,0);assert.ok(blocked.cash<before);assert.equal(blocked.weekly.completed,false);assert.throws(()=>K.closeWeek(blocked,checkNow));
 K.startTask(blocked,"project",p0.id,checkNow);solve(blocked,checkNow);K.closeWeek(blocked,checkNow);assert.equal(p0.stage,"acceptance");
-let broke=K.create(g,{now:workDay(1),firstDay:s.calendar.startDay+208,seed:"cash-recover"});broke.cash=0;
+let broke=K.create(g,{now:workDay(1),firstDay:s.calendar.startDay+4,seed:"cash-recover"});broke.cash=0;
 K.prepareWeek(broke,workDay(1));K.bridge(broke,workDay(1));assert.equal(broke.cash,4000);assert.equal(broke.company.loan,4000);assert.throws(()=>K.bridge(broke,workDay(1)));K.startTask(broke,"service",undefined,workDay(1));solve(broke,workDay(1));assert.ok(broke.cash>4000);assert.throws(()=>K.startTask(broke,"service",undefined,workDay(1)));
 console.log("PASS: independent hard gate rejects bad data and no tail payment, rework persists, limited cash bridge and single weekly payment.");
+
+const monthly=K.create(g,{now:workDay(1),firstDay:K.day(workDay(1))});assert.equal(K.time(monthly,workDay(1)).remaining,5);monthly.calendar.week=5;monthly.weekClosed=true;assert.equal(K.time(monthly,workDay(1)).available,0);K.observe(monthly,workDay(1)+Cal.DAY);assert.equal(K.time(monthly,workDay(1)).available,4);assert.equal(K.time(monthly,workDay(1)).unlocked,9);console.log("PASS: career first month five weeks, next calendar month four weeks; clock rollback and offline gap do not accumulate.");

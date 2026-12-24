@@ -4,7 +4,7 @@ let html=read("index.html");
 html=html.replace('开发版 0.2','职业前五年开发测试版 0.5-career').replace('原型阶段','测试版 · 不与正式存档互通');
 html=html.replace(/<button id="cloudOpen"[^>]*>[\s\S]*?<\/button>/,"").replace(/<dialog id="cloudDialog">[\s\S]*?<\/dialog>/,"");
 html=html.replace(/<link rel="stylesheet" href="assets\/style.css">/,"<style>"+read("assets/style.css")+"</style>");
-html=html.replace(/<script src="assets\/(?:cloud-config|cloud-save|cloud-ui)\.js"><\/script>/g,"");
+html=html.replace(/<script src="assets\/(?:cloud-config|cloud-save|pin-cloud-save|cloud-ui)\.js"><\/script>/g,"");
 html=html.replace(/<script src="assets\/([^"]+\.js)"><\/script>/g,(_,name)=>"<script>\n"+read("assets/"+name).replace(/<\/script/gi,"<\\/script")+"\n</script>");
 html=html.replace("<body>","<body><script>window.GSE_PREVIEW=true;</script>");
 const out=process.argv[2]||path.join(root,"build","index.html");fs.mkdirSync(path.dirname(out),{recursive:true});fs.writeFileSync(out,html);console.log("Built offline isolated preview:",out,Buffer.byteLength(html),"bytes");

@@ -1,6 +1,6 @@
 const assert=require("node:assert/strict"),E=require("../../assets/engine"),C=require("../../assets/content"),Cal=require("../../assets/calendar");
 function realGraduation(){
- const base=Date.now()-207*Cal.DAY,clock=w=>base+(w-1)*Cal.DAY,s=E.create(C,"career-browser-grad","职业浏览器",base);
+ const base=Date.now()-3*Cal.DAY,clock=w=>base+Math.floor((w-1)/Cal.DAILY)*Cal.DAY,s=E.create(C,"career-browser-grad","职业浏览器",base);
  const clear=()=>{if(s.event)E.chooseEvent(s,C,"skip")};
  function ready(){clear();while(s.actions<1||s.energy<15){E.act(s,C,s.actions<1?"remedial":"rest");clear()}}
  for(let w=1;w<=208;w++){

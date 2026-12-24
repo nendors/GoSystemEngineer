@@ -9,7 +9,7 @@ const graduate=realGraduation();
   const url=pathToFileURL(path.resolve(__dirname,"../build/index.html")).href;await p.goto(url);await p.evaluate(raw=>{localStorage.setItem("gse-campus-preview-v1",raw);localStorage.setItem("gse-campus-v1","stable-marker")},JSON.stringify(graduate));await p.reload();
   const button=(a,id)=>p.locator('button[data-action="career-'+a+'"]'+(id!==undefined?'[data-id="'+id+'"]':''));const click=(a,id)=>button(a,id).click(full?{force:true}:{}),st=()=>p.evaluate(()=>JSON.parse(localStorage.getItem("gse-campus-preview-v1"))),cs=async()=> (await st()).career;
   const fit=async label=>{if(full&&!/^(week |closed |projects|people|growth|ledger|week$|graduation)/.test(label))return;const d=await p.evaluate(()=>({w:innerWidth,h:innerHeight,dw:document.documentElement.scrollWidth,dh:document.documentElement.scrollHeight,ch:document.querySelector("#screen").clientHeight,sh:document.querySelector("#screen").scrollHeight}));assert.ok(d.dw<=d.w+1&&d.dh<=d.h+1,JSON.stringify({label,d}));if(d.sh>d.ch+2)scroll.push({label,px:d.sh-d.ch})};
-  await fit("graduation");await click("enter");assert.equal((await cs()).calendar.week,1);assert.equal((await cs()).projects[0].architecture.deployment,"single");await fit("career first locked");await p.locator("#testDay").click();
+  await fit("graduation");await click("enter");assert.equal((await cs()).calendar.week,1);assert.equal((await cs()).projects[0].architecture.deployment,"single");await fit("career first month");if(!(await cs()).calendar.dayMonthEnd)throw Error("missing monthly pace");
   let weeks=full||8;
   for(let w=1;w<=weeks;w++){
    await fit("week "+w);let x=await cs();assert.equal(x.calendar.week,w);assert.equal(x.weekClosed,false);
@@ -31,7 +31,7 @@ const graduate=realGraduation();
    assert.ok((await cs()).weekly.completed);await fit("receipt "+w);
    if(w===1&&!full&&size.width===390){const primary=(await cs()).weekly.taskId;await click("optional");await click("intro");for(let j=0;j<3;j++){const y=await cs(),o=y.task.steps[j].options.find(o=>o.ok&&o.cost<=y.cash);await click("answer",o.id);await click("next")}assert.equal((await cs()).weekly.taskId,primary);assert.ok((await cs()).weekly.optional.receipt.income>0);assert.equal(await button("optional").count(),0)}
    await click("advance");assert.ok((await cs()).weekClosed);await fit("closed "+w);
-   if(w<weeks){if(w%7===1)await p.locator("#testWeek").click();await click("advance")}
+   if(w<weeks){if(await button("advance").isDisabled())await p.locator("#testDay").click();await click("advance")}
    if(full&&w%52===0)console.log("PASS actual career browser year "+w/52);
   }
   const x=await cs();assert.equal(x.history.length,weeks);assert.ok(x.projects[0].acceptedWeek!==null);

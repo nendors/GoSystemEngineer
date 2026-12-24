@@ -24,7 +24,7 @@ const path=require("node:path");
    const p=await ctx.newPage();const errors=[];p.on("pageerror",e=>errors.push(e.message));
    await p.goto(pathToFileURL(path.resolve(__dirname,"../index.html")).href);
    await p.locator("#cloudOpen").click();
-   await p.locator("#cloudEmail").fill("test@example.invalid");await p.locator("#cloudPassword").fill("fake-password");await p.locator("#cloudLogin").click();
+   await p.locator("#cloudEmailDetails").evaluate(e=>e.open=true);await p.locator("#cloudEmail").fill("test@example.invalid");await p.locator("#cloudPassword").fill("fake-password");await p.locator("#cloudLogin").click();
    try{await p.locator("#cloudManage").waitFor({state:"visible",timeout:5000})}catch(e){console.log("status",await p.locator("#cloudStatus").innerText(),errors);throw e}
    return {p,ctx,errors,state:()=>p.evaluate(()=>JSON.parse(localStorage.getItem("gse-campus-v1")))};
   }

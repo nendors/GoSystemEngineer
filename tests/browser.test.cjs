@@ -30,10 +30,10 @@ const assert=require("node:assert/strict"),path=require("node:path"),{pathToFile
    if(w===1){await enough(14);await courseOpen("hardware");await click("extras-open","hardware");const x=Object.values(C.extraCases).find(q=>q.course==="hardware");await click("extra-case",x.id);await click("case-answer",x.correct);await click("case-next");await event();assert.ok((await state()).caseResults[x.id].passed);await enough(14);await courseOpen("hardware");await click("extras-open","hardware");await click("extra-practice","hardware");for(const st of C.courses[0].extraPractice.steps){await click("practice-answer",st.correct);await click("practice-next")}assert.equal((await state()).courseStates.hardware.extraPractical,100);await click("result-close");await event();}
    if(rule.caseId&&!(await state()).caseResults[rule.caseId]?.passed){await enough(6);await tab("week");await click("case-start");const q=C.cases[rule.caseId];await click("case-answer",q.correct);await click("case-next");await event();assert.ok((await state()).caseResults[rule.caseId].passed)}
    await tab("week");
-   if(w<208&&w%7===1)await p.locator("#testWeek").click();
+   
    await click("advance-week");s=await state();
-   if(w%26===0&&w<208){assert.equal(s.weekClosed,true);assert.equal(s.termReports.length,w/26);await click("term-report",w/26);await fit("term report "+w/26);await click("report-back");await click("advance-week");}
-   if(w<208){s=await state();assert.equal(s.calendar.week,w+1,"advancing "+w);if(w%26===0){console.log("PASS: browser term "+w/26+" completed")}}
+   if(w%26===0&&w<208){assert.equal(s.weekClosed,true);assert.equal(s.termReports.length,w/26);await click("term-report",w/26);await fit("term report "+w/26);await click("report-back");}
+   if(w<208){if(w%52===0){assert.ok(await action("advance-week").isDisabled());await p.locator("#testDay").click()}await click("advance-week");s=await state();assert.equal(s.calendar.week,w+1,"advancing "+w);if(w%26===0){console.log("PASS: browser term "+w/26+" completed")}}
    else assert.ok((await state()).finished);
  }
  if(limit===208){const s=await state();assert.equal(s.termReports.length,8);assert.equal(s.graduation.year,2014);assert.equal(Object.keys(s.caseResults).length,70);assert.match(await p.locator("#stageTitle").innerText(),/大学毕业/);const download=p.waitForEvent("download");await click("graduate-export");const d=await download;assert.match(d.suggestedFilename(),/毕业档案/);assert.ok(await p.evaluate(()=>JSON.parse(localStorage.getItem("gse-campus-preview-v1:graduates")).length===1));await p.screenshot({path:"/tmp/gse-graduation-browser.png"})}

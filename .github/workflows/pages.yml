@@ -30,6 +30,7 @@ jobs:
           node tests/cloud-save.test.cjs
           node tests/deep-content.test.cjs
           node tests/direct-exam.test.cjs
+          node tests/pin-cloud-save.test.cjs
       - name: Prepare static site
         run: |
           mkdir -p _site
