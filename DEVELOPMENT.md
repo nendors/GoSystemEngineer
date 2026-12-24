@@ -346,3 +346,5 @@ v0.2 以通过测试的 26 周时间/学期循环和前 6–8 个教学周的丰
 - 正式旧档迁移：0.4.3与0.5共享schema v3，不能只靠schema版本判断备份。新增独立内容修订标识0.5及原档保护；同schema升级也完整保留原始本地档，支持备份导出。核对线上0.4.3仓库根 index/app/engine/content/deep-content/cloud-ui/PIN 文件对象SHA均与测试旧源一致。真实浏览器同源迁移旧hardware.execution-cpu-7数值错题，旧解析/实际答案/错题队列/90分历史/资源持久化，正确复习不改成绩，新编号无虚假掌握且不在新抽题中选旧ID，本地备份下载和隔离云修订递增PASS。生产公开PIN只读无效token查询HTTP200 denied（没有访问或修改实际用户档案）。最终冻结大学/职业回归继续。新加 scripts/test-release.cjs（明确22项Node门槛）与 scripts/release-manifest.cjs（实际公开文件SHA和提交ID清单）。
 
 - 最终待验收根制品将界面标为正式0.5（开发分支，未上线），静态资源加入 ?v=0.5，防止旧CDN资源与新页面混合；离线预览构建正确移除云端入口/网络依赖并仍标独立测试版。0.4.3→0.5实际同源浏览器完整迁移试验在该待发布根页（SHA256 a82ebfda6df113347b4a270405ec20b707338d8db94018c2c6a760243bf7d181）再次PASS，60s讲解、历史成绩/旧题、备份、云修订17；新ID不冒充旧证据。22项本地Node测试网格全部通过。开发分支尚需最终全程和线上发布验证，main仍是0.4.3。
+
+- 发布整合准备：对共同祖先 f1c2059... 的 main-only 四个设定提交逐文档三方核验（AGENTS、ATTRIBUTE、CAREER、DEVELOPMENT、EVENT、README、RELEASE、ROADMAP、UNIVERSITY）。main新增/更正规则已包含在develop当前文件，旧README状态被更精确的新旧版分列说明取代，并保留0.4.3正式历史计数。使用两父合并提交将main设定历史整合到develop，未动main；正式发布仍须最终验证与非强制快进。
