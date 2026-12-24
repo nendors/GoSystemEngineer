@@ -85,8 +85,11 @@
 @media(max-width:680px){#mobileHud{grid-template-columns:1.13fr 1fr .68fr .68fr .68fr .8fr;gap:3px;padding-left:6px;padding-right:6px}#mobileHud b{font-size:12px}#mobileHud small,#mobileHud span{font-size:9px}.offer small{font-size:10px;line-height:1.1}.mobile-action-grid .offer{min-height:46px;padding:6px 4px;gap:3px}.activity-receipt{font-size:10px!important;line-height:1.3!important;margin:4px 0!important;padding:5px 7px}.ability-panel{padding:7px;font-size:13px}.ability-panel small,.ability-panel span{font-size:11px}}
 .attribute-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:6px 0}.attribute,.title-card,.title-current{background:#253f36;border:1px solid #496659;border-radius:9px;padding:9px;min-width:0}.attribute header{display:flex;align-items:center;justify-content:space-between;gap:5px}.attribute header strong{color:var(--gold);white-space:nowrap}.attribute .meter{margin:6px 0 3px}.attribute small,.title-card small,.title-current small{display:block;color:var(--muted);font-size:.75rem;line-height:1.25;margin-top:4px}.title-current strong{color:var(--gold)}.title-grid{display:grid;gap:7px;margin:8px 0}.title-card{display:flex;align-items:center;justify-content:space-between;gap:8px}.title-card button{white-space:nowrap}
 @media(max-width:680px){.attribute-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.attribute{padding:8px}.attribute header b,.attribute header strong{font-size:12px}.attribute small{font-size:10px}.attribute .meter{height:6px;margin:4px 0 2px}.title-current,.title-card{font-size:13px;padding:8px}.title-current small,.title-card small{font-size:11px}.title-card button{font-size:12px;padding:7px 9px}}
+
+.event-abort{margin-top:10px}.event-abort button{font-size:.8rem}
+@media(max-width:680px){.event-abort{margin-top:7px}.event-abort button{font-size:11px;min-height:32px;padding:6px 8px}}
 </style></head>
-<body><script>window.GSE_PREVIEW=true;</script><header class="hero"><div class="brand"><small>GO SYSTEM ENGINEER / CAMPUS</small><h1>架构师之路<span> · 2010</span></h1></div><div class="hero-right"><span class="pill">测试版 0.2-preview.3</span><button id="new" class="subtle">新的一局</button></div></header>
+<body><script>window.GSE_PREVIEW=true;</script><header class="hero"><div class="brand"><small>GO SYSTEM ENGINEER / CAMPUS</small><h1>架构师之路<span> · 2010</span></h1></div><div class="hero-right"><span class="pill">测试版 0.2-preview.4</span><button id="new" class="subtle">新的一局</button></div></header>
 <div id="mobileHud" aria-label="游戏状态"></div><div class="layout"><aside class="sidebar"><article class="panel campus"><div class="campus-illustration" aria-hidden="true"><svg viewBox="0 0 340 195" xmlns="http://www.w3.org/2000/svg">
 <defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#f9ce91"/><stop offset="1" stop-color="#d4e5bc"/></linearGradient><linearGradient id="wall" x2="0" y2="1"><stop stop-color="#805c43"/><stop offset="1" stop-color="#4a342c"/></linearGradient></defs><rect width="340" height="195" fill="url(#wall)"/>
 <rect x="16" y="13" width="151" height="119" rx="2" fill="#4c392c"/><rect x="23" y="20" width="137" height="105" fill="url(#sky)"/><circle cx="136" cy="39" r="15" fill="#fff2c4"/><path d="M24 110L65 73 100 105 127 74 160 97V125H24z" fill="#73917c"/><rect x="67" y="63" width="22" height="62" fill="#bd8261"/><path d="M64 64l14-14 14 14z" fill="#6e6658"/><rect x="76" y="77" width="6" height="12" fill="#e7c68b"/><path d="M91 21v105M23 70h137" stroke="#554333" stroke-width="5"/>
@@ -100,8 +103,63 @@
 <dialog id="newDialog"><form id="newForm"><h2>开始新的一局</h2><p>输入同一个种子可复现课程选项顺序和校园事件。</p><label>姓名<input id="nameInput" type="text" maxlength="24" placeholder="新同学"></label><label>随机种子<input id="seedInput" type="text" maxlength="32" placeholder="自定义或自动生成"></label><p class="muted">开始新局会覆盖当前本地存档。</p><div class="row"><button type="button" id="cancelNew" class="subtle">取消</button><button type="submit" class="primary">确认开始</button></div></form></dialog>
 
 <script>
+(function(root,factory){const v=factory();if(typeof module==="object"&&module.exports)module.exports=v;else root.GSEEventContent=v})(globalThis,function(){
+"use strict";
+// Each event is a fictional 2010 campus problem with evidence, choices, consequences and acceptance.
+const st=(id,title,evidence,options,correct,feedback)=>({id,title,evidence,options:options.map(([id,text])=>({id,text})),correct,feedback});
+return {
+ books:{reward:"borrow",analysis:false,objective:"预算有限，找到能覆盖本周教学内容的教材，并确认可以借阅。",steps:[
+ st("book-evidence","确认需求","老师要求教材包含内存与存储、部件分工两章。旧教材版本不同，摊主只说书名相同。",[["a","先核对课程大纲与目录"],["b","只比较封面"],["c","直接买最厚的书"]],"a",{"a":"目录显示室友手上的版本包含两章。","b":"封面不能证明章节覆盖。","c":"厚度与课程覆盖无必然关系。"}),
+ st("book-choice","选择资源","室友愿意借你符合要求的教材一周，摊主报价80元。你本周只需要这两章。",[["a","未经同意拿走室友的书"],["b","与室友约定借还时间，先借阅"],["c","买两本相同的教材"]],"b",{"a":"不能未经同意使用别人物品。","b":"双方确认借阅，节省本周资金。","c":"重复购买不符合预算目标。"}),
+ st("book-check","确认可用","已借到教材，目录和课程大纲一致。",[["a","直接假设书页完整"],["b","把教材长期占为己有"],["c","检查所需两章完整并记录归还时间"]],"c",{"a":"应检查关键内容是否缺页。","b":"违反借阅约定。","c":"覆盖、完整性与归还均确认，完成。"})
+ ]},
+ club:{reward:"join",analysis:false,objective:"报名参加社团项目，但不侵占必修课程时间。",steps:[
+ st("club-info","明确约束","社团活动周三晚与周末各一次；你的周三晚已有实验预约。",[["a","同时承诺两边出席"],["b","先核对课程与活动安排"],["c","直接逃掉实验"]],"b",{"a":"同一时间无法同时参加。","b":"确定冲突在周三，周末可安排。","c":"损害必修任务。"}),
+ st("club-plan","协商方案","社团允许周末成员整理代码和说明文档，无须周三到场。",[["a","报名周末小组并明确可用时间"],["b","继续承诺周三到场"],["c","让他人代签"]],"a",{"a":"任务和时间兼容。","b":"没有解除时间冲突。","c":"不应伪造出席记录。"}),
+ st("club-accept","确认承诺","负责人同意周末参与，需确认任务交付方式。",[["a","只口头说以后再议"],["b","确认时间、负责人和交付任务"],["c","接下所有组的任务"]],"b",{"a":"交付约定不明确。","b":"明确的协作计划可以执行。","c":"超出可用时间，增加失约风险。"})
+ ]},
+ canteen:{reward:"job",analysis:true,objective:"帮食堂核对虚构库存清点表，查明一条数量差异，保留真实记录。",steps:[
+ st("stock-evidence","发现差异","清单记录餐具12箱，现场数到11箱；另有一张未登记的领用单，数量1箱。",[["a","先核对领用单的时间、编号和数量"],["b","直接新增一箱虚构库存"],["c","删除原清单"]],"a",{"a":"领用单与缺少的一箱吻合，形成初步证据。","b":"人为造数不能解释差异。","c":"破坏原始记录。"}),
+ st("stock-fix","核对并更正","负责人确认该1箱已领出，但库存表漏记。",[["a","把11改回12，忽略领用"],["b","按确认后的领用单登记出库1箱"],["c","修改领用单数量"]],"b",{"a":"现场数量与登记不一致。","b":"12−1=11，按原始凭证更正。","c":"未经确认更改凭证。"}),
+ st("stock-verify","复核数量","更新后账面库存11箱，现场仍为11箱。",[["a","仅保存新数字"],["b","重复登记一次出库"],["c","记录领用单号、账面11与实点11"]],"c",{"a":"缺少更正依据。","b":"会错误减为10箱。","c":"账实一致并留有凭证，验收通过。"})
+ ]},
+ "lab-check":{reward:"inspect",analysis:true,objective:"虚构实验室教学机目标4 GiB，BIOS只识别2 GiB；必须安全排查并复测。",steps:[
+ st("mem-symptom","收集证据","手册要求两条2 GiB兼容内存，BIOS显示2048 MiB；系统尚未启动。",[["a","先检查BIOS读数、手册和已装规格"],["b","直接重装系统"],["c","立即宣布CPU故障"]],"a",{"a":"规格正确但容量不完整，先检查识别和安装。","b":"BIOS阶段已经异常，重装系统不能解决识别。","c":"没有CPU故障证据。"}),
+ st("mem-diagnose","判断原因","模拟记录显示第一槽已识别，第二槽未识别；内存规格符合手册。",[["a","购买随机规格的第三条"],["b","先按安全流程关机断电，请指导老师检查第二条是否就位"],["c","忽略第二槽"]],"b",{"a":"没有第三槽且未定位原因。","b":"检查后发现第二条未正确就位。","c":"目标容量仍未达成。"}),
+ st("mem-fix","处理问题","指导老师在断电条件下按手册修正安装。下一步？",[["a","跳过自检，直接填4 GiB"],["b","重新启动，记录BIOS及系统容量"],["c","先修改报修记录为成功"]],"b",{"a":"不能用目标值代替测量。","b":"模拟复测：BIOS4096 MiB，系统识别4 GiB。","c":"先有测试再结论。"}),
+ st("mem-verify","验收","模拟复测确认为4 GiB，无自检错误。",[["a","记录原始症状、安装原因、处置和复测结果"],["b","宣称所有程序速度一定翻倍"],["c","只记录更换价格"]],"a",{"a":"证据与目标一致，留下完整维修记录。","b":"容量不等于所有负载的速度。","c":"无法支持技术验收。"})
+ ]},
+ "shared-notes":{reward:"share",analysis:true,objective:"室友的笔记把网速单位和存储单位混淆，核对计算并整理成可复用说明。",steps:[
+ st("notes-evidence","定位误解","笔记写着：16 Mb/s 等于16 MB/s（十进制，不计开销）。",[["a","两个单位相同，直接保留"],["b","检查 bit 与 byte 的换算"],["c","删除整页笔记"]],"b",{"a":"小写b和大写B表示不同单位。","b":"1 byte=8 bit，需要除以8。","c":"不应丢弃有价值内容。"}),
+ st("notes-fix","更正计算","理想传输速率16 Mb/s。",[["a","2 MB/s"],["b","128 MB/s"],["c","16 MB/s"]],"a",{"a":"16÷8=2 MB/s。","b":"方向错误，bit转byte应该除以8。","c":"未完成单位换算。"}),
+ st("notes-verify","验证新笔记","要估算4 MB数据理想传输时间。",[["a","0.5 s"],["b","8 s"],["c","2 s，并注明忽略协议开销"]],"c",{"a":"4÷2不等于0.5。","b":"混淆速率单位。","c":"4 MB÷2 MB/s=2 s，假设清晰。"})
+ ]},
+ "club-project":{reward:"test",analysis:true,objective:"协会统计工具少算及格成员，修复边界并验证。",steps:[
+ st("score-repro","复现","输入59、60、61，期望2，实际1。",[["a","固定输出2"],["b","先查看60分的判定与预期"],["c","把60改成61"]],"b",{"a":"硬编码无法推广。","b":"跟踪发现60分被排除。","c":"破坏输入数据。"}),
+ st("score-diagnose","定位条件","旧代码 if(score>60) passed++; 需求为60及以上。",[["a","条件应改为 score>=60"],["b","条件应改为 score==60"],["c","条件应改为 score<60"]],"a",{"a":"包括边界60及以上。","b":"会排除61等有效情况。","c":"统计了不及格者。"}),
+ st("score-verify","回归验证","修复后需验收。",[["a","只测试80"],["b","测试59、60、61及全及格/全不及格"],["c","只检查编译"]],"b",{"a":"不能验证边界。","b":"边界和集合极值均符合预期。","c":"编译成功不代表业务正确。"})
+ ]},
+ "lab-rule":{reward:"table",analysis:true,objective:"实验预约工具在实验室关闭时仍放行，定位规则并完整验证。",steps:[
+ st("rule-repro","记录异常","预约有效V=1，开放O=0；系统输出允许进入。",[["a","确认需求是两个条件必须同时成立"],["b","删除预约数据"],["c","先改显示文案"]],"a",{"a":"期望拒绝，错误可复现。","b":"没有定位判定逻辑。","c":"显示文案无法修复规则。"}),
+ st("rule-fix","修复条件","原条件 V||O，正确应为？",[["a","V||!O"],["b","V&&O"],["c","!V&&O"]],"b",{"a":"未开放时仍可能通过。","b":"只在两条件都真时放行。","c":"未预约可能被放行。"}),
+ st("rule-verify","真值表复测","新实现结果00→0、01→0、10→0、11→1。",[["a","只留11测试"],["b","删掉三种拒绝情况"],["c","全部4种符合需求，记录通过"]],"c",{"a":"只验证成功不够。","b":"拒绝路径必须验证。","c":"完整覆盖两布尔变量所有组合。"})
+ ]},
+ inventory:{reward:"verify",analysis:true,objective:"机房设备录入工具出现越界风险，核对容量和测试。",steps:[
+ st("inv-repro","核对约束","数组可容纳4条，已输入4条，日志显示第5条尝试写入 a[4]。",[["a","读 a[4] 检查值"],["b","索引0到3合法，第5条会越界"],["c","容量4允许索引4"]],"b",{"a":"a[4]自身就是越界访问。","b":"确认实际容量与索引范围。","c":"C数组从0开始。"}),
+ st("inv-fix","修复处理","录入前实际数量n=4，新的编号准备写入。",[["a","先检查 n<4，不满足则拒绝并保留已有记录"],["b","覆盖第一条"],["c","先写入再检查"]],"a",{"a":"边界检查必须在写入之前。","b":"未经授权覆盖数据。","c":"检查太晚，越界已经发生。"}),
+ st("inv-verify","验证数据完整","0条、1条、4条通过；第5条被拒绝。",[["a","只检查提示文字"],["b","同时核对原4条编号未被改动"],["c","删除被拒绝样例"]],"b",{"a":"提示正确不证明原数据未损坏。","b":"拒绝与数据完整性同时验收。","c":"这是关键边界样例。"})
+ ]},
+ regression:{reward:"review",analysis:true,objective:"协会修改了成绩工具，旧的异常输入测试开始失败，需要回归检查。",steps:[
+ st("reg-repro","复现回归","旧版本拒绝101，改版后接受101并输出及格；需求仅接受0–100。",[["a","把需求改成不限范围"],["b","记录旧/新结果、实际输入和期望"],["c","删掉101测试"]],"b",{"a":"用户未要求改变输入约束。","b":"明确这是改版引入的回归。","c":"隐藏问题。"}),
+ st("reg-diagnose","定位职责","新代码直接调用 pass(score)，绕过原来的 validate(score)。",[["a","恢复输入校验，再调用计算函数"],["b","输出时把101静默改成100"],["c","删除计算函数"]],"a",{"a":"重新确保调用前遵守输入契约。","b":"静默篡改数据。","c":"缺少必要业务判断。"}),
+ st("reg-verify","完整回归","修改后应验证新旧路径。",[["a","只测90"],["b","只测101"],["c","测试−1、0、59、60、61、100、101并记录结果"]],"c",{"a":"正常输入不够。","b":"不能验证原功能。","c":"非法边界与正常功能均验证通过。"})
+ ]}
+};
+});
+
+</script><script>
 /* Original educational scenarios. Options use stable IDs so permutations never change correctness. */
-(function(root,factory){const v=factory();if(typeof module==="object"&&module.exports)module.exports=v;else root.GSEContent=v})(globalThis,function(){
+(function(root,factory){const v=factory(typeof module==="object"&&module.exports?require("./event-content.js"):root.GSEEventContent);if(typeof module==="object"&&module.exports)module.exports=v;else root.GSEContent=v})(globalThis,function(EventContent){
 "use strict";
 const q=(id,prompt,options,correct,explanation)=>({id,prompt,options:options.map(([id,text])=>({id,text})),correct,explanation});
 const step=(id,title,evidence,options,correct,feedback)=>({id,title,evidence,options:options.map(([id,text])=>({id,text})),correct,feedback});
@@ -296,6 +354,7 @@ const events=[
  {id:"review",text:"拆分计算逻辑、提交边界和回归用例",person:"senior",trust:5,energy:-9,relationship:3,log:"学长记录了你的工程实践，后续更愿意邀请你合作。"},
  {id:"skip",text:"先专注自己的课程",energy:5,log:"将机会留给其他同学。"}]}
 ];
+for(const e of events)if(EventContent[e.id])e.challenge=EventContent[e.id];
 const eras=[{year:2010,title:"2010 · 校园机房",description:"以当时常见的台式机、磁盘、内存和本地 C 编译实验为背景。先理解单机原理，不提前使用未来的云原生或生成式 AI。"}];
 // Explicit coverage: absence means unfinished content, not a free week.
 const weeks=[
@@ -349,10 +408,10 @@ const roles=[
  {id:"mentor",role:"实验指导老师",names:["何老师","吴老师","郑老师"],interest:"工程实践与验证"}
 ];
 function hash(str){let h=2166136261;for(const c of String(str)){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0}
-function init(s){if(!s.people)s.people={};for(const r of roles){if(!s.people[r.id])s.people[r.id]={id:r.id,name:r.names[hash(s.seed+":"+r.id)%r.names.length],role:r.role,interest:r.interest,trust:0,interactions:0}}if(!s.campusEvents)s.campusEvents=[];if(!Number.isInteger(s.weekStartUsed))s.weekStartUsed=s.used;if(typeof s.recoveryMode!=="boolean")s.recoveryMode=false;if(typeof s.weekClosed!=="boolean")s.weekClosed=false;if(typeof s.lastActivity!=="string")s.lastActivity="";return s}
+function init(s){if(!s.people)s.people={};for(const r of roles){if(!s.people[r.id])s.people[r.id]={id:r.id,name:r.names[hash(s.seed+":"+r.id)%r.names.length],role:r.role,interest:r.interest,trust:0,interactions:0}}if(!s.campusEvents)s.campusEvents=[];if(s.eventTask===undefined)s.eventTask=null;if(!Number.isInteger(s.weekStartUsed))s.weekStartUsed=s.used;if(typeof s.recoveryMode!=="boolean")s.recoveryMode=false;if(typeof s.weekClosed!=="boolean")s.weekClosed=false;if(typeof s.lastActivity!=="string")s.lastActivity="";return s}
 function bond(s,id,delta){const p=s.people[id];if(!p)return;p.trust=Math.max(-10,Math.min(30,p.trust+delta));p.interactions++}
 function eligible(s,e){return (!e.minWeek||s.calendar.week>=e.minWeek)&&(!e.maxWeek||s.calendar.week<=e.maxWeek)&&(!e.learned||s.courseStates[e.learned]?.learned)&&(!e.trust||s.people[e.trust.id]?.trust>=e.trust.min)}
-function mark(s,e,c){if(c.person)bond(s,c.person,c.trust||0);s.campusEvents.push({week:s.calendar.week,event:e.id,choice:c.id,person:c.person||null,result:c.log})}
+function mark(s,e,c,evidence={}){if(c.person)bond(s,c.person,c.trust||0);s.campusEvents.push({week:s.calendar.week,event:e.id,choice:c.id,person:c.person||null,result:c.log,...evidence})}
 // Weekly opportunities are derived from seed+week, not from rendering or refreshing.
 const pools={
  rest:[{title:"宿舍午睡",energyGain:[25,38]},{title:"校园散步",energyGain:[22,35]},{title:"图书馆小憩",energyGain:[24,36]}],
@@ -382,7 +441,8 @@ const titles=[
  {id:"friendly",name:"校园热心人",desc:"人际达到10",test:s=>s.relationship>=10},
  {id:"trusted",name:"可靠的伙伴",desc:"任一人物信任达到8",test:s=>Object.values(s.people).some(p=>p.trust>=8)},
  {id:"cash1500",name:"生活理财家",desc:"资金达到1500元",test:s=>s.cash>=1500},
- {id:"threeweeks",name:"有始有终",desc:"完成至少3周的结算",test:s=>s.weekHistory.length>=3}
+ {id:"threeweeks",name:"有始有终",desc:"完成至少3周的结算",test:s=>s.weekHistory.length>=3},
+ {id:"event-solver",name:"校园排障员",desc:"验收解决3个独立真实问题事件",test:s=>new Set(s.campusEvents.filter(e=>e.solved&&e.analysis).map(e=>e.event)).size>=3}
 ];
 function titleState(s,level){
  if(!s.titles||!Array.isArray(s.titles.unlocked))s.titles={unlocked:["freshman"],equipped:"freshman"};
@@ -406,6 +466,7 @@ function derive(s,content,Knowledge){
  const k=Knowledge.ability(s,content);let practical=0,analysis=0;
  for(const c of content.courses){const score=s.courseStates[c.id]?.practical??0;if(score>=content.semester.practicalPass)practical+=Math.floor(score/10)*5}
  for(const e of Object.values(s.knowledge||{})){for(const [qid,p] of Object.entries(e.questions||{}))if(analysisQuestions.has(qid)&&p.correctWeeks?.length)analysis+=4;for(const st of new Set(e.practices||[]))if(analysisSteps.has(st))analysis+=8}
+ analysis+=8*new Set((s.campusEvents||[]).filter(e=>e.solved&&e.analysis).map(e=>e.event)).size;
  const history=new Map(s.weekHistory.map(w=>[w.week,w]));let management=0;for(const w of history.values())management+=10+(w.unusedActions>0?5:0);
  const commerce=Object.values(s.economy?.earnedByWeek||{}).reduce((sum,v)=>sum+(Number.isFinite(v)?Math.min(20,Math.floor(Math.max(0,v)/25)*2):0),0);
  return [
@@ -471,7 +532,34 @@ if(o.person)Campus.bond(s,o.person,trust);
 const effect=[earned?"收入 ¥"+earned:"",rel?"人际 +"+rel:"",eg?"精力 +"+(s.energy-oldEnergy):"",o.cash?"花费 ¥"+o.cash:"",o.energy?"精力 −"+o.energy:"",o.person&&trust?s.people[o.person].name+" 信任 +"+trust:""].filter(Boolean).join("，");
 s.lastActivity=o.title+"："+effect;log(s,s.lastActivity+"。");titles(s,content);maybeEvent(s,content);return {earned,rel,energy:s.energy-oldEnergy,trust};
 }
-function chooseEvent(s,content,id){if(!s.event)throw Error("目前没有事件。");const ev=content.events.find(e=>e.id===s.event),choice=ev.choices.find(c=>c.id===id);if(!choice)throw Error("无效事件选项。");if(s.cash+(choice.cash||0)<0)throw Error("资金不足，请选择其他选项。");if(s.energy+(choice.energy||0)<0)throw Error("精力不足，请选择其他选项。");s.cash+=choice.cash||0;s.energy=clamp(s.energy+(choice.energy||0),0,100);s.relationship+=choice.relationship||0;Campus.mark(s,ev,choice);titles(s,content);log(s,choice.log);s.event=null}
+function eventDef(s,content){if(!s.event)throw Error("目前没有事件。");const ev=content.events.find(e=>e.id===s.event);if(!ev)throw Error("事件内容不存在。");return ev}
+function chooseEvent(s,content,id){const ev=eventDef(s,content);
+ if(ev.challenge){
+   if(id==="skip"){const started=!!s.eventTask;Campus.mark(s,ev,{id:started?"abort":"skip",log:started?"中止问题处理，已投入资源不退回。":"暂不参与，保留本周资源。"},{solved:false,wrong:s.eventTask?.wrong||0,steps:s.eventTask?.verified||[]});log(s,started?"中止："+ev.title+"；已投入资源不退回。":"暂不参与："+ev.title+"。");s.event=null;s.eventTask=null;return}
+   if(s.eventTask)throw Error("事件正在处理中。");
+   if(id!==ev.challenge.reward)throw Error("请选择开始处理或暂不参与。");
+   const c=ev.choices.find(x=>x.id===id),cashCost=Math.max(0,-(c.cash||0)),energyCost=Math.max(0,-(c.energy||0));
+   if(s.cash<cashCost||s.energy<energyCost)throw Error("资源不足，可暂不参与。");
+   s.cash-=cashCost;s.energy-=energyCost;
+   s.eventTask={id:ev.id,choice:id,index:0,wrong:0,feedback:null,verified:[],orders:ev.challenge.steps.map(st=>shuffle(s,st.options.map(o=>o.id)))};
+   log(s,"开始解决："+ev.title+"。");return;
+ }
+ // Retain compatibility for non-challenge events added in future.
+ const choice=ev.choices.find(c=>c.id===id);if(!choice)throw Error("无效事件选项。");if(s.cash+(choice.cash||0)<0)throw Error("资金不足。");if(s.energy+(choice.energy||0)<0)throw Error("精力不足。");s.cash+=choice.cash||0;s.energy=clamp(s.energy+(choice.energy||0),0,100);s.relationship+=choice.relationship||0;Campus.mark(s,ev,choice);titles(s,content);log(s,choice.log);s.event=null;
+}
+function eventAnswer(s,content,id){const e=eventDef(s,content),t=s.eventTask;if(!t||t.feedback)throw Error("当前不能选择操作。");const st=e.challenge.steps[t.index];if(!st.options.some(o=>o.id===id))throw Error("无效选项。");const ok=id===st.correct;if(!ok)t.wrong++;t.feedback={option:id,correct:ok,text:st.feedback[id]};return t.feedback}
+function eventNext(s,content){const e=eventDef(s,content),t=s.eventTask;if(!t?.feedback)throw Error("请先选择操作。");
+ if(!t.feedback.correct){t.feedback=null;return}
+ const st=e.challenge.steps[t.index];if(!t.verified.includes(st.id))t.verified.push(st.id);
+ if(t.index+1<e.challenge.steps.length){t.index++;t.feedback=null;return}
+ const c=e.choices.find(x=>x.id===t.choice);const reward={...c,cash:Math.max(0,c.cash||0),energy:Math.max(0,c.energy||0),relationship:Math.max(0,(c.relationship||0)-t.wrong),trust:Math.max(0,(c.trust||0)-t.wrong)};
+ const oldEnergy=s.energy;s.cash+=reward.cash;s.energy=clamp(s.energy+reward.energy,0,100);s.relationship+=reward.relationship;
+ const actual=[reward.cash?"收入 ¥"+reward.cash:"",reward.energy?"精力 +"+(s.energy-oldEnergy):"",reward.relationship?"人际 +"+reward.relationship:"",reward.person&&reward.trust?s.people[reward.person].name+" 信任 +"+reward.trust:""].filter(Boolean).join("，");
+ reward.log="验收通过："+e.title+"；"+(actual||"没有额外数值回报")+"。错误操作 "+t.wrong+" 次。";
+ Campus.mark(s,e,reward,{solved:true,analysis:!!e.challenge.analysis,wrong:t.wrong,steps:t.verified.slice()});
+ s.lastActivity=reward.log;log(s,reward.log);s.event=null;s.eventTask=null;titles(s,content);
+ return {solved:true,reward,wrong:t.wrong};
+}
 function report(s,content){return{courses:content.courses.map(c=>({id:c.id,name:c.name,...s.courseStates[c.id],...progress(s.courseStates[c.id],content.semester)})),cash:s.cash,energy:s.energy,relationship:s.relationship,used:s.used,remedial:s.remedial,seed:s.seed,people:s.people,knowledge:s.knowledge}}
 function advanceWeek(s,content,now){free(s,true);observe(s,now);const t=timeStatus(s,content,now);
 if(!t.rule)throw Error("本周内容尚未制作完成，不能跳过。");
@@ -496,11 +584,12 @@ if(!Calendar.valid(v.calendar)||!Array.isArray(v.weekHistory)||!Number.isInteger
 if(v.version!==VERSION)v.version=VERSION;
 Knowledge.init(v);Campus.init(v);Attributes.init(v);for(const c of content.courses)if(v.courseStates[c.id].learned)Knowledge.read(v,c);
 // Older scores alone do not prove mastery of each individual question.
+if(v.eventTask){const e=content.events.find(x=>x.id===v.event),t=v.eventTask;if(!e?.challenge||t.id!==e.id||t.choice!==e.challenge.reward||!Number.isInteger(t.index)||t.index<0||t.index>=e.challenge.steps.length||!Array.isArray(t.verified)||!Array.isArray(t.orders))return null}
 Campus.titleState(v,Knowledge.ability(v,content).level);return v}catch(_){return null}}
 function titles(s,content){const r=Campus.titleState(s,Knowledge.ability(s,content).level);if(r.gained.length)log(s,"解锁称号："+r.gained.join("、")+"。");return r}
 function equipTitle(s,content,id){const r=Campus.equipTitle(s,id,Knowledge.ability(s,content).level);log(s,"佩戴称号："+r.name+"。");return r}
 function attributes(s,content){return Attributes.derive(s,content,Knowledge)}
-return{create,learn,startExam,startReview,answerExam,advanceExam,startPractice,answerPractice,advancePractice,dismissResult,act,chooseEvent,report,finish,restore,progress,VERSION,activityOptions,ability:Knowledge.ability,attributes,titles,equipTitle,observe,timeStatus,advanceWeek,unlocked,resumeLegacy,knowledgeStatus:Knowledge.status,reviewQueue:Knowledge.review};
+return{create,learn,startExam,startReview,answerExam,advanceExam,startPractice,answerPractice,advancePractice,dismissResult,act,chooseEvent,eventAnswer,eventNext,report,finish,restore,progress,VERSION,activityOptions,ability:Knowledge.ability,attributes,titles,equipTitle,observe,timeStatus,advanceWeek,unlocked,resumeLegacy,knowledgeStatus:Knowledge.status,reviewQueue:Knowledge.review};
 });
 
 </script><script>
@@ -576,16 +665,28 @@ function practical(){const t=s.active,c=course(t.id),st=c.practice.steps[t.index
 const f=t.feedback?'<div role="status" class="feedback '+(!t.feedback.correct?"bad":"")+'"><b>'+(t.feedback.correct?"操作符合要求 ✓":"操作未达目标 · 精力 -4")+'</b><br>'+safe(t.feedback.text)+'</div>'+button(t.feedback.correct?(t.index+1===c.practice.steps.length?"验收并计算成绩":"进入下一操作"):"重试当前操作","practice-next",undefined,false,"primary"):"";
 setScreen(c.practice.title,"<div class='scenario'>"+safe(c.practice.scenario)+"</div><div class='progress'><span>步骤 "+(t.index+1)+" / "+c.practice.steps.length+"</span><span>错误操作 "+t.mistakes+" 次</span></div><h3>"+safe(st.title)+"</h3><p>"+safe(st.evidence)+"</p>"+(compact()&&t.feedback?"<div class='mobile-answer-summary'><b>选择：</b>"+safe(st.options.find(o=>o.id===t.feedback.option)?.text)+"</div>":"<div class='option-list'>"+opts+"</div>")+f)}
 function result(){if(compact())return mobileResult();const t=s.active,c=course(t.id),pass=t.score>=content.semester.pass;setScreen(c.name+(t.kind==="review"?" · 复习结果":t.kind==="theory"?" · 考试结果":" · 实操验收"),'<div class="score-display">'+t.score+' <small style="font-size:20px">分</small></div><h3 class="'+(pass?"pass":"notpass")+'">'+(pass?"考核通过":"本次未通过 · 可复习后重试")+'</h3><p>'+(t.kind==="review"?"复习不影响原考试成绩。":"已保留历史最高分 "+t.highest+"。")+(t.kind==="review"?"复习答对后移出错题队列，答错则继续保留。":t.kind==="theory"?"理论占总成绩 60%，理论及格后解锁实操。":"实操占总成绩 40%。错误操作扣分且必须完成复测才能结算。")+'</p>'+ (t.answers?.some(a=>!a.correct)?'<div class="learning-block"><h3>错题解析</h3>'+t.answers.filter(a=>!a.correct).map((a,i)=>{const q=c.exam.find(q=>q.id===a.question);return '<p>'+safe((i+1)+'. '+q.prompt)+'<br><b class="'+(a.correct?"pass":"notpass")+'">'+(a.correct?"正确":"错误")+'</b> · '+safe(q.explanation)+'</p>'}).join("")+'</div>':"") +button("返回课表","result-close",undefined,false,"primary"))}
-function event(){const ev=content.events.find(e=>e.id===s.event);setScreen("校园事件 · "+ev.title,"<p class='scenario'>"+safe(ev.desc)+"</p><div class='option-list'>"+ev.choices.map(c=>{const delta=[c.cash?"资金 "+(c.cash>0?"+":"")+c.cash+" 元":"",c.energy?"精力 "+(c.energy>0?"+":"")+c.energy:"",c.relationship?"人际 +"+c.relationship:"",c.person&&c.trust?((s.people[c.person]?.name||"人物")+" 信任 +"+c.trust):""].filter(Boolean).join(" · ");return button(c.text+" ("+delta+")","event",c.id,s.cash+(c.cash||0)<0||s.energy+(c.energy||0)<0,"option")}).join("")+"</div>")}
+function event(){const ev=content.events.find(e=>e.id===s.event);
+ if(!ev.challenge){setScreen("校园事件 · "+ev.title,"<p class='scenario'>"+safe(ev.desc)+"</p><div class='option-list'>"+ev.choices.map(c=>button(c.text,"event",c.id,s.cash+(c.cash||0)<0||s.energy+(c.energy||0)<0,"option")).join("")+"</div>");return}
+ const ch=ev.challenge,t=s.eventTask;
+ if(!t){
+  const c=ev.choices.find(x=>x.id===ch.reward),cost=[c.cash<0?"资金 −"+(-c.cash):"",c.energy<0?"精力 −"+(-c.energy):""].filter(Boolean).join(" · ")||"无前置成本";
+  const reward=[c.cash>0?"收入 +¥"+c.cash:"",c.energy>0?"精力 +"+c.energy:"",c.relationship?"人际 +"+c.relationship:"",c.trust?"信任 +"+c.trust:""].filter(Boolean).join(" · ");
+  setScreen("问题事件 · "+ev.title,'<div class="scenario">'+safe(ev.desc)+'</div><section class="learning-block"><h3>解决目标</h3><p>'+safe(ch.objective)+'</p><p class="muted">'+ch.steps.length+' 步 · '+safe(cost)+'<br>验收回报：'+safe(reward||"处理经验")+'；错误操作会降低关系收益。</p></section><div class="mobile-action-grid">'+button("开始处理","event",ch.reward,s.cash+(c.cash||0)<0||s.energy+(c.energy||0)<0,"primary")+button("暂不参与","event","skip")+'</div>');return
+ }
+ const st=ch.steps[t.index],opts=t.orders[t.index].map((id,i)=>{const o=st.options.find(x=>x.id===id);return button(String.fromCharCode(65+i)+". "+o.text,"event-answer",id,!!t.feedback,"option")}).join("");
+ const feedback=t.feedback?'<div class="feedback '+(t.feedback.correct?"":"bad")+'" role="status"><b>'+(t.feedback.correct?"处理符合证据":"操作未达目标")+'</b><br>'+safe(t.feedback.text)+'</div>'+button(t.feedback.correct?(t.index+1===ch.steps.length?"完成验收":"下一步"):"重新选择","event-next",undefined,false,"primary"):"";
+ setScreen("处理 · "+ev.title,'<div class="progress"><span>步骤 '+(t.index+1)+' / '+ch.steps.length+'</span><span>错误 '+t.wrong+' 次</span></div><h3>'+safe(st.title)+'</h3><p class="scenario">'+safe(st.evidence)+'</p>'+(compact()&&t.feedback?'<div class="mobile-answer-summary">你的操作：'+safe(st.options.find(x=>x.id===t.feedback.option)?.text)+'</div>':'<div class="option-list">'+opts+'</div>')+feedback+'<div class="row event-abort">'+button("中止处理","event","skip")+'</div>')
+}
+function eventResult(){const r=view.result;setScreen("事件验收成功",'<div class="mobile-result"><h3 class="pass">✓ 问题已解决</h3><p>'+safe(r.reward.log)+'</p><p>已记录完整处理步骤。此事件不改变课程考试成绩。</p></div>'+button("返回游戏","event-result-close",undefined,false,"primary"))}
 function report(){const r=E.report(s,content);setScreen("大一上学期 · 学期报告",'<h3 class="pass">恭喜完成第一个学期！</h3><p>三门基础课已通过。学期结果已保存，本原型会在此结束，后续版本继续拓展下一学期。</p><table class="report-table"><thead><tr><th>课程</th><th>理论</th><th>实操</th><th>总分</th></tr></thead><tbody>'+r.courses.map(c=>'<tr><td>'+safe(c.name)+'</td><td>'+c.theory+'</td><td>'+c.practical+'</td><td>'+c.total+'</td></tr>').join("")+'</tbody></table><p>资金 '+money(r.cash)+' · 人际关系 '+r.relationship+' · 使用 '+r.used+' 次行动 · 补修 '+r.remedial+' 周</p><p>种子 '+safe(r.seed)+'；同一初始种子可重现选项顺序及事件。你可以重新开局，尝试不同的学习与生活策略。</p>'+(s.legacyCompleted&&!s.legacyResumed?button("保留旧成绩，继续新版周回合","resume-legacy",undefined,false,"primary"):"")+button("另开新局","new",undefined,false,"subtle"))}
-function render(){E.observe(s,now());E.titles(s,content);save();renderStats();renderMobileChrome();showMsg(msg);if(s.finished)report();else if(s.active?.type==="exam")exam();else if(s.active?.type==="practice")practical();else if(s.active?.type==="result")result();else if(s.event)event();else if(view?.type==="lesson")lesson(view.id);else if(view?.type==="titles")titleScreen();else if(view?.type==="knowledge")mobileKnowledge();else if(compact())mobileHome();else home()}
+function render(){E.observe(s,now());E.titles(s,content);save();renderStats();renderMobileChrome();showMsg(msg);if(s.finished)report();else if(s.active?.type==="exam")exam();else if(s.active?.type==="practice")practical();else if(s.active?.type==="result")result();else if(s.event)event();else if(view?.type==="lesson")lesson(view.id);else if(view?.type==="event-result")eventResult();else if(view?.type==="titles")titleScreen();else if(view?.type==="knowledge")mobileKnowledge();else if(compact())mobileHome();else home()}
 function openNew(){$("nameInput").value=s.name;$("seedInput").value="";$("newDialog").showModal()}
 $("new").onclick=openNew;$("cancelNew").onclick=()=>$("newDialog").close();$("newForm").onsubmit=e=>{e.preventDefault();s=E.create(content,$("seedInput").value.trim()||seed(),$("nameInput").value.trim()||"新同学",now());view=null;mobileTab="week";coursePage=0;knowledgePage=0;logPage=0;resultPage=-1;msg="";$("newDialog").close();render()};
-$("screen").addEventListener("click",e=>{const b=e.target.closest("button[data-action]");if(!b||b.disabled)return;const a=b.dataset.action,id=b.dataset.id;msg="";try{if(a==="titles-open"){view={type:"titles"};titlePage=0;}else if(a==="title-page"){titlePage+=Number(id);}else if(a==="title-equip"){E.equipTitle(s,content,id);}else if(a==="knowledge-open"){view={type:"knowledge"};knowledgePage=0;}else if(a==="growth-back"){view=null;mobileTab="knowledge";}else if(a==="open-current"){mobileTab="courses";coursePage=currentCourseIndex();}else if(a==="course-page"){coursePage+=Number(id);}else if(a==="knowledge-page"){knowledgePage+=Number(id);}else if(a==="log-page"){logPage+=Number(id);}else if(a==="lesson-page"){view.page=(view.page||0)+Number(id);}else if(a==="result-page"){resultPage+=Number(id);}else if(a==="result-toggle"){resultPage=resultPage<0?0:-1;}else if(a==="lesson"){view={type:"lesson",id,page:0};}else if(a==="back"){view=null;mobileTab="courses";}else if(a==="learn"){E.learn(s,content,id);view=null;mobileTab="courses";}else if(a==="exam"){E.startExam(s,content,id);view=null;}else if(a==="review"){E.startReview(s,content,id);view=null;}else if(a==="exam-answer")E.answerExam(s,content,id);else if(a==="exam-next"){E.advanceExam(s,content);if(s.active?.type==="result")resultPage=-1;}else if(a==="practice"){E.startPractice(s,content,id);view=null;}else if(a==="practice-answer")E.answerPractice(s,content,id);else if(a==="practice-next"){E.advancePractice(s,content);if(s.active?.type==="result")resultPage=-1;}else if(a==="result-close"){const id=s.active.id;E.dismissResult(s,content);mobileTab="courses";coursePage=Math.max(0,content.courses.findIndex(c=>c.id===id));resultPage=-1;}else if(a==="act")E.act(s,content,id);else if(a==="event")E.chooseEvent(s,content,id);else if(a==="advance-week"){E.advanceWeek(s,content,now());mobileTab="week";coursePage=currentCourseIndex();}else if(a==="resume-legacy")E.resumeLegacy(s);else if(a==="finish")E.finish(s,content,now());else if(a==="new"){openNew();return}}catch(e){msg=e.message||String(e)}render();if(compact())goTop();if(["lesson","back","learn","exam","review","exam-next","practice","practice-next","result-close","event","finish","advance-week","resume-legacy"].includes(a))goTop()})
+$("screen").addEventListener("click",e=>{const b=e.target.closest("button[data-action]");if(!b||b.disabled)return;const a=b.dataset.action,id=b.dataset.id;msg="";try{if(a==="titles-open"){view={type:"titles"};titlePage=0;}else if(a==="title-page"){titlePage+=Number(id);}else if(a==="title-equip"){E.equipTitle(s,content,id);}else if(a==="knowledge-open"){view={type:"knowledge"};knowledgePage=0;}else if(a==="growth-back"){view=null;mobileTab="knowledge";}else if(a==="open-current"){mobileTab="courses";coursePage=currentCourseIndex();}else if(a==="course-page"){coursePage+=Number(id);}else if(a==="knowledge-page"){knowledgePage+=Number(id);}else if(a==="log-page"){logPage+=Number(id);}else if(a==="lesson-page"){view.page=(view.page||0)+Number(id);}else if(a==="result-page"){resultPage+=Number(id);}else if(a==="result-toggle"){resultPage=resultPage<0?0:-1;}else if(a==="lesson"){view={type:"lesson",id,page:0};}else if(a==="back"){view=null;mobileTab="courses";}else if(a==="learn"){E.learn(s,content,id);view=null;mobileTab="courses";}else if(a==="exam"){E.startExam(s,content,id);view=null;}else if(a==="review"){E.startReview(s,content,id);view=null;}else if(a==="exam-answer")E.answerExam(s,content,id);else if(a==="exam-next"){E.advanceExam(s,content);if(s.active?.type==="result")resultPage=-1;}else if(a==="practice"){E.startPractice(s,content,id);view=null;}else if(a==="practice-answer")E.answerPractice(s,content,id);else if(a==="practice-next"){E.advancePractice(s,content);if(s.active?.type==="result")resultPage=-1;}else if(a==="result-close"){const id=s.active.id;E.dismissResult(s,content);mobileTab="courses";coursePage=Math.max(0,content.courses.findIndex(c=>c.id===id));resultPage=-1;}else if(a==="act")E.act(s,content,id);else if(a==="event")E.chooseEvent(s,content,id);else if(a==="event-answer")E.eventAnswer(s,content,id);else if(a==="event-next"){const result=E.eventNext(s,content);if(result?.solved)view={type:"event-result",result};}else if(a==="event-result-close"){view=null;}else if(a==="advance-week"){E.advanceWeek(s,content,now());mobileTab="week";coursePage=currentCourseIndex();}else if(a==="resume-legacy")E.resumeLegacy(s);else if(a==="finish")E.finish(s,content,now());else if(a==="new"){openNew();return}}catch(e){msg=e.message||String(e)}render();if(compact())goTop();if(["lesson","back","learn","exam","review","exam-next","practice","practice-next","result-close","event","finish","advance-week","resume-legacy"].includes(a))goTop()})
 $("mobileNav").addEventListener("click",e=>{const b=e.target.closest("button[data-tab]");if(!b||b.disabled)return;mobileTab=b.dataset.tab;view=null;if(mobileTab==="courses")coursePage=currentCourseIndex();if(mobileTab==="knowledge")knowledgePage=0;if(mobileTab==="logs")logPage=0;msg="";render();goTop()});
 compactMedia.addEventListener("change",()=>{render();goTop()});
 if(preview){
-const panel=document.createElement("section");panel.className="preview-tools";panel.innerHTML='<div><strong>测试版 0.2.3</strong><span> 可快进测试；时间和存档与正式版隔离，真实云同步已关闭。</span></div><div class="row"><button id="testDay" type="button" class="primary">模拟 +1 现实日</button><button id="testWeek" type="button" class="subtle">模拟 +7 现实日</button></div><small>模拟日期只解锁进度，不会跳过学习、考试或实操。</small>';
+const panel=document.createElement("section");panel.className="preview-tools";panel.innerHTML='<div><strong>测试版 0.2.4</strong><span> 可快进测试；时间和存档与正式版隔离，真实云同步已关闭。</span></div><div class="row"><button id="testDay" type="button" class="primary">模拟 +1 现实日</button><button id="testWeek" type="button" class="subtle">模拟 +7 现实日</button></div><small>模拟日期只解锁进度，不会跳过学习、考试或实操。</small>';
 document.querySelector(".layout").before(panel);
 const jump=(days)=>{testDays=Math.min(3650,testDays+days);try{localStorage.setItem(CLOCK_KEY,String(testDays))}catch(_){}msg="已模拟推进 "+days+" 个现实日。请完成本周任务后手动结周。";render()};
 $("testDay").onclick=()=>jump(1);$("testWeek").onclick=()=>jump(7);
