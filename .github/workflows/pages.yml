@@ -1,21 +1,21 @@
-name: Deploy game to GitHub Pages
+name: Validate game and deploy GitHub Pages
 
 on:
   push:
-    branches: [main]
+    branches: [main, develop]
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: github-pages
+  group: github-pages-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
   build:
-    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -23,21 +23,18 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Test game engine
-        run: |
-          node tests/engine.test.cjs
-          node tests/university.test.cjs
-          node tests/cloud-save.test.cjs
-          node tests/deep-content.test.cjs
-          node tests/direct-exam.test.cjs
-          node tests/pin-cloud-save.test.cjs
-      - name: Prepare static site
+      - name: Mandatory educational, career and cloud engine test gates
+        run: node scripts/test-release.cjs
+      - name: Prepare static site and SHA-256 manifest
+        if: github.ref == 'refs/heads/main'
         run: |
           mkdir -p _site
           cp index.html _site/
           cp -R assets _site/
           touch _site/.nojekyll
+          node scripts/release-manifest.cjs _site
       - name: Upload Pages artifact
+        if: github.ref == 'refs/heads/main'
         uses: actions/upload-pages-artifact@v4
         with:
           path: _site
