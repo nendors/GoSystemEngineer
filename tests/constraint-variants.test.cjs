@@ -144,3 +144,14 @@ for(const [id,expected] of Object.entries(semester6Part2)){
  for(const f of new Set(v.map(q=>q.family))){const a=c.exam.filter(q=>q.family===f);assert.equal(a.filter(q=>q.variantTier==="foundation").length,4);assert.equal(a.filter(q=>q.variantTier==="constraint").length,4)}
 }
 console.log("PASS: testing, releases and backup 16 families, 64 constraints; semester 6 complete");
+const semester7Part1={
+ architecture:[6,36,14,72,50,72,69,200/3,100,264,45,228,15,7,-42,32,29,23/6,-2,0,56,0,10,4,20,10,25,15],
+ capacity:[160,180,100,45,4,2.8,3.84,500/3,28.8,20,100,200,7/3,1.5,12,17.5,18,135,4,20/19,1260,900,270,720,40,36,225,3,15,12,40/3,100]
+};
+for(const [id,expected] of Object.entries(semester7Part1)){
+ const c=C.courses.find(c=>c.id===id),v=c.exam.filter(q=>q.variantTier==="constraint");
+ assert.equal(v.length,expected.length);assert.equal(c.legacyExam.length,expected.length);
+ for(let i=0;i<v.length;i++){const q=v[i];assert.ok(Math.abs(q.correct-expected[i])<1e-9,q.id);assert.ok(q.tutor.steps.length>=3);assert.ok(E.questionById(c,q.supersedes))}
+ for(const f of new Set(v.map(q=>q.family))){const a=c.exam.filter(q=>q.family===f);assert.equal(a.filter(q=>q.variantTier==="foundation").length,4);assert.equal(a.filter(q=>q.variantTier==="constraint").length,4)}
+}
+console.log("PASS: architecture/capacity 15 families, 60 genuine verified constraints");
