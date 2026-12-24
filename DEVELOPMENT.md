@@ -112,3 +112,5 @@ v0.2 以通过测试的 26 周时间/学期循环和前 6–8 个教学周的丰
 - 新增 `scripts/build-preview.cjs`：将正式引擎、内容、样式内联为自包含单页，明确标注测试版；测试时间推进 +1/+7 天仅解锁下一周，仍需玩家完成本周任务，不允许直接跳过。测试使用独立 localStorage key；禁止真实 Supabase 登录/同步以保护正式云档；无外部网络请求、支持离线直接打开。
 - 实际通过：引擎单元测试、云存档单元测试、正式页面 Chromium 六周流程、独立 HTML 的 Chromium 六周流程（时间快进、错误反馈、重载、测试/正式存档隔离、无外部请求、手机无横向溢出）、模拟两设备云同步冲突回归。逐题核查稳定 ID、解析、正确项、跨课先修和新增课程兼容。
 - 仅独立测试页拟通过现有 Pages Actions 部署到 /assets/preview/index.html；正式首页0.1不变，v0.2仍按完整大一上里程碑发布，不视为已发布大版本。
+
+- **实际发布验证：** 12/24 09:48前完成独立测试版交付；main 提交 0224a0d408b414f12416d934ba0db48f7d322894 仅新增 `assets/preview/index.html`。GitHub Actions [51485437599](https://github.com/nendors/GoSystemEngineer/actions/runs/51485437599) success，测试 URL https://nendors.github.io/GoSystemEngineer/assets/preview/index.html HTTP 200，SHA256 与通过 Chromium 实测的离线 HTML 一致；正式首页 HTTP 200 且仍标注0.1。develop 提交 00c04fa2ae8823c4dd1389263d161a40ed8bf6c1 合并 main 的预览提交，后续可继续非强推发布。测试页和正式页同时存在，不需要每日发布测试页。
