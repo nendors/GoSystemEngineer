@@ -281,3 +281,26 @@ button, [role="button"], summary, a, label, input, select, textarea {
  .layout{grid-template-columns:minmax(0,1fr) minmax(270px,320px);gap:16px;padding:16px 22px 20px 12px}
  .stage{padding:20px 26px}
 }
+
+/* Company cockpit: current cash, conservative runway, verified receivables,
+   module heat and distinct lifecycle stages. Labels are never color-only. */
+.company-dashboard{display:grid;gap:5px;margin:3px 0 6px}
+.company-cash,.company-panel{background:var(--panel);border:1px solid var(--border);border-radius:10px;min-width:0;padding:7px 9px;display:grid;gap:3px}
+.company-cash-head{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.company-cash-head>div:last-child{text-align:right}
+.company-cash small,.company-panel small{font-size:11px;color:var(--muted);display:block;line-height:1.3;overflow-wrap:anywhere}
+.company-cash-head strong{display:block;font-size:clamp(15px,3vw,25px);color:var(--gold)}
+.company-cash-head strong.risk-warning{color:var(--error)}
+.company-runway,.company-segments{height:7px;background:var(--shade);border-radius:5px;overflow:hidden;display:flex;gap:2px}
+.company-runway i,.company-segments .green{background:#529d7a}
+.company-runway i.low,.company-segments .red{background:#d77965}
+.company-segments .yellow{background:#cba64a}
+.company-runway i,.company-segments i{display:block;height:100%}
+.company-grid{display:grid;gap:5px;grid-template-columns:1fr 1fr}
+.company-panel b{font-size:13px}
+.company-projects{grid-column:1/-1}
+.company-pipeline{display:flex;gap:4px;flex-wrap:wrap}
+.company-pipeline span{flex:1;min-width:0;padding:2px 4px;background:var(--shade);border-radius:5px;font-size:11px;white-space:nowrap}
+.company-pipeline strong{font-size:14px}
+@media(min-width:681px){.company-dashboard{gap:12px;margin:8px 0 14px}.company-grid{gap:10px}.company-panel,.company-cash{padding:13px;gap:7px}.company-cash small,.company-panel small{font-size:13px}.company-panel b{font-size:16px}.company-pipeline span{font-size:14px;padding:5px}.company-pipeline strong{font-size:19px}}
+@media(min-width:1080px){.company-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.company-projects{grid-column:auto}.company-pipeline{gap:3px}.company-pipeline span{font-size:12px;padding:3px}.company-pipeline strong{font-size:16px}}
