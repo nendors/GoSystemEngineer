@@ -26,6 +26,11 @@ function create({button,setScreen,$,top}){let tab="week",page=0,sub="default",ev
  function pager(label,count){const total=Math.max(1,count);page=clip(page,0,total-1);return '<div class="mobile-pager">'+btn("‹ 上一页","page",-1,page===0)+'<span>'+safe(label)+' '+(page+1)+'/'+total+'</span>'+btn("下一页 ›","page",1,page>=total-1)+'</div>'}
  function navHTML(s){return nav.map(([id,icon,label])=>'<button type="button" class="'+(tab===id?"selected":"")+'" data-tab="career-'+id+'" aria-current="'+(tab===id?"page":"false")+'" '+(s.task?"disabled":"")+'><span aria-hidden="true">'+icon+'</span>'+label+'</button>').join("")}
  function hud(s,t,storageOK){
+  document.body.dataset.phase="career";$("contextPhase").textContent=t.year+" / 创业 · 公司经营";
+  $("contextDescription").textContent=s.company.name+" · "+(eras[t.year]?.title||"年度复盘");
+  $("contextResources").textContent="公司资源";$("contextProgressTitle").textContent="项目与风险证据";
+  const inFlight=s.projects.filter(p=>["discovery","design","delivery","acceptance"].includes(p.stage)).length,stable=s.projects.filter(p=>p.stage==="stable").length;
+  $("contextProgress").innerHTML='<dl class="context-facts"><div><dt>交付中</dt><dd>'+inFlight+'</dd></div><div><dt>稳定维护</dt><dd>'+stable+'</dd></div><div><dt>本周状态</dt><dd>'+safe(s.task?"正在验收或处理任务":s.failure?"经营异常待处理":s.weekClosed?"已结周":t.currentUnlocked?"可行动":"等待解锁")+'</dd></div></dl><p class="muted">项目阶段来自真实业务记录；风险与财务决策在公司主屏。</p>';
   $("player").textContent=s.name+" · "+s.role;$("eraYear").textContent=" · "+(s.finished?2014+K.careerLimit(s)/52:t.week===260&&s.continuation?2019:t.week===520&&s.thirdContinuation?2024:t.year);$("term").textContent=s.company.name+" · 第"+t.week+"/"+K.careerLimit(s)+"周";
   $("mobileHud").innerHTML='<div class="hud-week"><b>'+(s.finished?2014+K.careerLimit(s)/52:t.week===260&&s.continuation?2019:t.week===520&&s.thirdContinuation?2024:t.year)+'</b><span>工作 '+t.week+'/'+K.careerLimit(s)+'</span></div><div><small>公司资金</small><b>'+money(s.cash)+'</b></div><div><small>精力</small><b>'+s.energy+'</b></div><div><small>产能</small><b>'+s.capacity+'</b></div><div><small>信任</small><b>'+s.trust+'</b></div><div><small>专业</small><b>Lv.'+K.attributes(s)[0].level+'</b></div>';
   $("mobileNav").innerHTML=navHTML(s);$("saveStatus").textContent=storageOK?"已本地存档":"存档不可用";

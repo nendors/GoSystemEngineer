@@ -26,6 +26,15 @@ jobs:
           node-version: '22'
       - name: Mandatory educational, career and cloud engine test gates
         run: node scripts/test-release.cjs
+      - name: Real responsive browser workspace and bilingual regression
+        run: |
+          npm install --prefix "$RUNNER_TEMP/gse-browser" --no-save --package-lock=false --ignore-scripts playwright@1.62.1
+          export NODE_PATH="$RUNNER_TEMP/gse-browser/node_modules"
+          export CHROMIUM_EXECUTABLE="$(command -v google-chrome || command -v chromium)"
+          test -x "$CHROMIUM_EXECUTABLE"
+          node scripts/build-preview.cjs
+          node tests/responsive-workspace-browser.test.cjs
+          node tests/english-reading-browser.test.cjs
       - name: Prepare static site and SHA-256 manifest
         if: github.ref == 'refs/heads/main'
         run: |
