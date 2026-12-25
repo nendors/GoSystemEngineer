@@ -35,6 +35,7 @@ jobs:
           node scripts/build-preview.cjs
           node tests/responsive-workspace-browser.test.cjs
           node tests/english-reading-browser.test.cjs
+          node tests/career-english-browser.test.cjs
       - name: Prepare static site and SHA-256 manifest
         if: github.ref == 'refs/heads/main'
         run: |
