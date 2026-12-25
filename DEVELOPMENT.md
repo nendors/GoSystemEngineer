@@ -507,3 +507,7 @@ v0.2 以通过测试的 26 周时间/学期循环和前 6–8 个教学周的丰
 ## 2.0 历史开发记录（已正式发布；1.1未单独发布）
 运行 `node scripts/learning-coverage.cjs --write` 查看缺口，`node scripts/test-release.cjs` 含模拟及证据的48套确定性门禁；实际四尺寸浏览器测试 `tests/all-simulators-20-browser.test.cjs`、`tests/learning-20-browser.test.cjs`、`tests/learning-20-integration-browser.test.cjs`，完整大学、职业、云档与正式部署验证不可省。真实私有档案只在本地提供，不上传。
 
+
+## 3.0 第一批开发（2026-12-25，非正式）
+
+用户要求3.0学习算法和整体UI重构；详见 DESIGN_3_0.md。实际已实现可解释BKT、第一独立证据/同族约束/重复和求助区别、只读推荐和独立练习、正式考试公平性隔离、旧档无虚构迁移及新流程的保存/校验。真实10项定向及五视口浏览器交互通过，2.0完整676周真实旧档逐字段原样。后续完善误区/迁移、覆盖图、重构跨端UI并完整验收；不宣布正式3.0。
