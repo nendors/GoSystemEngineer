@@ -7,7 +7,11 @@ function mount(opts){
  const emailSessionKey="gse-cloud-session-v1",pinSessionKey="gse-pin-session-v1",sessionKey=()=>mode==="pin"?pinSessionKey:emailSessionKey,baseKey=()=>mode==="pin"?"gse-pin-base-v2:"+client.session.roleKey:"gse-cloud-base-v2:"+client.session.userId,legacyBaseKey=()=>mode==="pin"?"gse-pin-base-v1:"+client.session.roleKey:"gse-cloud-base-v1:"+client.session.userId;
  const readKey=(key,storage=localStorage)=>{try{return JSON.parse(storage.getItem(key))}catch(_){return null}};
  const writeKey=(key,value,storage=localStorage)=>{try{storage.setItem(key,JSON.stringify(value));return true}catch(_){return false}};
- const note=(message)=>{status.textContent=message;open.textContent=active?(auto?"云存档 ✓":"云存档"):"云存档";};
+ const reminderKey="gse-backup-reminder-v1",period=7*86400000;
+ const reminder=()=>{const p=readKey(reminderKey);return p&&typeof p==="object"?p:{}};
+ const reminderDue=()=>{const p=reminder(),g=opts.getState();return p.off!==true&&(g.careerActive||g.calendar?.week>=4)&&Date.now()>=Math.max(Number.isFinite(p.next)?p.next:0,0)};
+ const reminderRefresh=()=>{const due=reminderDue(),p=reminder();$("cloudBackupReminder").hidden=!due;$("backupReminderOn").hidden=p.off!==true;open.textContent=(active&&auto?"云存档 ✓":"云存档")+(due?" · 备份":"")};
+ const note=(message)=>{status.textContent=message;reminderRefresh()};
  const snapshot=()=>JSON.parse(JSON.stringify(opts.getState()));
  const readBaseline=async()=>{const old=readKey(baseKey())||readKey(legacyBaseKey());return old?{revision:old.revision,state:await Archive.unpack(old.state)}:null};
  const setBaseline=async(row)=>{const key=baseKey(),saved={revision:row.revision,state:await Archive.pack(row.game_state)};baseline={revision:row.revision,state:row.game_state};remote=row;if(!writeKey(key,saved))throw Error("云端进度已核验，但本地同步基线存储不足；自动同步暂停，原档未删除。")};
@@ -47,7 +51,13 @@ function mount(opts){
  $("cloudUpload").onclick=()=>perform(async()=>{const row=await fetchRemote(),local=snapshot();if(row&&!confirm("将本地进度保存为最新云端存档？当前云端进度可能被替换，请先导出备份。"))return;if(row){download(row.game_state,"gse-cloud-before-replace.json")}const result=await client.write(local,row?.revision||0);await setBaseline(result);auto=true;note("已保存本地进度到云端。");$("cloudVersion").textContent=info(result);if(!api.equal(snapshot(),local))changed()});
  $("cloudDownload").onclick=()=>perform(async()=>{const row=await fetchRemote();if(!row)throw Error("还没有云存档。");if(!opts.validate(row.game_state))throw Error("云存档版本与当前游戏不兼容。");if(!confirm("载入云端存档？当前本地进度将自动备份。"))return;await backupLocal();opts.replaceState(row.game_state);await setBaseline(row);auto=true;note("已载入云端存档。");});
  $("cloudLogout").onclick=()=>perform(async()=>{active=false;auto=false;clearTimeout(timer);sessionStorage.removeItem(sessionKey());await client.logout();baseline=null;remote=null;note("已退出云存档；本地存档仍保留。")});
- $("cloudExport").onclick=()=>download(snapshot(),"gose-system-engineer-save.json");
+ const exportCurrent=()=>{download(snapshot(),"gose-system-engineer-save.json");const p=reminder();writeKey(reminderKey,{...p,next:Date.now()+period});reminderRefresh()};
+ $("cloudExport").onclick=exportCurrent;$("backupReminderExport").onclick=exportCurrent;
+ $("backupReminderLater").onclick=()=>{const p=reminder();writeKey(reminderKey,{...p,next:Date.now()+period});reminderRefresh()};
+ $("backupReminderOff").onclick=()=>{const p=reminder();writeKey(reminderKey,{...p,off:true});reminderRefresh()};
+ $("backupReminderOn").onclick=()=>{const p=reminder();writeKey(reminderKey,{...p,off:false,next:Date.now()+period});reminderRefresh()};
+ open.addEventListener("click",reminderRefresh);
+
  $("cloudExportBackup").onclick=async()=>{try{const state=readKey("gse-cloud-local-backup")||readKey("gse-campus-content-backup-"+globalThis.GSEEngine?.CONTENT_REVISION)||readKey("gse-campus-content-backup-0.5.1")||readKey("gse-campus-content-backup-0.5")||readKey("gse-campus-migration-backup-v3")||readKey("gse-campus-migration-backup-v2")||readKey("gse-campus-migration-backup-v1");if(state)download(await Archive.unpack(state),"gose-system-engineer-local-backup.json");else{const raw=localStorage.getItem("gse-campus-unreadable-backup");if(raw!==null){const blob=new Blob([raw],{type:"application/json"});const link=document.createElement("a");link.href=URL.createObjectURL(blob);link.download="gse-unreadable-original.json";link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000)}else note("暂无被替换的备份。")}}catch(e){note(e.message)}};
  // Historical backup management is local-only, separate from login, CAS, the current save and sync baselines.
  const backupHistory=$("cloudBackupHistory"),backupList=$("cloudBackupSelect"),backupInfo=$("cloudBackupInfo"),backupExport=$("cloudBackupExportSelected"),backupCompress=$("cloudBackupCompress");
@@ -71,7 +81,7 @@ function mount(opts){
  setInterval(()=>{if(active&&auto&&!busy&&!document.hidden)perform(()=>reconcile())},12000);
  // Confirmation emails may redirect with a session fragment. Do not log or retain it; user logs in explicitly.
  if(location.hash.includes("access_token=")||location.hash.includes("refresh_token=")){history.replaceState(null,"",location.pathname+location.search);note("邮箱验证完成后，请在云存档对话框登录。")}
- update();return {changed};
+ update();reminderRefresh();return {changed};
 }
 root.GSECloudUI={mount};
 })(window);

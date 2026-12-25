@@ -21,5 +21,6 @@ function derive(s,content,Knowledge){
  {id:"business",name:"商业经营",desc:"已获得的兼职收入与经营积累",...level(commerce)}
  ];
 }
-return {init,earned,derive,level};
+function topicEvidence(s,id){const e=s.knowledge?.[id],points=[0,10,25,45];let current=0;if(e){let qs=Object.values(e.questions||{}),correct=qs.filter(x=>x.lastCorrect).length,wrong=qs.filter(x=>!x.lastCorrect).length;current=correct>=2&&!wrong?(e.practices?.length?3:2):correct?1:0}let best=Math.min(3,Math.max(e?.bestLevel||0,current)),analysis=0;for(const [qid,q] of Object.entries(e?.questions||{}))if(analysisQuestions.has(qid)&&q.correctWeeks?.length)analysis+=4;for(const step of new Set(e?.practices||[]))if(analysisSteps.has(step))analysis+=8;return {professional:points[best],analysis,engineering:null,relationship:null,management:null,business:null};}
+return {init,earned,derive,level,topicEvidence};
 });
