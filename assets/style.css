@@ -304,3 +304,13 @@ button, [role="button"], summary, a, label, input, select, textarea {
 .company-pipeline strong{font-size:14px}
 @media(min-width:681px){.company-dashboard{gap:12px;margin:8px 0 14px}.company-grid{gap:10px}.company-panel,.company-cash{padding:13px;gap:7px}.company-cash small,.company-panel small{font-size:13px}.company-panel b{font-size:16px}.company-pipeline span{font-size:14px;padding:5px}.company-pipeline strong{font-size:19px}}
 @media(min-width:1080px){.company-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.company-projects{grid-column:auto}.company-pipeline{gap:3px}.company-pipeline span{font-size:12px;padding:3px}.company-pipeline strong{font-size:16px}}
+
+/* Learning hub: a compact choice point, not an extra page of statistics. */
+.learning-hub-metrics{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 8px}
+.learning-hub-metrics>div{padding:8px 10px;border:1px solid currentColor;border-radius:10px;display:grid;gap:3px}
+.learning-hub-metrics small,.learning-hub-card>small{opacity:.75;font-size:.78rem}
+.learning-hub-metrics b{font-size:.95rem}
+.learning-hub-card{padding:9px 11px;margin:0 0 8px}
+.learning-hub-card h3{margin:3px 0;font-size:1rem}
+.learning-hub-card p{margin:3px 0 6px;font-size:.84rem;line-height:1.35}
+.learning-hub-card>button{width:100%}
